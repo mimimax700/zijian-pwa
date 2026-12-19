@@ -35,7 +35,7 @@
     layer.classList.add('open');
     $('#cloud-auth-error').textContent=''; $('#cloud-profile-error').textContent='';
     setAuthMode(authMode);
-    $('#cloud-login-form').hidden=!!clientUser; $('#cloud-account-pane').hidden=!clientUser;
+    $('#cloud-login-form').hidden=!!clientUser; $('#cloud-account-pane').hidden=!clientUser; $('#cloud-recovery-form').hidden=true;
     if(clientUser){
       $('#cloud-account-copy').textContent=clientUser.email ? `已登录：${clientUser.email}` : '已登录';
       $('#cloud-profile-form').hidden=!!profile;
