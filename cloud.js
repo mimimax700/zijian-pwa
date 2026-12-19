@@ -1,0 +1,133 @@
+/* 字间 cloud layer v1. Public Supabase publishable key only. */
+(() => {
+  'use strict';
+  const PROJECT_URL = 'https://qajucspmxnbitsfvnpzy.supabase.co';
+  const PUBLISHABLE_KEY = 'sb_publishable_94eigiWWnZ0ss6lYA5vuPQ_o2Dmgsrf';
+  const CACHE_KEY = 'zijiang.cloud-cache.v1';
+  const sb = window.supabase && window.supabase.createClient
+    ? window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY)
+    : null;
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
+  let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false;
+
+  const banner=$('.demo-banner');
+  if (banner) {
+    banner.innerHTML='<span class="demo-dot"></span><span id="cloud-status" style="flex:1">正在连接公开广场…</span><button id="cloud-account" type="button" style="border:0;border-radius:999px;background:#fff;color:#267b68;padding:7px 11px;font-weight:700;white-space:nowrap;cursor:pointer">登录 / 注册</button>';
+  }
+  const style=document.createElement('style');
+  style.textContent='.auth-layer{position:fixed;inset:0;z-index:35;background:rgba(22,30,34,.42);display:none;align-items:flex-start;justify-content:center;padding:7vh 14px 24px;overflow:auto}.auth-layer.open{display:flex}.auth-panel{width:min(460px,100%);background:#fff;border-radius:20px;padding:20px;box-shadow:0 24px 70px rgba(10,20,25,.2)}.auth-panel label{display:block;margin:12px 0 5px;font-size:13px;font-weight:700;color:#46515a}.auth-panel input{width:100%;border:1px solid #e1e6e8;border-radius:11px;padding:11px 12px;background:#fff;color:#18202a}.auth-help{font-size:12px;color:#798391;line-height:1.6;margin:8px 0}.auth-error{font-size:13px;color:#a44855;min-height:18px;margin:8px 0}.auth-full{width:100%;margin-top:10px}.auth-account{font-size:13px;color:#59646d;overflow-wrap:anywhere}.auth-layer [hidden]{display:none!important}';
+  document.head.appendChild(style);
+  const layer=document.createElement('div');
+  layer.className='auth-layer'; layer.id='cloud-auth-layer'; layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true');
+  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。注册或登录后即可发帖、回复、点赞和转发。我们会发一封登录邮件，不需要设置密码。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-name">显示名称</label><input id="cloud-name" type="text" maxlength="40" required placeholder="别人看到的名字"><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" maxlength="32" required placeholder="例如 liusheng"><p class="auth-help">已有账号也可以输入邮箱登录。用户名不能带 @，只能使用一次。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-send-link" type="submit">发送安全登录链接</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-name">显示名称</label><input id="cloud-profile-name" type="text" maxlength="40" required><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div></section>';
+  document.body.appendChild(layer);
+
+  function setStatus(text, good=true) { const n=$('#cloud-status'); if(n){n.textContent=text; n.style.color=good?'#426456':'#8a5b40';} }
+  function openAuth() {
+    layer.classList.add('open');
+    $('#cloud-auth-error').textContent=''; $('#cloud-profile-error').textContent='';
+    $('#cloud-login-form').hidden=!!clientUser; $('#cloud-account-pane').hidden=!clientUser;
+    if(clientUser){
+      $('#cloud-account-copy').textContent=clientUser.email ? `已登录：${clientUser.email}` : '已登录';
+      $('#cloud-profile-form').hidden=!!profile;
+      if(!profile){$('#cloud-profile-name').value=clientUser.user_metadata?.display_name||'';$('#cloud-profile-handle').value=clientUser.user_metadata?.handle||'';}
+    }
+  }
+  function closeAuth(){layer.classList.remove('open');}
+  function currentBaseUrl(){return new URL('./',location.href).href.split('#')[0];}
+  function normalizeHandle(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase();}
+  function initials(name){return [...String(name||'字')][0]||'字';}
+  function relativeTime(s){const ms=Date.now()-new Date(s).getTime();if(!Number.isFinite(ms)||ms<0)return '刚刚';const m=Math.floor(ms/60000);if(m<1)return '刚刚';if(m<60)return `${m} 分钟前`;const h=Math.floor(m/60);if(h<24)return `${h} 小时前`;const d=Math.floor(h/24);if(d<7)return `${d} 天前`;return new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric'}).format(new Date(s));}
+  function avatarClass(id,mine){if(mine)return 'you';const a=['a2','a3','a4','a5',''];let n=0;for(const c of String(id))n=(n*31+c.charCodeAt(0))>>>0;return a[n%a.length];}
+  function mapPost(row, profiles, likes, reposts){const who=profiles.get(row.author_id)||{};const name=who.display_name||'字间用户';return {id:row.id,author_id:row.author_id,parent_id:row.parent_id,name,handle:who.handle?`@${who.handle}`:'@user',avatar:initials(name),avatarClass:avatarClass(row.author_id,clientUser?.id===row.author_id),time:relativeTime(row.created_at),created_at:row.created_at,text:row.content,likes:row.likes_count||0,replies:row.replies_count||0,reposts:row.reposts_count||0,liked:likes.has(row.id),reposted:reposts.has(row.id),mine:clientUser?.id===row.author_id,comments:[]};}
+  function postMarkup(p){return `<article class="post" data-post-id="${esc(p.id)}"><div class="post-head"><div class="avatar ${esc(p.avatarClass)}">${esc(p.avatar)}</div><div class="post-author"><div class="author-line"><span class="author-name">${esc(p.name)}</span><span class="handle">${esc(p.handle)}</span><span class="time">· ${esc(p.time)}</span></div></div>${p.mine?'<button class="post-menu" data-delete-post aria-label="删除自己的动态" title="删除自己的动态">···</button>':'<button class="post-menu" aria-label="更多选项" title="更多选项">···</button>'}</div><div class="post-body">${esc(p.text).replace(/(^|\s)(#[\p{L}\p{N}_]+)/gu,'$1<span class="topic-link">$2</span>')}</div><div class="post-actions"><button class="action ${p.liked?'liked':''}" data-action="like" aria-label="${p.liked?'取消赞':'点赞'}"><span class="action-icon">${p.liked?'♥':'♡'}</span><span>${p.likes||''}</span></button><button class="action" data-action="reply" aria-label="回复"><span class="action-icon">↩</span><span>${p.replies||''}</span></button><button class="action ${p.reposted?'reposted':''}" data-action="repost" aria-label="转发"><span class="action-icon">⟳</span><span>${p.reposts||''}</span></button><button class="action" data-action="share" aria-label="分享"><span class="action-icon">↗</span><span>分享</span></button></div><div class="reply-thread">${(p.comments||[]).map(c=>`<div class="reply-item"><div class="reply-head"><strong>${esc(c.name)}</strong><span>${esc(c.handle)}</span><time>${esc(c.time)}</time></div><div class="reply-text">${esc(c.text)}</div></div>`).join('')}</div></article>`;}
+  function cacheRows(){try{localStorage.setItem(CACHE_KEY,JSON.stringify(rows));}catch(_){}}
+  function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){rows=c.map(p=>({...p,mine:false,liked:false,reposted:false,comments:(p.comments||[]).map(x=>({...x,mine:false,liked:false,reposted:false}))}));return true;}}catch(_){}return false;}
+  function render(){
+    const feed=$('#feed-posts'), mine=$('#my-posts'); if(!feed||!mine)return;
+    const list=[...rows]; if(feedMode==='recommend')list.sort((a,b)=>(b.likes+b.replies+b.reposts*2)-(a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    feed.innerHTML=list.length?list.map(postMarkup).join(''):'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>';
+    const own=rows.filter(p=>p.mine).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    mine.innerHTML=own.length?own.map(postMarkup).join(''):'<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
+    const count=$('#my-post-count');if(count)count.textContent=String(own.filter(p=>!p.parent_id).length);
+    const n=$('.profile-meta .profile-name'),h=$('.profile-meta .handle'),bio=$('.profile-meta .profile-bio'),av=$('.profile-header .avatar');if(n)n.textContent=profile?.display_name||(clientUser?'完善资料后开始':'浏览者');if(h)h.textContent=profile?'@'+profile.handle:(clientUser?'@new-user':'@访客');if(bio)bio.textContent=profile?.bio||'登录后发布你的想法，与大家交流。';if(av)av.textContent=profile?initials(profile.display_name):(clientUser?'字':'访');
+  }
+  async function fetchCloud(){
+    if(!sb)return false;
+    const {data:main,error}=await sb.from('posts').select('id,author_id,parent_id,content,created_at,likes_count,replies_count,reposts_count').is('parent_id',null).order('created_at',{ascending:false}).limit(100);
+    if(error)throw error;
+    const top=main||[], ids=top.map(p=>p.id); let replies=[];
+    if(ids.length){const r=await sb.from('posts').select('id,author_id,parent_id,content,created_at,likes_count,replies_count,reposts_count').in('parent_id',ids).order('created_at',{ascending:true});if(r.error)throw r.error;replies=r.data||[];}
+    const all=[...top,...replies], authorIds=[...new Set(all.map(p=>p.author_id))];let profRows=[];
+    if(authorIds.length){const p=await sb.from('profiles').select('id,handle,display_name,bio').in('id',authorIds);if(p.error)throw p.error;profRows=p.data||[];}
+    const profMap=new Map(profRows.map(p=>[p.id,p])); profile=clientUser?(profMap.get(clientUser.id)||profile):null;
+    let likeSet=new Set(),repostSet=new Set();
+    if(clientUser&&ids.length){
+      const [l,r]=await Promise.all([sb.from('post_likes').select('post_id').eq('user_id',clientUser.id).in('post_id',ids),sb.from('post_reposts').select('post_id').eq('user_id',clientUser.id).in('post_id',ids)]);
+      if(l.error)throw l.error;if(r.error)throw r.error;likeSet=new Set((l.data||[]).map(x=>x.post_id));repostSet=new Set((r.data||[]).map(x=>x.post_id));
+    }
+    const mappedTop=top.map(p=>mapPost(p,profMap,likeSet,repostSet)), byId=new Map(mappedTop.map(p=>[p.id,p]));
+    for(const r of replies){const par=byId.get(r.parent_id);if(par)par.comments.push(mapPost(r,profMap,new Set(),new Set()));}
+    rows=mappedTop;dataReady=true;cacheRows();render();
+    setStatus('云端已连接 · 所有人可阅读，登录后参与互动');
+    return true;
+  }
+  async function ensureProfile(){
+    if(!clientUser||!sb)return false;
+    const {data,error}=await sb.from('profiles').select('id,handle,display_name,bio').eq('id',clientUser.id).maybeSingle();
+    if(error)throw error;
+    if(data){profile=data;return true;}
+    profile=null;openAuth();$('#cloud-profile-form').hidden=false;
+    const meta=clientUser.user_metadata||{};
+    $('#cloud-profile-name').value=meta.display_name||clientUser.email?.split('@')[0]||'';
+    $('#cloud-profile-handle').value=meta.handle||clientUser.email?.split('@')[0]?.replace(/[^a-z0-9_]/gi,'').slice(0,32)||'';
+    $('#cloud-profile-error').textContent='首次登录请设置公开名称和用户名。';
+    return false;
+  }
+  async function syncAuth(){
+    if(!sb)return;
+    if(clientUser){
+      try{const ok=await ensureProfile();if(!ok){setStatus('已登录 · 完善资料后即可发帖');try{await fetchCloud();}catch(_){}return;} await fetchCloud();}
+      catch(e){setStatus('云端读取失败，请稍后重试',false);toast('读取云端失败：'+(e.message||'网络错误'));}
+    }else{
+      profile=null;
+      try{await fetchCloud();}catch(e){if(loadCache()){render();setStatus('网络暂时不可用 · 显示本机云端缓存',false);}else{setStatus('云端暂时无法连接 · 当前显示体验内容',false);}}
+    }
+    updateAccountButton();
+  }
+  function updateAccountButton(){const b=$('#cloud-account');if(!b)return;b.textContent=clientUser?(profile?`@${profile.handle}`:'完善资料'):'登录 / 注册';}
+  function friendlyError(e){const m=String(e?.message||e||'操作失败');if(/redirect|allow.list|not allowed/i.test(m))return 'Supabase 尚未允许字间的登录回跳网址，请完成 Auth URL 配置后重试。';if(/duplicate|unique/i.test(m))return '这个用户名已经被使用，请换一个。';return m;}
+  async function submitLogin(e){e.preventDefault();if(!sb){$('#cloud-auth-error').textContent='登录组件尚未加载，请检查网络后刷新。';return;}if(authBusy)return;authBusy=true;const btn=$('#cloud-send-link'),email=$('#cloud-email').value.trim(),name=$('#cloud-name').value.trim(),handle=normalizeHandle($('#cloud-handle').value);$('#cloud-auth-error').textContent='';if(!name||!handle||handle.length>32){$('#cloud-auth-error').textContent='请填写名称和 1–32 位用户名。';authBusy=false;return;}btn.disabled=true;btn.textContent='正在发送…';try{const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:currentBaseUrl(),data:{display_name:name,handle}}});if(error)throw error;$('#cloud-auth-error').style.color='#267b68';$('#cloud-auth-error').textContent='登录链接已发送，请打开邮箱并点击链接返回字间。';}catch(err){$('#cloud-auth-error').style.color='';$('#cloud-auth-error').textContent=friendlyError(err);}finally{authBusy=false;btn.disabled=false;btn.textContent='发送安全登录链接';}}
+  async function saveProfile(e){e.preventDefault();if(!sb||!clientUser)return;const name=$('#cloud-profile-name').value.trim(),handle=normalizeHandle($('#cloud-profile-handle').value),errBox=$('#cloud-profile-error');errBox.textContent='';if(!name||name.length>40||!handle||handle.length>32){errBox.textContent='显示名称需 1–40 字，用户名需 1–32 位。';return;}try{const {data,error}=await sb.from('profiles').insert({id:clientUser.id,handle,display_name:name,bio:''}).select('id,handle,display_name,bio').single();if(error)throw error;profile=data;closeAuth();toast('资料已保存，欢迎来到字间');await fetchCloud();}catch(err){errBox.textContent=friendlyError(err);}}
+  async function createPost(){if(!clientUser||!profile){openAuth();return;}const input=$('#post-input'),btn=$('#submit-post'),text=input.value.trim();if(!text)return;const parent=replyTarget;btn.disabled=true;try{const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text});if(error)throw error;document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();toast(parent?'回复已发布':'动态已发布到云端');}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
+  async function toggleInteraction(p,kind){if(!clientUser||!profile){openAuth();return;}const table=kind==='like'?'post_likes':'post_reposts',field=kind==='like'?'liked':'reposted';try{let result;if(p[field])result=await sb.from(table).delete().eq('post_id',p.id).eq('user_id',clientUser.id);else result=await sb.from(table).insert({post_id:p.id,user_id:clientUser.id});if(result.error)throw result.error;await fetchCloud();toast(kind==='like'?(p[field]?'已取消赞':'已点赞'):(p[field]?'已取消转发':'已转发'));}catch(e){toast('互动失败：'+friendlyError(e));}}
+  async function deletePost(p){if(!clientUser||p.author_id!==clientUser.id)return;if(!confirm('确定删除这条自己的动态吗？'))return;const {error}=await sb.from('posts').delete().eq('id',p.id).eq('author_id',clientUser.id);if(error){toast('删除失败：'+friendlyError(error));return;}await fetchCloud();toast('动态已删除');}
+  function searchCloud(query){const out=$('#discover-results');if(!out)return;const q=query.trim().toLowerCase();if(!q){out.innerHTML='';return;}const matches=rows.filter(p=>`${p.text} ${p.name} ${p.handle}`.toLowerCase().includes(q));out.innerHTML=`<div class="result-label">搜索结果 · ${matches.length} 条</div>`+(matches.length?`<div class="posts">${matches.map(postMarkup).join('')}</div>`:'<div class="empty"><strong>暂时没有找到</strong>试试别的词语或话题。</div>');}
+
+  $('#cloud-login-form').addEventListener('submit',submitLogin);
+  $('#cloud-profile-form').addEventListener('submit',saveProfile);
+  layer.addEventListener('click',e=>{if(e.target===layer)closeAuth();});
+  document.addEventListener('click',async e=>{
+    const target=e.target instanceof Element?e.target:null;if(!target)return;
+    if(target.closest('#cloud-account')){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
+    if(target.closest('#cloud-auth-close')){e.preventDefault();e.stopImmediatePropagation();closeAuth();return;}
+    if(target.closest('#cloud-signout')){e.preventDefault();e.stopImmediatePropagation();if(sb)await sb.auth.signOut();closeAuth();return;}
+    if(target.closest('#edit-profile')){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
+    const compose=target.closest('[data-compose]');if(compose&&!clientUser){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
+    const tab=target.closest('[data-feed]');if(tab){e.preventDefault();e.stopImmediatePropagation();feedMode=tab.dataset.feed;document.querySelectorAll('.feed-tab').forEach(b=>{const on=b===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});render();return;}
+    const action=target.closest('[data-action]');if(action){const p=rows.find(x=>x.id===action.closest('[data-post-id]')?.dataset.postId);if(!p)return;const kind=action.dataset.action;if(kind==='like'||kind==='repost'){e.preventDefault();e.stopImmediatePropagation();await toggleInteraction(p,kind);return;}if(kind==='reply'&&!clientUser){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}if(kind==='reply')replyTarget=p;return;}
+    const del=target.closest('[data-delete-post]');if(del){e.preventDefault();e.stopImmediatePropagation();const p=rows.find(x=>x.id===del.closest('[data-post-id]')?.dataset.postId);if(p)await deletePost(p);return;}
+    if(target.closest('#submit-post')){e.preventDefault();e.stopImmediatePropagation();await createPost();}
+  },true);
+  document.addEventListener('input',e=>{if(e.target?.id==='search-input'){e.stopImmediatePropagation();searchCloud(e.target.value);}},true);
+
+  async function start(){
+    if(!sb){if(loadCache()){render();setStatus('离线模式 · 显示本机云端缓存',false);}else setStatus('登录组件暂不可用，请连接网络刷新',false);return;}
+    const {data:{subscription}}=sb.auth.onAuthStateChange((_event,session)=>{clientUser=session?.user||null;setTimeout(()=>{syncAuth();updateAccountButton();},0);});
+    try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;clientUser=session?.user||null;}catch(e){setStatus('账号状态读取失败',false);}
+    await syncAuth();updateAccountButton();
+  }
+  start();
+})();

@@ -20,15 +20,16 @@ jobs:
           fetch-depth: 0
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Prepare site from last good source and apply logo update
+      - name: Prepare site from last known-good source and add cloud app
         run: |
           mkdir -p public
           for part in 01 02 03 04; do git show 686bc8c25485480f52a7cf9305f9ed94f532a022:.deploy-payload/part-${part}.b64; done | base64 --decode | tar -xJ -C public
           cp assets/zijian-logo.svg public/icons/icon-master.svg
           cp assets/zijian-logo.svg public/icons/apple-touch-icon.svg
           cp assets/zijian-logo-maskable.svg public/icons/icon-maskable-master.svg
+          cp cloud.js public/cloud.js
           python3 - <<'PY'
-          import json
+          import json, re
           from pathlib import Path
           root = Path('public')
           index = root / 'index.html'
@@ -37,6 +38,9 @@ jobs:
           html = html.replace('<link rel="apple-touch-icon" type="image/svg+xml" href="./icons/apple-touch-icon.svg">', '<link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./icons/apple-touch-icon.png">')
           if 'href="./icons/apple-touch-icon.png"' not in html:
               raise SystemExit('Could not update the iOS apple-touch-icon link')
+          scripts = '''<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>\n<script src="./cloud.js" defer></script>\n'''
+          if './cloud.js' not in html:
+              html = html.replace('</body>', scripts + '</body>')
           index.write_text(html)
           manifest_path = root / 'manifest.webmanifest'
           manifest = json.loads(manifest_path.read_text())
@@ -48,12 +52,13 @@ jobs:
           ]
           manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
           sw_path = root / 'sw.js'
-          sw = sw_path.read_text().replace("const CACHE_NAME = 'zijiang-pwa-v1';", "const CACHE_NAME = 'zijiang-pwa-v2';")
-          old_shell = "const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-master.svg', './icons/icon-maskable-master.svg', './icons/apple-touch-icon.svg'];"
-          new_shell = "const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-master.svg', './icons/icon-maskable-master.svg', './icons/apple-touch-icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];"
-          if old_shell not in sw:
-              raise SystemExit('Could not update the service-worker cache list')
-          sw_path.write_text(sw.replace(old_shell, new_shell))
+          sw = sw_path.read_text()
+          sw = re.sub(r"const CACHE_NAME = '[^']+';", "const CACHE_NAME = 'zijiang-pwa-v3';", sw)
+          shell = "const APP_SHELL = ['./', './index.html', './cloud.js', './manifest.webmanifest', './icons/icon-master.svg', './icons/icon-maskable-master.svg', './icons/apple-touch-icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];"
+          sw, n = re.subn(r'const APP_SHELL = \[.*?\];', shell, sw, count=1)
+          if n != 1:
+              raise SystemExit('Could not update the service-worker app shell')
+          sw_path.write_text(sw)
           PY
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin
@@ -62,6 +67,7 @@ jobs:
           rsvg-convert --width 512 --height 512 --output public/icons/icon-512.png public/icons/icon-master.svg
           rsvg-convert --width 512 --height 512 --output public/icons/icon-maskable-512.png public/icons/icon-maskable-master.svg
           node --check public/sw.js
+          node --check public/cloud.js
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
