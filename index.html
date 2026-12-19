@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#20242b">
+  <meta name="color-scheme" content="light dark">
+  <script>try{var t=localStorage.getItem("zijian-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark";}catch(e){}</script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="字间">
@@ -25,6 +27,22 @@
     .reply-thread{margin:4px 0 1px 48px;border-left:2px solid #e5eeea;padding:0 0 0 11px;display:grid;gap:8px}.reply-thread:empty{display:none}.reply-item{font-size:12px;color:#64716f}.reply-head{display:flex;align-items:baseline;gap:7px}.reply-head strong{color:#365f53;font-size:12px}.reply-head span,.reply-head time{color:#98a19f;font-size:11px}.reply-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:#4f5b60;margin-top:2px}
     @media(max-width:640px){.reply-thread{margin-left:43px;padding-left:9px}.reply-text{font-size:12px}}
   </style>
+  <style>
+    .topic-link{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+    [data-theme="dark"]{--bg:#14181d;--paper:#1d232b;--ink:#e8ecf0;--muted:#9aa6b2;--line:#2b333e;--accent:#4cb79b;--accent-dark:#3aa487;--mint:#1e332c;--soft:#242c36;--shadow:0 12px 34px rgba(0,0,0,.35)}
+    [data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+    [data-theme="dark"] .feed-tab.active,[data-theme="dark"] .search-box,[data-theme="dark"] .topic-card,[data-theme="dark"] .empty,[data-theme="dark"] .modal{background:var(--paper);color:var(--ink)}
+    [data-theme="dark"] .post-body{color:#d7dee6}
+    [data-theme="dark"] .mobile-nav,[data-theme="dark"] .mobile-top{background:rgba(20,24,29,.94)}
+    [data-theme="dark"] .demo-banner{background:#1e332c;border-color:#2b4a3f;color:#a8d8c6}
+    [data-theme="dark"] .reply-context{background:#242c36;color:#c3ccd5}
+    [data-theme="dark"] .close-btn{background:#2b333e;color:var(--ink)}
+    [data-theme="dark"] .profile-cover{background:linear-gradient(120deg,#1e332c,#24343a 55%,#262e38)}
+    [data-theme="dark"] .modal textarea{background:transparent;color:var(--ink)}
+    [data-theme="dark"] .auth-panel{background:var(--paper)!important;color:var(--ink)}
+    [data-theme="dark"] .auth-panel input{background:#242c36!important;color:var(--ink)!important;border-color:#39434f!important}
+    [data-theme="dark"] #cloud-account{background:#242c36!important;color:#7fd3ba!important}
+  </style>
 </head>
 <body>
 <div class="app">
@@ -38,12 +56,13 @@
         <button class="nav-btn" data-page="profile"><span class="nav-icon">◉</span><span class="nav-label">我的</span></button>
       </nav>
       <button class="rail-compose" data-compose>写一条</button>
+      <button class="nav-btn" data-theme-toggle style="margin-top:10px"><span class="nav-icon">◐</span><span class="nav-label">深色模式</span></button>
       <div class="rail-note">在这里，认真说一句话<br>也能遇见另一种回声。</div>
     </aside>
     <main class="main">
-      <header class="mobile-top"><div class="mobile-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M10 11.5C10 9.3 12 7.5 14.5 7.5h9.3c5.6 0 8.1 6.2 3.6 9.5L13 25c-4.5 2.7-2.6 9.5 2.6 9.5H27" fill="none" stroke="#f6f1e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="28.5" r="2.7" fill="#ff896d"/></svg></span>字间</div><button class="mobile-top-action" data-compose aria-label="写一条">＋</button></header>
+      <header class="mobile-top"><div class="mobile-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M10 11.5C10 9.3 12 7.5 14.5 7.5h9.3c5.6 0 8.1 6.2 3.6 9.5L13 25c-4.5 2.7-2.6 9.5 2.6 9.5H27" fill="none" stroke="#f6f1e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="28.5" r="2.7" fill="#ff896d"/></svg></span>字间</div><span style="display:flex;gap:8px"><button class="mobile-top-action" data-theme-toggle aria-label="切换深色模式">◐</button><button class="mobile-top-action" data-compose aria-label="写一条">＋</button></span></header>
       <div class="main-inner">
-        <div class="demo-banner"><span class="demo-dot"></span><span>体验版：你的发帖与互动保存在这台设备的浏览器中，不会同步到云端或其他用户。</span></div>
+        <div class="demo-banner"><span class="demo-dot"></span><span>正在连接公开广场…</span></div>
         <section class="screen active" id="screen-home" aria-label="首页">
           <div class="feed-header"><h1 class="feed-title">广场</h1><div class="feed-tabs" role="tablist" aria-label="动态排序"><button class="feed-tab active" data-feed="recommend" role="tab" aria-selected="true">推荐</button><button class="feed-tab" data-feed="latest" role="tab" aria-selected="false">最新</button></div></div>
           <div class="composer-card"><div class="composer-row"><div class="avatar you">声</div><button class="composer-prompt" data-compose>此刻有什么想说的？</button></div><div class="composer-foot"><span class="hint">纯文字 · 说点真实的</span><button class="primary" data-compose>写一条</button></div></div>
@@ -54,40 +73,29 @@
           <input class="search-box" id="search-input" type="search" placeholder="搜索帖子或话题" aria-label="搜索帖子或话题">
           <div id="discover-results"></div>
           <div class="result-label">正在升温的话题</div>
-          <div class="topic-card" data-topic="慢一点也没关系"><span class="topic-tag"># 慢一点也没关系</span><p>关于节奏、休息，以及不必时刻向前。</p></div>
-          <div class="topic-card" data-topic="今天的一点小事"><span class="topic-tag"># 今天的一点小事</span><p>把普通日子里的微小瞬间写下来。</p></div>
-          <div class="topic-card" data-topic="正在学着"><span class="topic-tag"># 正在学着</span><p>分享还在练习、还没完全掌握的事。</p></div>
-          <p class="screen-note">话题内容为演示数据。</p>
+          <div id="topic-list"></div>
         </section>
         <section class="screen" id="screen-notifications" aria-label="通知">
           <div class="page-heading"><h1>通知</h1></div>
-          <div class="panel">
-            <div class="notice"><span class="notice-symbol">♡</span><div class="notice-copy"><strong>林间晚风</strong> 赞了你的一条动态。<span class="notice-time">刚刚 · 演示通知</span></div></div>
-            <div class="notice"><span class="notice-symbol">↩</span><div class="notice-copy"><strong>纸飞机</strong> 回复了你： “这句话我也想了很久。”<span class="notice-time">今天 · 演示通知</span></div></div>
-            <div class="notice"><span class="notice-symbol">＋</span><div class="notice-copy"><strong>慢慢来</strong> 开始关注你。<span class="notice-time">昨天 · 演示通知</span></div></div>
-          </div>
-          <p class="screen-note">通知为预置演示内容，尚未连接真实用户。</p>
+          <div class="panel" id="notice-list"></div>
+          <p class="screen-note">这里显示别人对你动态的回复。</p>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
           <div class="page-heading"><h1>我的主页</h1><button class="primary" data-compose>写一条</button></div>
           <div class="panel" style="padding:0;overflow:hidden;margin-bottom:13px">
             <div class="profile-cover"></div>
             <div class="profile-header"><div class="avatar you">声</div><button class="action" id="edit-profile">✎ 编辑资料</button></div>
-            <div class="profile-meta"><div class="profile-name">刘声</div><div class="handle">@liusheng</div><p class="profile-bio">记录正在思考的事。先写下来，再慢慢想清楚。</p><div class="profile-stats"><span><strong id="my-post-count">0</strong> 条动态</span><span><strong>128</strong> 关注者</span><span><strong>96</strong> 正在关注</span></div></div>
+            <div class="profile-meta"><div class="profile-name">留声</div><div class="handle">@liusheng</div><p class="profile-bio">记录正在思考的事。先写下来，再慢慢想清楚。</p><div class="profile-stats"><span><strong id="my-post-count">0</strong> 条动态</span><span><strong id="my-like-count">0</strong> 获得赞</span><span><strong id="my-reply-count">0</strong> 收到回复</span></div></div>
             <div class="profile-tabs"><span>动态</span><span style="color:#89939c;font-weight:500">回复</span></div>
             <div class="posts" id="my-posts" style="padding:12px"></div>
           </div>
-          <p class="screen-note">个人资料目前是演示内容；你的动态会保存在这台设备。</p>
+          
         </section>
       </div>
     </main>
     <aside class="right-rail" aria-label="补充信息">
       <div class="panel"><h2 class="panel-title">关于字间</h2><p class="about-copy">一个以文字为中心的小广场。把想法写下来，也听听别人的回声。</p></div>
-      <div class="panel"><h2 class="panel-title">正在升温</h2>
-        <div class="trend"><div><div class="trend-name"># 慢一点也没关系</div><div class="trend-sub">生活 · 节奏</div></div><span class="trend-count">1.2k 条</span></div>
-        <div class="trend"><div><div class="trend-name"># 今天的一点小事</div><div class="trend-sub">日常 · 分享</div></div><span class="trend-count">856 条</span></div>
-        <div class="trend"><div><div class="trend-name"># 正在学着</div><div class="trend-sub">成长 · 练习</div></div><span class="trend-count">602 条</span></div>
-      </div>
+      <div class="panel"><h2 class="panel-title">正在升温</h2><div id="trend-list"></div></div>
       <div class="panel"><h2 class="panel-title">这里的小约定</h2><ul class="rule-list"><li><span class="rule-bullet">✳</span><span>文字表达，不必完美。</span></li><li><span class="rule-bullet">✳</span><span>不同意见，也好好说。</span></li><li><span class="rule-bullet">✳</span><span>给彼此一点空间和善意。</span></li></ul></div>
     </aside>
   </div>
@@ -104,7 +112,7 @@
       <div class="modal-top"><div class="modal-title" id="modal-title">写下此刻</div><button class="close-btn" id="close-modal" aria-label="关闭">×</button></div>
       <div class="reply-context" id="reply-context" hidden></div>
       <div class="modal-compose"><div class="avatar you">声</div><textarea id="post-input" maxlength="280" placeholder="此刻有什么想说的？" aria-label="帖子内容"></textarea></div>
-      <div class="modal-bottom"><span class="char-count"><span id="char-count">0</span>/280</span><div class="modal-actions"><span class="hint">仅保存在此设备</span><button class="primary" id="submit-post" disabled>发布</button></div></div>
+      <div class="modal-bottom"><span class="char-count"><span id="char-count">0</span>/280</span><div class="modal-actions"><span class="hint">草稿自动保存</span><button class="primary" id="submit-post" disabled>发布</button></div></div>
     </div>
   </div>
 </div>
@@ -136,7 +144,7 @@
   const input = $('#post-input');
   const submit = $('#submit-post');
   const safe = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const withTopics = text => safe(text).replace(/(^|\s)(#[\p{L}\p{N}_]+)/gu, '$1<span class="topic-link">$2</span>');
+  const withTopics = text => safe(text).replace(/(^|\s)#([\p{L}\p{N}_]+)/gu, '$1<button type="button" class="topic-link" data-topic="$2">#$2</button>');
   function toast(message) {
     const node = $('#toast'); node.textContent = message; node.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('show'), 1900);
@@ -166,7 +174,7 @@
     const context = $('#reply-context');
     if (target) { context.hidden = false; context.textContent = `${target.name}：${target.text}`; }
     else { context.hidden = true; context.textContent = ''; }
-    input.value = ''; updateCount(); modal.classList.add('open'); setTimeout(() => input.focus(), 60);
+    input.value = target ? '' : (localStorage.getItem('zijian-draft') || ''); updateCount(); modal.classList.add('open'); setTimeout(() => input.focus(), 60);
   }
   function closeComposer() { modal.classList.remove('open'); replyTo = null; }
   function updateCount() {
@@ -175,15 +183,16 @@
     submit.disabled = !input.value.trim() || length > 280;
   }
   function addPost(text, parent) {
-    const record = {id:`u${Date.now()}`,name:'刘声',handle:'@liusheng',avatar:'声',avatarClass:'you',time:'刚刚',text,likes:0,replies:0,reposts:0,liked:false,reposted:false,rank:0,mine:true};
-    if (parent) { parent.replies += 1; parent.comments = parent.comments || []; parent.comments.push({name:'刘声',handle:'@liusheng',time:'刚刚',text}); }
+    const record = {id:`u${Date.now()}`,name:'留声',handle:'@liusheng',avatar:'声',avatarClass:'you',time:'刚刚',text,likes:0,replies:0,reposts:0,liked:false,reposted:false,rank:0,mine:true};
+    if (parent) { parent.replies += 1; parent.comments = parent.comments || []; parent.comments.push({name:'留声',handle:'@liusheng',time:'刚刚',text}); }
     else { posts.unshift(record); }
-    const saved = savePosts(); render(); closeComposer();
+    try { localStorage.removeItem('zijian-draft'); } catch (e) {} const saved = savePosts(); render(); closeComposer();
     toast(saved ? (parent ? '回复已保存到此设备' : '动态已保存到此设备') : '浏览器存储不可用，刷新后内容可能丢失');
     if (!parent) showPage('home');
   }
   function getPostFrom(target) { return posts.find(p => p.id === target.closest('[data-post-id]')?.dataset.postId); }
   document.addEventListener('click', e => {
+    if (e.target.closest('[data-theme-toggle]')) { const dark = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dark ? 'dark' : ''; try { localStorage.setItem('zijian-theme', dark ? 'dark' : 'light'); } catch (err) {} return; }
     const nav = e.target.closest('[data-page]'); if (nav) { showPage(nav.dataset.page); return; }
     if (e.target.closest('[data-compose]')) { openComposer(); return; }
     const feedTab = e.target.closest('[data-feed]');
@@ -197,7 +206,7 @@
       if (kind === 'like') { post.liked = !post.liked; post.likes += post.liked ? 1 : -1; const saved=savePosts(); render(); if(!saved) toast('浏览器存储不可用，刷新后内容可能丢失'); }
       if (kind === 'repost') { post.reposted = !post.reposted; post.reposts += post.reposted ? 1 : -1; const saved=savePosts(); render(); toast(!saved?'浏览器存储不可用，刷新后内容可能丢失':(post.reposted?'已保存到此设备':'已取消转发')); }
       if (kind === 'reply') openComposer(post);
-      if (kind === 'share') { if (navigator.clipboard?.writeText) navigator.clipboard.writeText(`${post.name}：${post.text}`).then(()=>toast('文字已复制')).catch(()=>toast('分享功能为演示')); else toast('分享功能为演示'); }
+      if (kind === 'share') { const shareText = `${post.name}：${post.text}`; if (navigator.share) navigator.share({title:'字间', text:shareText, url:location.href}).catch(()=>{}); else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(shareText).then(()=>toast('文字已复制')); }
       return;
     }
     if (e.target.closest('#close-modal')) { closeComposer(); return; }
@@ -206,7 +215,7 @@
   });
   $('#close-modal').addEventListener('click', closeComposer);
   modal.addEventListener('click', e => {if(e.target === modal) closeComposer();});
-  input.addEventListener('input', updateCount);
+  input.addEventListener('input', () => { updateCount(); try { if (!replyTo) localStorage.setItem('zijian-draft', input.value); } catch (e) {} });
   submit.addEventListener('click', () => {const text=input.value.trim(); if(text) addPost(text,replyTo);});
   document.addEventListener('keydown', e => {if(e.key==='Escape' && modal.classList.contains('open')) closeComposer(); if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&modal.classList.contains('open')&&!submit.disabled) submit.click();});
   function searchPosts(query) {
