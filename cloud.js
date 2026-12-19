@@ -373,6 +373,48 @@
     try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;clientUser=session?.user||null;}catch(e){setStatus('账号状态读取失败',false);}
     await syncAuth();updateAccountButton();
   }
+  // 下拉刷新
+  const ptr=document.createElement('div');
+  ptr.className='ptr-indicator';ptr.setAttribute('aria-hidden','true');
+  ptr.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v4h-4"/></svg>';
+  document.body.appendChild(ptr);
+  let ptrStartY=null,ptrPull=0,ptrRefreshing=false;
+  const PTR_THRESHOLD=72;
+  function ptrRender(){
+    const y=Math.min(ptrPull,110);
+    ptr.style.transform=`translate(-50%,${-56+y}px) rotate(${y*2.4}deg)`;
+    ptr.style.opacity=String(Math.min(1,ptrPull/40));
+  }
+  function ptrReset(){
+    ptrPull=0;ptrStartY=null;
+    ptr.style.transition='transform .25s ease,opacity .25s ease';
+    ptrRender();
+    setTimeout(()=>{ptr.style.transition='';},260);
+  }
+  document.addEventListener('touchstart',e=>{
+    if(ptrRefreshing||window.scrollY>0||document.querySelector('.modal-backdrop.open,.auth-layer.open')){ptrStartY=null;return;}
+    ptrStartY=e.touches[0].clientY;ptrPull=0;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(ptrStartY===null||ptrRefreshing)return;
+    const dy=e.touches[0].clientY-ptrStartY;
+    if(dy<=0||window.scrollY>0){ptrPull=0;ptrRender();return;}
+    ptrPull=dy*0.55;
+    ptrRender();
+    if(ptrPull>8)e.preventDefault();
+  },{passive:false});
+  document.addEventListener('touchend',async()=>{
+    if(ptrStartY===null||ptrRefreshing)return;
+    if(ptrPull<PTR_THRESHOLD){ptrReset();return;}
+    ptrRefreshing=true;ptrStartY=null;ptrPull=64;
+    ptr.classList.add('refreshing');
+    ptr.style.transition='transform .2s ease,opacity .2s ease';
+    ptrRender();
+    try{await fetchCloud();toast('已刷新');}catch(_){toast('刷新失败，检查一下网络');}
+    ptr.classList.remove('refreshing');
+    ptrRefreshing=false;
+    ptrReset();
+  },{passive:true});
   applySettings();
   document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}

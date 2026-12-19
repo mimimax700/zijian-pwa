@@ -188,6 +188,11 @@
     .search-user{display:flex;align-items:center;gap:11px;padding:11px 6px;border-radius:14px;cursor:pointer;width:100%;border:0;background:transparent;text-align:left}
     .search-user:hover{background:rgba(31,111,92,.06)}
     @media(max-width:640px){.setting-row{flex-wrap:wrap}.segmented{margin-left:auto}html[data-font="s"] .post-body{font-size:13.5px}html[data-font="l"] .post-body{font-size:17px}html[data-font="xl"] .post-body{font-size:19px}}
+  
+    .ptr-indicator{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-56px);z-index:15;width:38px;height:38px;border-radius:50%;background:var(--paper);border:1px solid var(--line);box-shadow:0 10px 24px rgba(64,52,32,.16);display:grid;place-items:center;color:var(--accent);opacity:0;pointer-events:none}
+    .ptr-indicator svg{width:20px;height:20px;display:block}
+    .ptr-indicator.refreshing svg{animation:ptr-spin .8s linear infinite}
+    @keyframes ptr-spin{to{transform:rotate(360deg)}}
   </style>
 </head>
 <body>
@@ -260,7 +265,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v21 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v22 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
