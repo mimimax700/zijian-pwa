@@ -533,10 +533,10 @@
       cropLayer.hidden=false;
       const stage=$('#crop-stage');
       crop.minScale=Math.max((CROP_R*2)/img.naturalWidth,(CROP_R*2)/img.naturalHeight);
-      crop.scale=crop.minScale;
+      crop.scale=crop.minScale*1.18;
       crop.x=stage.clientWidth/2-img.naturalWidth*crop.scale/2;
       crop.y=stage.clientHeight/2-img.naturalHeight*crop.scale/2;
-      $('#crop-zoom').value=100;
+      $('#crop-zoom').value=118;
       cropApply();
     };
     img.onerror=()=>toast('图片读取失败，请换一张');

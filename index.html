@@ -257,7 +257,7 @@
     .cropper-layer{position:fixed;inset:0;z-index:120;background:#141210;display:flex;flex-direction:column}
     .cropper-layer[hidden]{display:none}
     .cropper-stage{flex:1;position:relative;overflow:hidden;touch-action:none}
-    .cropper-stage img{position:absolute;left:0;top:0;user-select:none;-webkit-user-drag:none;will-change:transform}
+    .cropper-stage img{pointer-events:none;position:absolute;left:0;top:0;user-select:none;-webkit-user-drag:none;will-change:transform}
     .cropper-mask{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 0 138px,rgba(10,8,6,.72) 139px)}
     .cropper-ring{position:absolute;left:50%;top:50%;width:276px;height:276px;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.9);border-radius:50%;pointer-events:none}
     .cropper-bar{display:flex;align-items:center;gap:14px;padding:16px 20px calc(18px + env(safe-area-inset-bottom,0px));color:#fff}
@@ -343,7 +343,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v37 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v38 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -499,6 +499,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=37" defer></script>
+<script src="./cloud.js?v=38" defer></script>
 </body>
 </html>
