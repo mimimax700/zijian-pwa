@@ -373,6 +373,49 @@
     try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;clientUser=session?.user||null;}catch(e){setStatus('账号状态读取失败',false);}
     await syncAuth();updateAccountButton();
   }
+  // 右滑返回上一页
+  let pageStack=['home'];
+  document.addEventListener('click',e=>{
+    const nav=e.target instanceof Element?e.target.closest('[data-page]'):null;
+    if(nav&&pageStack[pageStack.length-1]!==nav.dataset.page){pageStack.push(nav.dataset.page);if(pageStack.length>20)pageStack.shift();}
+  },true);
+  function goBackPage(){
+    const userScreen=$('#screen-user');
+    if(userScreen&&userScreen.classList.contains('active')){
+      viewingUser=null;
+      const prev=pageStack[pageStack.length-1]||'home';
+      document.querySelector(`[data-page="${prev}"]`)?.click();
+      return true;
+    }
+    if(pageStack.length<2)return false;
+    pageStack.pop();
+    const prev=pageStack[pageStack.length-1];
+    document.querySelector(`.mobile-nav [data-page="${prev}"]`)?.click()||document.querySelector(`[data-page="${prev}"]`)?.click();
+    return true;
+  }
+  let swipeStart=null;
+  document.addEventListener('touchstart',e=>{
+    if(document.querySelector('.modal-backdrop.open,.auth-layer.open')){swipeStart=null;return;}
+    const t=e.touches[0];
+    swipeStart={x:t.clientX,y:t.clientY,time:Date.now()};
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!swipeStart)return;
+    const t=e.touches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
+    const inner=document.querySelector('.main-inner');
+    if(inner&&dx>0&&Math.abs(dy)<70&&(pageStack.length>1||$('#screen-user')?.classList.contains('active'))){
+      inner.style.transform=`translateX(${Math.min(dx*0.45,90)}px)`;
+      inner.style.opacity=String(1-Math.min(dx,200)/900);
+    }
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    const inner=document.querySelector('.main-inner');
+    if(inner){inner.style.transition='transform .22s ease,opacity .22s ease';inner.style.transform='';inner.style.opacity='';setTimeout(()=>{inner.style.transition='';},240);}
+    if(!swipeStart)return;
+    const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y,dt=Date.now()-swipeStart.time;
+    swipeStart=null;
+    if(dx>80&&Math.abs(dy)<70&&dt<700)goBackPage();
+  },{passive:true});
   // 下拉刷新
   const ptr=document.createElement('div');
   ptr.className='ptr-indicator';ptr.setAttribute('aria-hidden','true');
