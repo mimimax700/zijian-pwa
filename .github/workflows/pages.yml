@@ -1,4 +1,4 @@
-name: Deploy字间toGitHubPages
+name: Deploy 字间 to GitHub Pages
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ jobs:
       - name: Prepare site
         run: |
           mkdir -p public
-          base64 --decode site.tar.gz.b64 | tar -xz -C public
+          cat .deploy-payload/part-*.b64 | base64 --decode | tar -xJ -C public
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
