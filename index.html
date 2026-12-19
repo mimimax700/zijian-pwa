@@ -42,6 +42,11 @@
     [data-theme="dark"] .auth-panel{background:var(--paper)!important;color:var(--ink)}
     [data-theme="dark"] .auth-panel input{background:#242c36!important;color:var(--ink)!important;border-color:#39434f!important}
     [data-theme="dark"] #cloud-account{background:#242c36!important;color:#7fd3ba!important}
+      .author-link{border:0;background:none;padding:0;font:inherit;cursor:pointer;text-align:left}
+    .action.bookmarked{color:#c98a1b}
+    .follow-btn{border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;padding:8px 18px;cursor:pointer}
+    .follow-btn.following{background:var(--soft);color:var(--muted)}
+    .notice.unread{background:var(--mint);border-radius:12px;padding-left:10px;padding-right:10px}
   </style>
 </head>
 <body>
@@ -64,7 +69,7 @@
       <div class="main-inner">
         <div class="demo-banner"><span class="demo-dot"></span><span>正在连接公开广场…</span></div>
         <section class="screen active" id="screen-home" aria-label="首页">
-          <div class="feed-header"><h1 class="feed-title">广场</h1><div class="feed-tabs" role="tablist" aria-label="动态排序"><button class="feed-tab active" data-feed="recommend" role="tab" aria-selected="true">推荐</button><button class="feed-tab" data-feed="latest" role="tab" aria-selected="false">最新</button></div></div>
+          <div class="feed-header"><h1 class="feed-title">广场</h1><div class="feed-tabs" role="tablist" aria-label="动态排序"><button class="feed-tab active" data-feed="recommend" role="tab" aria-selected="true">推荐</button><button class="feed-tab" data-feed="latest" role="tab" aria-selected="false">最新</button><button class="feed-tab" data-feed="following" role="tab" aria-selected="false">关注</button></div></div>
           <div class="composer-card"><div class="composer-row"><div class="avatar you">声</div><button class="composer-prompt" data-compose>此刻有什么想说的？</button></div><div class="composer-foot"><span class="hint">纯文字 · 说点真实的</span><button class="primary" data-compose>写一条</button></div></div>
           <div class="posts" id="feed-posts" aria-live="polite"></div>
         </section>
@@ -85,8 +90,8 @@
           <div class="panel" style="padding:0;overflow:hidden;margin-bottom:13px">
             <div class="profile-cover"></div>
             <div class="profile-header"><div class="avatar you">声</div><button class="action" id="edit-profile">✎ 编辑资料</button></div>
-            <div class="profile-meta"><div class="profile-name">留声</div><div class="handle">@liusheng</div><p class="profile-bio">记录正在思考的事。先写下来，再慢慢想清楚。</p><div class="profile-stats"><span><strong id="my-post-count">0</strong> 条动态</span><span><strong id="my-like-count">0</strong> 获得赞</span><span><strong id="my-reply-count">0</strong> 收到回复</span></div></div>
-            <div class="profile-tabs"><span>动态</span><span style="color:#89939c;font-weight:500">回复</span></div>
+            <div class="profile-meta"><div class="profile-name">留声</div><div class="handle">@liusheng</div><p class="profile-bio">记录正在思考的事。先写下来，再慢慢想清楚。</p><div class="profile-stats"><span><strong id="my-post-count">0</strong> 条动态</span><span><strong id="my-follower-count">0</strong> 关注者</span><span><strong id="my-following-count">0</strong> 正在关注</span><span><strong id="my-like-count">0</strong> 获得赞</span><span><strong id="my-reply-count">0</strong> 收到回复</span></div></div>
+            <div class="profile-tabs"><button type="button" data-profile-tab="posts" style="border:0;background:none;font:inherit;cursor:pointer;padding:0">动态</button><button type="button" data-profile-tab="bookmarks" style="border:0;background:none;font:inherit;cursor:pointer;padding:0;color:#89939c;font-weight:500">收藏</button></div>
             <div class="posts" id="my-posts" style="padding:12px"></div>
           </div>
           

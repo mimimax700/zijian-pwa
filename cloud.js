@@ -11,6 +11,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
   let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
+  let followingSet=new Set(), bookmarkSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null;
 
   const banner=$('.demo-banner');
   if (banner) {
@@ -24,6 +25,10 @@
   layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-password">密码</label><input id="cloud-password" type="password" autocomplete="current-password" required placeholder="至少 8 位"><div id="cloud-signup-fields" hidden><label for="cloud-name">显示名称</label><input id="cloud-name" type="text" maxlength="40" placeholder="别人看到的名字"><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" autocomplete="username" maxlength="32" placeholder="例如 liusheng 或 字间用户"><p class="auth-help">用户名 1–32 位，支持中文、英文字母、数字和下划线，只能用一次，不要输入 @。</p></div><p class="auth-help" id="cloud-auth-hint">已有账号？直接输入邮箱和密码登录。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-submit-auth" type="submit">登录</button><button class="action auth-full" id="cloud-auth-mode-toggle" type="button">没有账号？创建账号</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-name">显示名称</label><input id="cloud-profile-name" type="text" maxlength="40" required><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div></section>';
 
   document.body.appendChild(layer);
+  const userScreen=document.createElement('section');
+  userScreen.className='screen'; userScreen.id='screen-user'; userScreen.setAttribute('aria-label','用户主页');
+  userScreen.innerHTML='<div class="page-heading"><button class="action" data-user-back type="button">← 返回</button><h1 style="font-size:18px">主页</h1><span></span></div><div class="panel" style="padding:0;overflow:hidden;margin-bottom:13px"><div class="profile-cover"></div><div class="profile-header"><div class="avatar" id="user-avatar">字</div><button class="follow-btn" id="user-follow-btn" type="button" hidden>关注</button></div><div class="profile-meta"><div class="profile-name" id="user-name"></div><div class="handle" id="user-handle"></div><p class="profile-bio" id="user-bio"></p><div class="profile-stats"><span><strong id="user-post-count">0</strong> 条动态</span><span><strong id="user-follower-count">0</strong> 关注者</span><span><strong id="user-following-count">0</strong> 正在关注</span></div></div><div class="posts" id="user-posts" style="padding:12px"></div></div>';
+  const mainInner=document.querySelector('.main-inner'); if(mainInner)mainInner.appendChild(userScreen);
 
   function setStatus(text, good=true) { const n=$('#cloud-status'); if(n){n.textContent=text; n.style.color=good?'#426456':'#8a5b40';} }
   function openAuth() {
@@ -54,15 +59,17 @@
   function relativeTime(s){const ms=Date.now()-new Date(s).getTime();if(!Number.isFinite(ms)||ms<0)return '刚刚';const m=Math.floor(ms/60000);if(m<1)return '刚刚';if(m<60)return `${m} 分钟前`;const h=Math.floor(m/60);if(h<24)return `${h} 小时前`;const d=Math.floor(h/24);if(d<7)return `${d} 天前`;return new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric'}).format(new Date(s));}
   function avatarClass(id,mine){if(mine)return 'you';const a=['a2','a3','a4','a5',''];let n=0;for(const c of String(id))n=(n*31+c.charCodeAt(0))>>>0;return a[n%a.length];}
   function mapPost(row, profiles, likes, reposts){const who=profiles.get(row.author_id)||{};const name=who.display_name||'字间用户';return {id:row.id,author_id:row.author_id,parent_id:row.parent_id,name,handle:who.handle?`@${who.handle}`:'@user',avatar:initials(name),avatarClass:avatarClass(row.author_id,clientUser?.id===row.author_id),time:relativeTime(row.created_at),created_at:row.created_at,text:row.content,likes:row.likes_count||0,replies:row.replies_count||0,reposts:row.reposts_count||0,liked:likes.has(row.id),reposted:reposts.has(row.id),mine:clientUser?.id===row.author_id,comments:[]};}
-  function postMarkup(p){return `<article class="post" data-post-id="${esc(p.id)}"><div class="post-head"><div class="avatar ${esc(p.avatarClass)}">${esc(p.avatar)}</div><div class="post-author"><div class="author-line"><span class="author-name">${esc(p.name)}</span><span class="handle">${esc(p.handle)}</span><span class="time">· ${esc(p.time)}</span></div></div>${p.mine?'<button class="post-menu" data-delete-post aria-label="删除自己的动态" title="删除自己的动态">···</button>':'<button class="post-menu" aria-label="更多选项" title="更多选项">···</button>'}</div><div class="post-body">${esc(p.text).replace(/(^|\s)#([\p{L}\p{N}_]+)/gu,'$1<button type="button" class="topic-link" data-topic="$2">#$2</button>')}</div><div class="post-actions"><button class="action ${p.liked?'liked':''}" data-action="like" aria-label="${p.liked?'取消赞':'点赞'}"><span class="action-icon">${p.liked?'♥':'♡'}</span><span>${p.likes||''}</span></button><button class="action" data-action="reply" aria-label="回复"><span class="action-icon">↩</span><span>${p.replies||''}</span></button><button class="action ${p.reposted?'reposted':''}" data-action="repost" aria-label="转发"><span class="action-icon">⟳</span><span>${p.reposts||''}</span></button><button class="action" data-action="share" aria-label="分享"><span class="action-icon">↗</span><span>分享</span></button></div><div class="reply-thread">${(p.comments||[]).map(c=>`<div class="reply-item"><div class="reply-head"><strong>${esc(c.name)}</strong><span>${esc(c.handle)}</span><time>${esc(c.time)}</time></div><div class="reply-text">${esc(c.text)}</div></div>`).join('')}</div></article>`;}
+  function postMarkup(p){return `<article class="post" data-post-id="${esc(p.id)}"><div class="post-head"><div class="avatar ${esc(p.avatarClass)}">${esc(p.avatar)}</div><div class="post-author"><div class="author-line"><button type="button" class="author-link" data-author-id="${esc(p.author_id||'')}"><span class="author-name">${esc(p.name)}</span> <span class="handle">${esc(p.handle)}</span></button><span class="time">· ${esc(p.time)}</span></div></div>${p.mine?'<button class="post-menu" data-delete-post aria-label="删除自己的动态" title="删除自己的动态">···</button>':'<button class="post-menu" aria-label="更多选项" title="更多选项">···</button>'}</div><div class="post-body">${esc(p.text).replace(/(^|\s)#([\p{L}\p{N}_]+)/gu,'$1<button type="button" class="topic-link" data-topic="$2">#$2</button>')}</div><div class="post-actions"><button class="action ${p.liked?'liked':''}" data-action="like" aria-label="${p.liked?'取消赞':'点赞'}"><span class="action-icon">${p.liked?'♥':'♡'}</span><span>${p.likes||''}</span></button><button class="action" data-action="reply" aria-label="回复"><span class="action-icon">↩</span><span>${p.replies||''}</span></button><button class="action ${p.reposted?'reposted':''}" data-action="repost" aria-label="转发"><span class="action-icon">⟳</span><span>${p.reposts||''}</span></button><button class="action ${bookmarkSet.has(p.id)?'bookmarked':''}" data-action="bookmark" aria-label="收藏"><span class="action-icon">${bookmarkSet.has(p.id)?'★':'☆'}</span><span>收藏</span></button><button class="action" data-action="share" aria-label="分享"><span class="action-icon">↗</span><span>分享</span></button></div><div class="reply-thread">${(p.comments||[]).map(c=>`<div class="reply-item"><div class="reply-head"><strong>${esc(c.name)}</strong><span>${esc(c.handle)}</span><time>${esc(c.time)}</time></div><div class="reply-text">${esc(c.text)}</div></div>`).join('')}</div></article>`;}
   function cacheRows(){try{localStorage.setItem(CACHE_KEY,JSON.stringify(rows));}catch(_){}}
   function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){rows=c.map(p=>({...p,mine:false,liked:false,reposted:false,comments:(p.comments||[]).map(x=>({...x,mine:false,liked:false,reposted:false}))}));return true;}}catch(_){}return false;}
   function render(){
     const feed=$('#feed-posts'), mine=$('#my-posts'); if(!feed||!mine)return;
-    const list=[...rows]; if(feedMode==='recommend')list.sort((a,b)=>(b.likes+b.replies+b.reposts*2)-(a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-    feed.innerHTML=list.length?list.map(postMarkup).join(''):'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>';
+    let list=[...rows]; if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend')list.sort((a,b)=>(b.likes+b.replies+b.reposts*2)-(a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    feed.innerHTML=list.length?list.map(postMarkup).join(''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
     const own=rows.filter(p=>p.mine).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-    mine.innerHTML=own.length?own.map(postMarkup).join(''):'<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
+    if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>点帖子下面的 ☆ 就能收藏到这里。</div>';}
+    else mine.innerHTML=own.length?own.map(postMarkup).join(''):'<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
+    document.querySelectorAll('[data-profile-tab]').forEach(b=>{const on=b.dataset.profileTab===profileTab;b.style.color=on?'var(--accent)':'#89939c';b.style.fontWeight=on?'700':'500';b.style.borderBottom=on?'2px solid var(--accent)':'0';b.style.paddingBottom=on?'8px':'0';b.style.marginBottom=on?'-11px':'0';});
     const count=$('#my-post-count');if(count)count.textContent=String(own.filter(p=>!p.parent_id).length);
     const lc=$('#my-like-count');if(lc)lc.textContent=String(own.reduce((s,p)=>s+(p.likes||0),0));
     const rc=$('#my-reply-count');if(rc)rc.textContent=String(own.reduce((s,p)=>s+(p.comments||[]).filter(x=>!x.mine).length,0));
@@ -72,6 +79,12 @@
   function renderNotices(own){
     const box=$('#notice-list');if(!box)return;
     if(!clientUser){box.innerHTML='<div class="empty"><strong>登录后查看通知</strong>别人回复你的动态时，会出现在这里。</div>';return;}
+    if(socialReady){
+      const icons={like:'♡',repost:'⟳',reply:'↩',follow:'＋'};
+      const words={like:'赞了你的一条动态',repost:'转发了你的一条动态',reply:'回复了你',follow:'开始关注你'};
+      box.innerHTML=notifications.length?notifications.map(n=>`<div class="notice ${n.read_at?'':'unread'}"><span class="notice-symbol">${icons[n.type]||'✳'}</span><div class="notice-copy"><strong>${esc(n.actor_name||'字间用户')}</strong> ${words[n.type]||'与你互动'}${n.post_text?`：“${esc(n.post_text)}”`:''}<span class="notice-time">${esc(relativeTime(n.created_at))}</span></div></div>`).join(''):'<div class="empty"><strong>暂时没有新通知</strong>有人点赞、回复或关注你时，会出现在这里。</div>';
+      return;
+    }
     const items=[];
     for(const p of own)for(const cm of (p.comments||[]))if(!cm.mine)items.push(cm);
     items.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
@@ -83,6 +96,101 @@
     const top=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
     const tl=$('#trend-list');if(tl)tl.innerHTML=top.length?top.map(([t,n])=>`<div class="trend" data-topic="${esc(t.slice(1))}" style="cursor:pointer"><div><div class="trend-name">${esc(t)}</div></div><span class="trend-count">${n} 条</span></div>`).join(''):'<p class="about-copy">还没有话题。发帖时带上 #话题，这里就会热闹起来。</p>';
     const tp=$('#topic-list');if(tp)tp.innerHTML=top.length?top.map(([t,n])=>`<div class="topic-card" data-topic="${esc(t.slice(1))}"><span class="topic-tag">${esc(t)}</span><p>${n} 条动态正在聊这个话题</p></div>`).join(''):'<div class="empty"><strong>还没有话题</strong>发帖时带上 #话题，成为第一个开启话题的人。</div>';
+  }
+  async function fetchSocial(){
+    if(!sb){socialReady=false;return;}
+    try{
+      if(clientUser){
+        const [f,b,n]=await Promise.all([
+          sb.from('follows').select('following_id').eq('follower_id',clientUser.id),
+          sb.from('bookmarks').select('post_id').eq('user_id',clientUser.id),
+          sb.from('notifications').select('id,actor_id,type,post_id,created_at,read_at').eq('user_id',clientUser.id).order('created_at',{ascending:false}).limit(50)
+        ]);
+        if(f.error||b.error||n.error)throw (f.error||b.error||n.error);
+        followingSet=new Set((f.data||[]).map(x=>x.following_id));
+        bookmarkSet=new Set((b.data||[]).map(x=>x.post_id));
+        notifications=n.data||[];
+        const actorIds=[...new Set(notifications.map(x=>x.actor_id))];
+        if(actorIds.length){const p=await sb.from('profiles').select('id,display_name,handle').in('id',actorIds);const m=new Map((p.data||[]).map(x=>[x.id,x]));for(const x of notifications)x.actor_name=m.get(x.actor_id)?.display_name;}
+        const postIds=[...new Set(notifications.map(x=>x.post_id).filter(Boolean))];
+        if(postIds.length){const p=await sb.from('posts').select('id,content').in('id',postIds);const m=new Map((p.data||[]).map(x=>[x.id,x.content]));for(const x of notifications)if(x.post_id)x.post_text=(m.get(x.post_id)||'').slice(0,60);}
+        const [fc,gc]=await Promise.all([
+          sb.from('follows').select('follower_id',{count:'exact',head:true}).eq('following_id',clientUser.id),
+          sb.from('follows').select('following_id',{count:'exact',head:true}).eq('follower_id',clientUser.id)
+        ]);
+        const fe=$('#my-follower-count');if(fe)fe.textContent=String(fc.count||0);
+        const ge=$('#my-following-count');if(ge)ge.textContent=String(gc.count||0);
+      }else{followingSet=new Set();bookmarkSet=new Set();notifications=[];}
+      socialReady=true;
+    }catch(_){socialReady=false;}
+    updateNoticeBadge();
+  }
+  function updateNoticeBadge(){
+    const unread=notifications.filter(n=>!n.read_at).length;
+    document.querySelectorAll('[data-page="notifications"] .nav-label, .mobile-nav [data-page="notifications"] span:last-child').forEach(el=>{el.textContent=unread?`通知 (${unread})`:'通知';});
+  }
+  async function markNoticesRead(){
+    if(!socialReady||!clientUser||!notifications.some(n=>!n.read_at))return;
+    const {error}=await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('user_id',clientUser.id).is('read_at',null);
+    if(!error){notifications.forEach(n=>n.read_at=n.read_at||new Date().toISOString());updateNoticeBadge();}
+  }
+  async function toggleFollow(userId){
+    if(!clientUser||!profile){openAuth();return;}
+    if(!socialReady){toast('关注功能需要先完成数据库升级');return;}
+    try{
+      let r;
+      if(followingSet.has(userId))r=await sb.from('follows').delete().eq('follower_id',clientUser.id).eq('following_id',userId);
+      else r=await sb.from('follows').insert({follower_id:clientUser.id,following_id:userId});
+      if(r.error)throw r.error;
+      await fetchSocial();render();if(viewingUser)await openUserProfile(viewingUser,true);
+      toast(followingSet.has(userId)?'已关注':'已取消关注');
+    }catch(e){toast('操作失败：'+friendlyError(e));}
+  }
+  async function toggleBookmark(p){
+    if(!clientUser||!profile){openAuth();return;}
+    if(!socialReady){toast('收藏功能需要先完成数据库升级');return;}
+    try{
+      let r;
+      if(bookmarkSet.has(p.id))r=await sb.from('bookmarks').delete().eq('user_id',clientUser.id).eq('post_id',p.id);
+      else r=await sb.from('bookmarks').insert({user_id:clientUser.id,post_id:p.id});
+      if(r.error)throw r.error;
+      await fetchSocial();render();
+      toast(bookmarkSet.has(p.id)?'已收藏':'已取消收藏');
+    }catch(e){toast('操作失败：'+friendlyError(e));}
+  }
+  async function openUserProfile(userId,keep){
+    if(!userId)return;
+    viewingUser=userId;
+    let who=null;
+    try{const {data}=await sb.from('profiles').select('id,handle,display_name,bio').eq('id',userId).maybeSingle();who=data;}catch(_){}
+    if(!who){const p=rows.find(x=>x.author_id===userId);who={id:userId,display_name:p?.name||'字间用户',handle:(p?.handle||'@user').slice(1),bio:''};}
+    $('#user-avatar').textContent=initials(who.display_name);
+    $('#user-name').textContent=who.display_name||'字间用户';
+    $('#user-handle').textContent='@'+(who.handle||'user');
+    $('#user-bio').textContent=who.bio||'这个人还没有写简介。';
+    const own=rows.filter(p=>p.author_id===userId).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    $('#user-post-count').textContent=String(own.length);
+    $('#user-posts').innerHTML=own.length?own.map(postMarkup).join(''):'<div class="empty"><strong>还没有动态</strong></div>';
+    const btn=$('#user-follow-btn');
+    const isMe=clientUser&&clientUser.id===userId;
+    btn.hidden=!!isMe;
+    btn.textContent=followingSet.has(userId)?'已关注':'关注';
+    btn.classList.toggle('following',followingSet.has(userId));
+    btn.onclick=()=>toggleFollow(userId);
+    if(socialReady){
+      try{
+        const [fc,gc]=await Promise.all([
+          sb.from('follows').select('follower_id',{count:'exact',head:true}).eq('following_id',userId),
+          sb.from('follows').select('following_id',{count:'exact',head:true}).eq('follower_id',userId)
+        ]);
+        $('#user-follower-count').textContent=String(fc.count||0);
+        $('#user-following-count').textContent=String(gc.count||0);
+      }catch(_){}
+    }
+    if(!keep){
+      document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-user'));
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
   }
   async function fetchCloud(){
     if(!sb)return false;
@@ -100,7 +208,7 @@
     }
     const mappedTop=top.map(p=>mapPost(p,profMap,likeSet,repostSet)), byId=new Map(mappedTop.map(p=>[p.id,p]));
     for(const r of replies){const par=byId.get(r.parent_id);if(par)par.comments.push(mapPost(r,profMap,new Set(),new Set()));}
-    rows=mappedTop;dataReady=true;cacheRows();render();
+    rows=mappedTop;dataReady=true;await fetchSocial();cacheRows();render();
     setStatus('云端已连接 · 所有人可阅读，登录后参与互动');
     return true;
   }
@@ -165,9 +273,16 @@
     if(target.closest('#cloud-auth-close')){e.preventDefault();e.stopImmediatePropagation();closeAuth();return;}
     if(target.closest('#cloud-signout')){e.preventDefault();e.stopImmediatePropagation();if(sb)await sb.auth.signOut();closeAuth();return;}
     if(target.closest('#edit-profile')){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
+    const authorBtn=target.closest('[data-author-id]');
+    if(authorBtn&&authorBtn.dataset.authorId){e.preventDefault();e.stopImmediatePropagation();await openUserProfile(authorBtn.dataset.authorId);return;}
+    if(target.closest('[data-user-back]')){e.preventDefault();e.stopImmediatePropagation();viewingUser=null;document.querySelector('[data-page="home"]')?.click();return;}
+    const ptab=target.closest('[data-profile-tab]');
+    if(ptab){e.preventDefault();e.stopImmediatePropagation();profileTab=ptab.dataset.profileTab;render();return;}
+    const navBtn=target.closest('[data-page="notifications"]');
+    if(navBtn){setTimeout(()=>{markNoticesRead();},600);}
     const compose=target.closest('[data-compose]');if(compose&&!clientUser){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
     const tab=target.closest('[data-feed]');if(tab){e.preventDefault();e.stopImmediatePropagation();feedMode=tab.dataset.feed;document.querySelectorAll('.feed-tab').forEach(b=>{const on=b===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});render();return;}
-    const action=target.closest('[data-action]');if(action){const p=rows.find(x=>x.id===action.closest('[data-post-id]')?.dataset.postId);if(!p)return;const kind=action.dataset.action;if(kind==='share'){e.preventDefault();e.stopImmediatePropagation();const shareText=`${p.name}：${p.text}`;if(navigator.share)navigator.share({title:'字间',text:shareText,url:location.href}).catch(()=>{});else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(shareText).then(()=>toast('文字已复制'));return;}if(kind==='like'||kind==='repost'){e.preventDefault();e.stopImmediatePropagation();await toggleInteraction(p,kind);return;}if(kind==='reply'&&!clientUser){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}if(kind==='reply')replyTarget=p;return;}
+    const action=target.closest('[data-action]');if(action){const p=rows.find(x=>x.id===action.closest('[data-post-id]')?.dataset.postId);if(!p)return;const kind=action.dataset.action;if(kind==='bookmark'){e.preventDefault();e.stopImmediatePropagation();await toggleBookmark(p);return;}if(kind==='share'){e.preventDefault();e.stopImmediatePropagation();const shareText=`${p.name}：${p.text}`;if(navigator.share)navigator.share({title:'字间',text:shareText,url:location.href}).catch(()=>{});else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(shareText).then(()=>toast('文字已复制'));return;}if(kind==='like'||kind==='repost'){e.preventDefault();e.stopImmediatePropagation();await toggleInteraction(p,kind);return;}if(kind==='reply'&&!clientUser){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}if(kind==='reply')replyTarget=p;return;}
     const del=target.closest('[data-delete-post]');if(del){e.preventDefault();e.stopImmediatePropagation();const p=rows.find(x=>x.id===del.closest('[data-post-id]')?.dataset.postId);if(p)await deletePost(p);return;}
     if(target.closest('#submit-post')){e.preventDefault();e.stopImmediatePropagation();await createPost();}
   },true);
