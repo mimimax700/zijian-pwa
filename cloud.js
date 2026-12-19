@@ -236,7 +236,10 @@
     updateAccountButton();
   }
   function updateAccountButton(){const b=$('#cloud-account');if(!b)return;b.textContent=clientUser?(profile?`@${profile.handle}`:'完善资料'):'登录 / 注册';}
-  function friendlyError(e){const m=String(e?.message||e||'操作失败');if(/redirect|allow.list|not allowed/i.test(m))return 'Supabase 尚未允许字间的登录回跳网址，请完成 Auth URL 配置后重试。';if(/duplicate|unique/i.test(m))return '这个用户名已经被使用，请换一个。';return m;}
+  function friendlyError(e){const m=String(e?.message||e||'操作失败');if(/redirect|allow.list|not allowed/i.test(m))return 'Supabase 尚未允许字间的登录回跳网址，请完成 Auth URL 配置后重试。';if(/already registered|already exists/i.test(m))return '这个邮箱已经注册过了，点下面的「已有账号？直接登录」用原来的密码登录即可。';
+    if(/invalid login credentials/i.test(m))return '邮箱或密码不正确，请检查后重试。';
+    if(/email not confirmed/i.test(m))return '邮箱还没验证，请先到邮箱里点击确认链接。';
+    if(/duplicate|unique/i.test(m))return '这个用户名已经被使用，请换一个。';return m;}
   async function submitLogin(e){
     e.preventDefault();if(!sb){$('#cloud-auth-error').textContent='登录组件尚未加载，请检查网络后刷新。';return;}if(authBusy)return;authBusy=true;
     const mode=authMode,btn=$('#cloud-submit-auth'),email=$('#cloud-email').value.trim(),password=$('#cloud-password').value,handle=normalizeHandle($('#cloud-handle').value),name=handle,box=$('#cloud-auth-error');
