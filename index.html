@@ -250,6 +250,9 @@
     .post-menu svg{width:22px;height:22px;display:block}
     .post-menu:hover{background:var(--soft);color:var(--ink)}
     .post-menu:active{transform:scale(.92)}
+  
+    .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+    .avatar{overflow:hidden}
   </style>
 </head>
 <body>
@@ -313,6 +316,8 @@
             <h2 class="panel-title">账号</h2>
             <div class="setting-row"><div><div class="setting-name" id="settings-account-name">未登录</div><div class="setting-desc" id="settings-account-desc">登录后可以发帖、关注和收藏</div></div>
               <button type="button" class="primary" id="settings-account-btn">登录 / 注册</button></div>
+            ''<div class="setting-row" id="settings-avatar-row" hidden><div style="display:flex;align-items:center;gap:12px"><div class="avatar" id="settings-avatar" style="width:48px;height:48px;font-size:16px">声</div><div><div class="setting-name">头像</div><div class="setting-desc">上传一张图片作为头像</div></div></div>
+              <label class="primary" style="cursor:pointer">上传图片<input type="file" id="avatar-file" accept="image/*" hidden></label></div>
             <div class="setting-block" id="settings-bio-block" hidden><div class="setting-name">个人简介</div>
               <textarea id="settings-bio" maxlength="120" rows="3" placeholder="一句话介绍自己"></textarea>
               <button type="button" class="primary" id="settings-bio-save">保存简介</button></div>
@@ -326,14 +331,14 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v35 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v36 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
           <div class="page-heading"><h1>我的主页</h1><button class="primary" data-compose>写一条</button></div>
           <div class="panel" style="padding:0;overflow:hidden;margin-bottom:13px">
             <div class="profile-cover"></div>
-            <div class="profile-header"><div class="avatar you">声</div><button class="action" id="edit-profile">✎ 编辑资料</button></div>
+            <div class="profile-header"><div class="avatar you">声</div><button class="action" id="edit-profile" style="font-size:15px;font-weight:700;padding:9px 14px">✎ 编辑资料</button></div>
             <div class="profile-meta"><div class="profile-name">留声</div><div class="handle">@liusheng</div><p class="profile-bio">记录正在思考的事。先写下来，再慢慢想清楚。</p><div class="profile-stats"><span><strong id="my-post-count">0</strong> 条动态</span><button type="button" class="stat-link" data-follow-list="followers"><strong id="my-follower-count">0</strong> 关注者</button><button type="button" class="stat-link" data-follow-list="following"><strong id="my-following-count">0</strong> 正在关注</button><span><strong id="my-like-count">0</strong> 获得赞</span><span><strong id="my-reply-count">0</strong> 收到回复</span></div></div>
             <div class="profile-tabs"><button type="button" data-profile-tab="posts" style="border:0;background:none;font:inherit;cursor:pointer;padding:0">动态</button><button type="button" data-profile-tab="bookmarks" style="border:0;background:none;font:inherit;cursor:pointer;padding:0;color:#89939c;font-weight:500">收藏</button></div>
             <div class="posts" id="my-posts" style="padding:12px"></div>
@@ -482,6 +487,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=35" defer></script>
+<script src="./cloud.js?v=36" defer></script>
 </body>
 </html>
