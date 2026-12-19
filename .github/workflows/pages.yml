@@ -53,7 +53,7 @@ jobs:
           manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
           sw_path = root / 'sw.js'
           sw = sw_path.read_text()
-          sw = re.sub(r"const CACHE_NAME = '[^']+';", "const CACHE_NAME = 'zijiang-pwa-v3';", sw)
+          sw = re.sub(r"const CACHE_NAME = '[^']+';", "const CACHE_NAME = 'zijiang-pwa-v4';", sw)
           shell = "const APP_SHELL = ['./', './index.html', './cloud.js', './manifest.webmanifest', './icons/icon-master.svg', './icons/icon-maskable-master.svg', './icons/apple-touch-icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];"
           sw, n = re.subn(r'const APP_SHELL = \[.*?\];', shell, sw, count=1)
           if n != 1:
