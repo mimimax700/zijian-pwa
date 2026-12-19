@@ -202,6 +202,36 @@
     .settings-entry:active{transform:scale(.99)}
     .settings-entry-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--mint);color:var(--accent-dark)}
     .settings-entry-arrow{color:var(--muted);font-size:20px;line-height:1}
+  
+    .skeleton-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin-bottom:11px}
+    .sk-row{display:flex;gap:11px}
+    .sk-avatar{width:42px;height:42px;border-radius:50%;flex:none}
+    .sk-line{height:13px;border-radius:7px;margin:7px 0}
+    .sk-avatar,.sk-line{background:linear-gradient(100deg,var(--soft) 40%,var(--mint) 50%,var(--soft) 60%);background-size:200% 100%;animation:sk-shimmer 1.3s ease-in-out infinite}
+    @keyframes sk-shimmer{from{background-position:120% 0}to{background-position:-80% 0}}
+    .char-wrap{display:inline-flex;align-items:center;gap:8px}
+    .char-ring{width:26px;height:26px;transform:rotate(-90deg)}
+    .char-ring circle{fill:none;stroke-width:3.4}
+    .ring-bg{stroke:var(--line)}
+    .ring-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:97.4;stroke-dashoffset:97.4;transition:stroke-dashoffset .18s ease}
+    .stat-link{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+    .stat-link strong{color:var(--ink)}
+    .stat-link:hover{text-decoration:underline}
+    .sheet-layer{position:fixed;inset:0;z-index:36;background:rgba(33,29,24,.4);backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center}
+    .sheet-layer.open{display:flex}
+    .sheet{width:min(520px,100%);background:var(--paper);border-radius:26px 26px 0 0;padding:10px 14px calc(16px + var(--safe-bottom));box-shadow:0 -18px 50px rgba(33,29,24,.25);animation:sheet-up .24s cubic-bezier(.25,.9,.3,1)}
+    @keyframes sheet-up{from{transform:translateY(46px);opacity:.6}to{transform:translateY(0);opacity:1}}
+    .sheet-grab{width:42px;height:5px;border-radius:99px;background:var(--line);margin:4px auto 12px}
+    .sheet-title{font-family:var(--serif);font-weight:700;font-size:16px;letter-spacing:.05em;padding:2px 8px 10px}
+    .sheet-item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;padding:14px 10px;border-radius:14px;font-size:15px;cursor:pointer;text-align:left;color:var(--ink)}
+    .sheet-item:hover{background:var(--soft)}
+    .sheet-item.danger{color:#b04a5a}
+    .sheet-cancel{width:100%;border:0;background:var(--soft);border-radius:16px;padding:14px;font-weight:700;margin-top:8px;cursor:pointer;color:var(--ink)}
+    .detail-reply-row{display:flex;gap:10px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:13px}
+    .detail-reply-row textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;outline:none;font:inherit;line-height:1.6;color:var(--ink);padding:8px 0}
+    .detail-comment{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px}
+    .post{cursor:pointer}
+    .post .action,.post .author-link,.post .topic-link,.post .post-menu{cursor:pointer}
   </style>
 </head>
 <body>
@@ -273,7 +303,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v26 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v28 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -281,7 +311,7 @@
           <div class="panel" style="padding:0;overflow:hidden;margin-bottom:13px">
             <div class="profile-cover"></div>
             <div class="profile-header"><div class="avatar you">声</div><button class="action" id="edit-profile">✎ 编辑资料</button></div>
-            <div class="profile-meta"><div class="profile-name">留声</div><div class="handle">@liusheng</div><p class="profile-bio">记录正在思考的事。先写下来，再慢慢想清楚。</p><div class="profile-stats"><span><strong id="my-post-count">0</strong> 条动态</span><span><strong id="my-follower-count">0</strong> 关注者</span><span><strong id="my-following-count">0</strong> 正在关注</span><span><strong id="my-like-count">0</strong> 获得赞</span><span><strong id="my-reply-count">0</strong> 收到回复</span></div></div>
+            <div class="profile-meta"><div class="profile-name">留声</div><div class="handle">@liusheng</div><p class="profile-bio">记录正在思考的事。先写下来，再慢慢想清楚。</p><div class="profile-stats"><span><strong id="my-post-count">0</strong> 条动态</span><button type="button" class="stat-link" data-follow-list="followers"><strong id="my-follower-count">0</strong> 关注者</button><button type="button" class="stat-link" data-follow-list="following"><strong id="my-following-count">0</strong> 正在关注</button><span><strong id="my-like-count">0</strong> 获得赞</span><span><strong id="my-reply-count">0</strong> 收到回复</span></div></div>
             <div class="profile-tabs"><button type="button" data-profile-tab="posts" style="border:0;background:none;font:inherit;cursor:pointer;padding:0">动态</button><button type="button" data-profile-tab="bookmarks" style="border:0;background:none;font:inherit;cursor:pointer;padding:0;color:#89939c;font-weight:500">收藏</button></div>
             <div class="posts" id="my-posts" style="padding:12px"></div>
           </div>
@@ -309,7 +339,7 @@
       <div class="modal-top"><div class="modal-title" id="modal-title">写下此刻</div><button class="close-btn" id="close-modal" aria-label="关闭">×</button></div>
       <div class="reply-context" id="reply-context" hidden></div>
       <div class="modal-compose"><div class="avatar you">声</div><textarea id="post-input" maxlength="280" placeholder="此刻有什么想说的？" aria-label="帖子内容"></textarea></div>
-      <div class="modal-bottom"><span class="char-count"><span id="char-count">0</span>/280</span><div class="modal-actions"><span class="hint">草稿自动保存</span><button class="primary" id="submit-post" disabled>发布</button></div></div>
+      <div class="modal-bottom"><span class="char-wrap"><svg class="char-ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.5"/><circle class="ring-fg" id="char-ring-fg" cx="18" cy="18" r="15.5"/></svg><span class="char-count"><span id="char-count">0</span>/280</span></span><div class="modal-actions"><span class="hint">草稿自动保存</span><button class="primary" id="submit-post" disabled>发布</button></div></div>
     </div>
   </div>
 </div>
@@ -348,7 +378,7 @@
   }
   function render() {
     const list = orderedPosts();
-    feed.innerHTML = list.length ? list.map(postMarkup).join('') : '<div class="empty"><strong>正在连接广场…</strong>马上就好。</div>';
+    feed.innerHTML = list.length ? list.map(postMarkup).join('') : '<div class="skeleton-card"><div class="sk-row"><div class="sk-avatar"></div><div style="flex:1"><div class="sk-line" style="width:34%"></div><div class="sk-line" style="width:88%"></div><div class="sk-line" style="width:62%"></div></div></div></div><div class="skeleton-card"><div class="sk-row"><div class="sk-avatar"></div><div style="flex:1"><div class="sk-line" style="width:28%"></div><div class="sk-line" style="width:76%"></div><div class="sk-line" style="width:52%"></div></div></div></div>';
     const mine = posts.filter(p => p.mine).reverse();
     myFeed.innerHTML = mine.length ? mine.map(postMarkup).join('') : '<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
     $('#my-post-count').textContent = String(mine.length);
@@ -370,7 +400,7 @@
   function closeComposer() { modal.classList.remove('open'); replyTo = null; }
   function updateCount() {
     const length = [...input.value].length;
-    $('#char-count').textContent = String(length);
+    $('#char-count').textContent = String(length); const ring=$('#char-ring-fg'); if(ring){const c=97.4; ring.style.strokeDashoffset=String(c*(1-Math.min(length,280)/280)); ring.style.stroke=length>260?'#c94f6d':'';}
     submit.disabled = !input.value.trim() || length > 280;
   }
   function addPost(text, parent) {
