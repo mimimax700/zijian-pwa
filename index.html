@@ -232,6 +232,19 @@
     .detail-comment{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px}
     .post{cursor:pointer}
     .post .action,.post .author-link,.post .topic-link,.post .post-menu{cursor:pointer}
+  
+    .visibility-toggle{border:1px solid var(--line);background:var(--soft);color:var(--muted);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.16s}
+    .visibility-toggle.private{background:#efe6f6;color:#6a5588;border-color:transparent}
+    .post-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:2px}
+    .post-badge.private{background:#efe6f6;color:#6a5588}
+    .post-badge.pinned{background:var(--mint);color:var(--accent-dark)}
+    [data-theme="dark"] .post-badge.private{background:#332a44;color:#c4aee8}
+    .mention-link{border:0;background:none;padding:0;font:inherit;color:var(--accent);font-weight:700;cursor:pointer}
+    .new-posts-pill{position:sticky;top:calc(66px + env(safe-area-inset-top,0px));z-index:6;display:none;margin:0 auto 12px;border:0;background:linear-gradient(145deg,#27836c,#1a6350);color:#fff;font-weight:700;font-size:13px;padding:9px 18px;border-radius:999px;box-shadow:0 12px 26px rgba(31,111,92,.35);cursor:pointer}
+    .new-posts-pill.show{display:block;animation:pop .22s ease-out}
+    .cover-row{display:flex;gap:10px;flex-wrap:wrap;padding:4px 0 8px}
+    .cover-swatch{width:52px;height:36px;border-radius:12px;border:2px solid transparent;cursor:pointer;padding:0;transition:.16s}
+    .cover-swatch.active{border-color:var(--accent);transform:scale(1.06)}
   </style>
 </head>
 <body>
@@ -256,7 +269,7 @@
         <section class="screen active" id="screen-home" aria-label="首页">
           <div class="feed-header"><h1 class="feed-title">广场</h1><div class="feed-tabs" role="tablist" aria-label="动态排序"><button class="feed-tab active" data-feed="recommend" role="tab" aria-selected="true">推荐</button><button class="feed-tab" data-feed="latest" role="tab" aria-selected="false">最新</button><button class="feed-tab" data-feed="following" role="tab" aria-selected="false">关注</button></div></div>
           <div class="composer-card"><div class="composer-row"><div class="avatar you">声</div><button class="composer-prompt" data-compose>此刻有什么想说的？</button></div><div class="composer-foot"><span class="hint">纯文字 · 说点真实的</span><button class="primary" data-compose>写一条</button></div></div>
-          <div class="posts" id="feed-posts" aria-live="polite"></div>
+          <button type="button" class="new-posts-pill" id="new-posts-pill">↑ 有新动态</button><div class="posts" id="feed-posts" aria-live="polite"></div>
         </section>
         <section class="screen" id="screen-discover" aria-label="发现">
           <div class="page-heading"><h1>发现</h1><span class="subtle">看看大家在聊什么</span></div>
@@ -300,10 +313,16 @@
               <textarea id="settings-bio" maxlength="120" rows="3" placeholder="一句话介绍自己"></textarea>
               <button type="button" class="primary" id="settings-bio-save">保存简介</button></div>
           </div>
+          ''<div class="panel settings-panel">
+            <h2 class="panel-title">主页封面</h2>
+            <div class="cover-row" id="cover-row"></div>
+            <div class="setting-row" style="margin-top:6px"><div><div class="setting-name">导出我的动态</div><div class="setting-desc">把全部动态下载成 Markdown 文件，文字归你所有</div></div>
+              <button type="button" class="primary" id="export-posts">导出</button></div>
+          </div>
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v28 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v30 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -339,7 +358,7 @@
       <div class="modal-top"><div class="modal-title" id="modal-title">写下此刻</div><button class="close-btn" id="close-modal" aria-label="关闭">×</button></div>
       <div class="reply-context" id="reply-context" hidden></div>
       <div class="modal-compose"><div class="avatar you">声</div><textarea id="post-input" maxlength="280" placeholder="此刻有什么想说的？" aria-label="帖子内容"></textarea></div>
-      <div class="modal-bottom"><span class="char-wrap"><svg class="char-ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.5"/><circle class="ring-fg" id="char-ring-fg" cx="18" cy="18" r="15.5"/></svg><span class="char-count"><span id="char-count">0</span>/280</span></span><div class="modal-actions"><span class="hint">草稿自动保存</span><button class="primary" id="submit-post" disabled>发布</button></div></div>
+      <div class="modal-bottom"><button type="button" class="visibility-toggle" id="visibility-toggle" aria-label="切换可见范围">🌐 公开</button><span class="char-wrap"><svg class="char-ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.5"/><circle class="ring-fg" id="char-ring-fg" cx="18" cy="18" r="15.5"/></svg><span class="char-count"><span id="char-count">0</span>/280</span></span><div class="modal-actions"><span class="hint">草稿自动保存</span><button class="primary" id="submit-post" disabled>发布</button></div></div>
     </div>
   </div>
 </div>

@@ -11,7 +11,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
   let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
-  let followingSet=new Set(), bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null;
+  let followingSet=new Set(), bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', latestPostAt=null;
   const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
   let settings={...DEFAULT_SETTINGS};
   try{const saved=JSON.parse(localStorage.getItem('zijian-settings')||'null');if(saved&&typeof saved==='object')settings={...DEFAULT_SETTINGS,...saved};}catch(_){}
@@ -40,6 +40,22 @@
     const box=$('#interest-chips');if(!box)return;
     const all=[...new Set([...SUGGESTED_INTERESTS,...settings.interests])];
     box.innerHTML=all.map(t=>`<button type="button" class="chip ${settings.interests.includes(t)?'active':''}" data-interest="${esc(t)}">#${esc(t)}</button>`).join('');
+  }
+  const COVERS={
+    mint:'linear-gradient(120deg,#dcefe4,#cfe4da 45%,#f3e3d3 100%)',
+    peach:'linear-gradient(120deg,#f9e2d0,#f5cdb4 50%,#eec9c9 100%)',
+    lilac:'linear-gradient(120deg,#e6def5,#d3c6ee 50%,#c9d8f0 100%)',
+    ocean:'linear-gradient(120deg,#d7e9f2,#b8d4e8 50%,#a8ccc4 100%)',
+    sand:'linear-gradient(120deg,#f3ead6,#e8d9b8 50%,#dcc7a0 100%)',
+    ink:'linear-gradient(120deg,#3a352e,#26221d 55%,#1f6f5c 130%)'
+  };
+  function applyCover(){
+    const el=document.querySelector('#screen-profile .profile-cover');
+    if(el&&profile?.cover&&COVERS[profile.cover])el.style.background=COVERS[profile.cover];
+  }
+  function renderCoverRow(){
+    const box=$('#cover-row');if(!box)return;
+    box.innerHTML=Object.entries(COVERS).map(([key,bg])=>`<button type="button" class="cover-swatch ${(profile?.cover||'mint')===key?'active':''}" data-cover="${key}" style="background:${bg}" aria-label="封面 ${key}"></button>`).join('');
   }
   function syncSettingsAccount(){
     const name=$('#settings-account-name'),desc=$('#settings-account-desc'),btn=$('#settings-account-btn'),bioBlock=$('#settings-bio-block');
@@ -128,6 +144,9 @@
         $('#modal-backdrop')?.classList.add('open');
         setTimeout(()=>input?.focus(),60);
       }});
+      items.push({label:p.pinned?'取消置顶':'置顶到主页',run:async()=>{
+        try{const {error}=await sb.from('posts').update({pinned:!p.pinned}).eq('id',p.id).eq('author_id',clientUser.id);if(error)throw error;await fetchCloud();toast(p.pinned?'已取消置顶':'已置顶到你的主页');}catch(err){toast('操作失败：'+friendlyError(err));}
+      }});
       items.push({label:'删除动态',danger:true,run:()=>deletePost(p)});
     }else{
       items.push({label:blockedSet.has(p.author_id)?`取消屏蔽 ${p.name}`:`屏蔽 ${p.name}`,danger:!blockedSet.has(p.author_id),run:()=>toggleBlock(p)});
@@ -164,30 +183,30 @@
   function initials(name){return [...String(name||'字')][0]||'字';}
   function relativeTime(s){const ms=Date.now()-new Date(s).getTime();if(!Number.isFinite(ms)||ms<0)return '刚刚';const m=Math.floor(ms/60000);if(m<1)return '刚刚';if(m<60)return `${m} 分钟前`;const h=Math.floor(m/60);if(h<24)return `${h} 小时前`;const d=Math.floor(h/24);if(d<7)return `${d} 天前`;return new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric'}).format(new Date(s));}
   function avatarClass(id,mine){if(mine)return 'you';const a=['a2','a3','a4','a5',''];let n=0;for(const c of String(id))n=(n*31+c.charCodeAt(0))>>>0;return a[n%a.length];}
-  function mapPost(row, profiles, likes, reposts){const who=profiles.get(row.author_id)||{};const name=who.display_name||'字间用户';return {id:row.id,author_id:row.author_id,parent_id:row.parent_id,name,handle:who.handle?`@${who.handle}`:'@user',avatar:initials(name),avatarClass:avatarClass(row.author_id,clientUser?.id===row.author_id),time:relativeTime(row.created_at),created_at:row.created_at,text:row.content,likes:row.likes_count||0,replies:row.replies_count||0,reposts:row.reposts_count||0,liked:likes.has(row.id),reposted:reposts.has(row.id),mine:clientUser?.id===row.author_id,comments:[]};}
-  function postMarkup(p){return `<article class="post" data-post-id="${esc(p.id)}"><div class="post-head"><div class="avatar ${esc(p.avatarClass)}">${esc(p.avatar)}</div><div class="post-author"><div class="author-line"><button type="button" class="author-link" data-author-id="${esc(p.author_id||'')}"><span class="author-name">${esc(p.name)}</span> <span class="handle">${esc(p.handle)}</span></button><span class="time">· ${esc(p.time)}</span></div></div>'<button class="post-menu" data-post-menu aria-label="更多选项" title="更多选项">···</button>'</div><div class="post-body">${esc(p.text).replace(/(^|\s)#([\p{L}\p{N}_]+)/gu,'$1<button type="button" class="topic-link" data-topic="$2">#$2</button>')}</div><div class="post-actions"><button class="action ${p.liked?'liked':''}" data-action="like" aria-label="${p.liked?'取消赞':'点赞'}"><span class="action-icon">${p.liked?'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>'}</span><span>${p.likes||''}</span></button><button class="action" data-action="reply" aria-label="回复"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.8a7.8 7.8 0 0 1-7.8 7.8c-1.4 0-2.8-.4-4-1.1L4 20l1.6-4.4a7.8 7.8 0 1 1 14.9-3.8Z"/></svg></span><span>${p.replies||''}</span></button><button class="action ${p.reposted?'reposted':''}" data-action="repost" aria-label="转发"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.8 3.6 3.4 3.4-3.4 3.4"/><path d="M20.2 7H8.4a4.4 4.4 0 0 0-4.4 4.4v.8"/><path d="m7.2 20.4-3.4-3.4 3.4-3.4"/><path d="M3.8 17h11.8a4.4 4.4 0 0 0 4.4-4.4v-.8"/></svg></span><span>${p.reposts||''}</span></button><button class="action ${bookmarkSet.has(p.id)?'bookmarked':''}" data-action="bookmark" aria-label="收藏"><span class="action-icon">${bookmarkSet.has(p.id)?'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.7 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 17l-5.2 2.7 1-5.8L3.6 9.8l5.8-.8Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.7 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 17l-5.2 2.7 1-5.8L3.6 9.8l5.8-.8Z"/></svg>'}</span></button><button class="action" data-action="share" aria-label="分享"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5v-11"/><path d="m7.2 7.8 4.8-4.8 4.8 4.8"/><path d="M5 13.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-5.5"/></svg></span></button></div><div class="reply-thread">${(p.comments||[]).map(c=>`<div class="reply-item"><div class="reply-head"><strong>${esc(c.name)}</strong><span>${esc(c.handle)}</span><time>${esc(c.time)}</time></div><div class="reply-text">${esc(c.text)}</div></div>`).join('')}</div></article>`;}
+  function mapPost(row, profiles, likes, reposts){const who=profiles.get(row.author_id)||{};const name=who.display_name||'字间用户';return {id:row.id,author_id:row.author_id,parent_id:row.parent_id,name,handle:who.handle?`@${who.handle}`:'@user',avatar:initials(name),avatarClass:avatarClass(row.author_id,clientUser?.id===row.author_id),time:relativeTime(row.created_at),created_at:row.created_at,text:row.content,visibility:row.visibility||'public',pinned:!!row.pinned,likes:row.likes_count||0,replies:row.replies_count||0,reposts:row.reposts_count||0,liked:likes.has(row.id),reposted:reposts.has(row.id),mine:clientUser?.id===row.author_id,comments:[]};}
+  function postMarkup(p){return `<article class="post" data-post-id="${esc(p.id)}"><div class="post-head"><div class="avatar ${esc(p.avatarClass)}">${esc(p.avatar)}</div><div class="post-author"><div class="author-line"><button type="button" class="author-link" data-author-id="${esc(p.author_id||'')}"><span class="author-name">${esc(p.name)}</span> <span class="handle">${esc(p.handle)}</span></button><span class="time">· ${esc(p.time)}</span>${p.pinned?'<span class="post-badge pinned">📌 置顶</span>':''}${p.visibility==='private'?'<span class="post-badge private">🔒 仅自己</span>':''}</div></div>'<button class="post-menu" data-post-menu aria-label="更多选项" title="更多选项">···</button>'</div><div class="post-body">${esc(p.text).replace(/(^|\s)#([\p{L}\p{N}_]+)/gu,'$1<button type="button" class="topic-link" data-topic="$2">#$2</button>').replace(/(^|\s)@([\p{L}\p{N}_]{1,32})/gu,'$1<button type="button" class="mention-link" data-mention="$2">@$2</button>')}</div><div class="post-actions"><button class="action ${p.liked?'liked':''}" data-action="like" aria-label="${p.liked?'取消赞':'点赞'}"><span class="action-icon">${p.liked?'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>'}</span><span>${p.likes||''}</span></button><button class="action" data-action="reply" aria-label="回复"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.8a7.8 7.8 0 0 1-7.8 7.8c-1.4 0-2.8-.4-4-1.1L4 20l1.6-4.4a7.8 7.8 0 1 1 14.9-3.8Z"/></svg></span><span>${p.replies||''}</span></button><button class="action ${p.reposted?'reposted':''}" data-action="repost" aria-label="转发"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.8 3.6 3.4 3.4-3.4 3.4"/><path d="M20.2 7H8.4a4.4 4.4 0 0 0-4.4 4.4v.8"/><path d="m7.2 20.4-3.4-3.4 3.4-3.4"/><path d="M3.8 17h11.8a4.4 4.4 0 0 0 4.4-4.4v-.8"/></svg></span><span>${p.reposts||''}</span></button><button class="action ${bookmarkSet.has(p.id)?'bookmarked':''}" data-action="bookmark" aria-label="收藏"><span class="action-icon">${bookmarkSet.has(p.id)?'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.7 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 17l-5.2 2.7 1-5.8L3.6 9.8l5.8-.8Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.7 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 17l-5.2 2.7 1-5.8L3.6 9.8l5.8-.8Z"/></svg>'}</span></button><button class="action" data-action="share" aria-label="分享"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5v-11"/><path d="m7.2 7.8 4.8-4.8 4.8 4.8"/><path d="M5 13.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-5.5"/></svg></span></button></div><div class="reply-thread">${(p.comments||[]).map(c=>`<div class="reply-item"><div class="reply-head"><strong>${esc(c.name)}</strong><span>${esc(c.handle)}</span><time>${esc(c.time)}</time></div><div class="reply-text">${esc(c.text)}</div></div>`).join('')}</div></article>`;}
   function cacheRows(){try{localStorage.setItem(CACHE_KEY,JSON.stringify(rows));}catch(_){}}
   function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){rows=c.map(p=>({...p,mine:false,liked:false,reposted:false,comments:(p.comments||[]).map(x=>({...x,mine:false,liked:false,reposted:false}))}));return true;}}catch(_){}return false;}
   function render(){
     const feed=$('#feed-posts'), mine=$('#my-posts'); if(!feed||!mine)return;
     let list=rows.filter(p=>p.mine||!blockedSet.has(p.author_id)); if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend'){const boost=p=>settings.interests.some(t=>p.text.includes('#'+t))?1000:0;list.sort((a,b)=>(boost(b)+b.likes+b.replies+b.reposts*2)-(boost(a)+a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));}else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
     feed.innerHTML=list.length?list.map(postMarkup).join(''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
-    const own=rows.filter(p=>p.mine).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    const own=rows.filter(p=>p.mine).sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
     if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>点帖子下面的 ☆ 就能收藏到这里。</div>';}
     else mine.innerHTML=own.length?own.map(postMarkup).join(''):'<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
     document.querySelectorAll('[data-profile-tab]').forEach(b=>{const on=b.dataset.profileTab===profileTab;b.style.color=on?'var(--accent)':'#89939c';b.style.fontWeight=on?'700':'500';b.style.borderBottom=on?'2px solid var(--accent)':'0';b.style.paddingBottom=on?'8px':'0';b.style.marginBottom=on?'-11px':'0';});
     const count=$('#my-post-count');if(count)count.textContent=String(own.filter(p=>!p.parent_id).length);
     const lc=$('#my-like-count');if(lc)lc.textContent=String(own.reduce((s,p)=>s+(p.likes||0),0));
     const rc=$('#my-reply-count');if(rc)rc.textContent=String(own.reduce((s,p)=>s+(p.comments||[]).filter(x=>!x.mine).length,0));
-    renderNotices(own);renderTrends();syncSettingsAccount();
+    renderNotices(own);renderTrends();syncSettingsAccount();applyCover();renderCoverRow();
     const n=$('.profile-meta .profile-name'),h=$('.profile-meta .handle'),bio=$('.profile-meta .profile-bio'),av=$('.profile-header .avatar');if(n)n.textContent=profile?.display_name||(clientUser?'完善资料后开始':'浏览者');if(h)h.textContent=profile?'@'+profile.handle:(clientUser?'@new-user':'@访客');if(bio)bio.textContent=profile?.bio||'登录后发布你的想法，与大家交流。';if(av)av.textContent=profile?initials(profile.display_name):(clientUser?'字':'访');
   }
   function renderNotices(own){
     const box=$('#notice-list');if(!box)return;
     if(!clientUser){box.innerHTML='<div class="empty"><strong>登录后查看通知</strong>别人回复你的动态时，会出现在这里。</div>';return;}
     if(socialReady){
-      const icons={like:'♡',repost:'⟳',reply:'↩',follow:'＋'};
-      const words={like:'赞了你的一条动态',repost:'转发了你的一条动态',reply:'回复了你',follow:'开始关注你'};
+      const icons={like:'♡',repost:'⟳',reply:'↩',follow:'＋',mention:'@'};
+      const words={like:'赞了你的一条动态',repost:'转发了你的一条动态',reply:'回复了你',follow:'开始关注你',mention:'提到了你'};
       box.innerHTML=notifications.length?notifications.map(n=>`<div class="notice ${n.read_at?'':'unread'}"><span class="notice-symbol">${icons[n.type]||'✳'}</span><div class="notice-copy"><strong>${esc(n.actor_name||'字间用户')}</strong> ${words[n.type]||'与你互动'}${n.post_text?`：“${esc(n.post_text)}”`:''}<span class="notice-time">${esc(relativeTime(n.created_at))}</span></div></div>`).join(''):'<div class="empty"><strong>暂时没有新通知</strong>有人点赞、回复或关注你时，会出现在这里。</div>';
       return;
     }
@@ -269,9 +288,10 @@
     if(!userId)return;
     viewingUser=userId;
     let who=null;
-    try{const {data}=await sb.from('profiles').select('id,handle,display_name,bio').eq('id',userId).maybeSingle();who=data;}catch(_){}
+    try{const {data}=await sb.from('profiles').select('id,handle,display_name,bio,cover').eq('id',userId).maybeSingle();who=data;}catch(_){}
     if(!who){const p=rows.find(x=>x.author_id===userId);who={id:userId,display_name:p?.name||'字间用户',handle:(p?.handle||'@user').slice(1),bio:''};}
     $('#user-avatar').textContent=initials(who.display_name);
+    const ucover=document.querySelector('#screen-user .profile-cover');if(ucover)ucover.style.background=(who.cover&&COVERS[who.cover])?COVERS[who.cover]:'';
     $('#user-name').textContent=who.display_name||'字间用户';
     $('#user-handle').textContent='@'+(who.handle||'user');
     $('#user-bio').textContent=who.bio||'这个人还没有写简介。';
@@ -301,12 +321,12 @@
   }
   async function fetchCloud(){
     if(!sb)return false;
-    const {data:main,error}=await sb.from('posts').select('id,author_id,parent_id,content,created_at,likes_count,replies_count,reposts_count').is('parent_id',null).order('created_at',{ascending:false}).limit(100);
+    const {data:main,error}=await sb.from('posts').select('id,author_id,parent_id,content,created_at,likes_count,replies_count,reposts_count,visibility,pinned').is('parent_id',null).order('created_at',{ascending:false}).limit(100);
     if(error)throw error;
     const top=main||[], ids=top.map(p=>p.id); let replies=[];
-    if(ids.length){const r=await sb.from('posts').select('id,author_id,parent_id,content,created_at,likes_count,replies_count,reposts_count').in('parent_id',ids).order('created_at',{ascending:true});if(r.error)throw r.error;replies=r.data||[];}
+    if(ids.length){const r=await sb.from('posts').select('id,author_id,parent_id,content,created_at,likes_count,replies_count,reposts_count,visibility,pinned').in('parent_id',ids).order('created_at',{ascending:true});if(r.error)throw r.error;replies=r.data||[];}
     const all=[...top,...replies], authorIds=[...new Set(all.map(p=>p.author_id))];let profRows=[];
-    if(authorIds.length){const p=await sb.from('profiles').select('id,handle,display_name,bio').in('id',authorIds);if(p.error)throw p.error;profRows=p.data||[];}
+    if(authorIds.length){const p=await sb.from('profiles').select('id,handle,display_name,bio,cover').in('id',authorIds);if(p.error)throw p.error;profRows=p.data||[];}
     const profMap=new Map(profRows.map(p=>[p.id,p])); profile=clientUser?(profMap.get(clientUser.id)||profile):null;
     let likeSet=new Set(),repostSet=new Set();
     if(clientUser&&ids.length){
@@ -315,13 +335,13 @@
     }
     const mappedTop=top.map(p=>mapPost(p,profMap,likeSet,repostSet)), byId=new Map(mappedTop.map(p=>[p.id,p]));
     for(const r of replies){const par=byId.get(r.parent_id);if(par)par.comments.push(mapPost(r,profMap,new Set(),new Set()));}
-    rows=mappedTop;dataReady=true;await fetchSocial();cacheRows();render();
+    rows=mappedTop;dataReady=true;latestPostAt=mappedTop.length?mappedTop[0].created_at:null;await fetchSocial();cacheRows();render();
     setStatus('云端已连接 · 所有人可阅读，登录后参与互动');
     return true;
   }
   async function ensureProfile(){
     if(!clientUser||!sb)return false;
-    const {data,error}=await sb.from('profiles').select('id,handle,display_name,bio').eq('id',clientUser.id).maybeSingle();
+    const {data,error}=await sb.from('profiles').select('id,handle,display_name,bio,cover').eq('id',clientUser.id).maybeSingle();
     if(error)throw error;
     if(data){profile=data;return true;}
     profile=null;openAuth();$('#cloud-profile-form').hidden=false;
@@ -367,10 +387,10 @@
     finally{authBusy=false;btn.disabled=false;btn.textContent=mode==='signup'?'创建账号':'登录';}
   }
 
-  async function saveProfile(e){e.preventDefault();if(!sb||!clientUser)return;const handle=normalizeHandle($('#cloud-profile-handle').value),name=handle,errBox=$('#cloud-profile-error');errBox.textContent='';if(!name||name.length>40||!handle||handle.length>32||!isValidHandle(handle)){errBox.textContent='用户名需 1–32 位中文、英文字母、数字或下划线。';return;}try{const {data,error}=await sb.from('profiles').insert({id:clientUser.id,handle,display_name:name,bio:''}).select('id,handle,display_name,bio').single();if(error)throw error;profile=data;closeAuth();toast('资料已保存，欢迎来到字间');await fetchCloud();}catch(err){errBox.textContent=friendlyError(err);}}
+  async function saveProfile(e){e.preventDefault();if(!sb||!clientUser)return;const handle=normalizeHandle($('#cloud-profile-handle').value),name=handle,errBox=$('#cloud-profile-error');errBox.textContent='';if(!name||name.length>40||!handle||handle.length>32||!isValidHandle(handle)){errBox.textContent='用户名需 1–32 位中文、英文字母、数字或下划线。';return;}try{const {data,error}=await sb.from('profiles').insert({id:clientUser.id,handle,display_name:name,bio:''}).select('id,handle,display_name,bio,cover').single();if(error)throw error;profile=data;closeAuth();toast('资料已保存，欢迎来到字间');await fetchCloud();}catch(err){errBox.textContent=friendlyError(err);}}
   async function createPost(){if(!clientUser||!profile){openAuth();return;}const input=$('#post-input'),btn=$('#submit-post'),text=input.value.trim();if(!text)return;
     if(editingPost){btn.disabled=true;try{const {error}=await sb.from('posts').update({content:text}).eq('id',editingPost.id).eq('author_id',clientUser.id);if(error)throw error;editingPost=null;btn.textContent='发布';document.querySelector('#close-modal')?.click();await fetchCloud();toast('动态已更新');}catch(e){toast('保存失败：'+friendlyError(e));}finally{btn.disabled=false;}return;}
-    const parent=replyTarget;btn.disabled=true;try{const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text});if(error)throw error;try{localStorage.removeItem('zijian-draft');}catch(_){}document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();toast(parent?'回复已发布':'动态已发布到云端');}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
+    const parent=replyTarget;btn.disabled=true;try{const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text,visibility:parent?'public':composerVisibility});if(error)throw error;try{localStorage.removeItem('zijian-draft');}catch(_){}document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();toast(parent?'回复已发布':(composerVisibility==='private'?'已保存为仅自己可见':'动态已发布到云端'));}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
   async function toggleInteraction(p,kind){if(!clientUser||!profile){openAuth();return;}const table=kind==='like'?'post_likes':'post_reposts',field=kind==='like'?'liked':'reposted';try{let result;if(p[field])result=await sb.from(table).delete().eq('post_id',p.id).eq('user_id',clientUser.id);else result=await sb.from(table).insert({post_id:p.id,user_id:clientUser.id});if(result.error)throw result.error;await fetchCloud();toast(kind==='like'?(p[field]?'已取消赞':'已点赞'):(p[field]?'已取消转发':'已转发'));}catch(e){toast('互动失败：'+friendlyError(e));}}
   async function deletePost(p){if(!clientUser||p.author_id!==clientUser.id)return;if(!confirm('确定删除这条自己的动态吗？'))return;const {error}=await sb.from('posts').delete().eq('id',p.id).eq('author_id',clientUser.id);if(error){toast('删除失败：'+friendlyError(error));return;}await fetchCloud();toast('动态已删除');}
   async function searchCloud(query){
@@ -378,7 +398,7 @@
     const q=query.trim().toLowerCase();if(!q){out.innerHTML='';return;}
     const matches=rows.filter(p=>`${p.text} ${p.name} ${p.handle}`.toLowerCase().includes(q));
     let users=[];
-    if(sb){try{const {data}=await sb.from('profiles').select('id,handle,display_name,bio').or(`handle.ilike.%${q}%,display_name.ilike.%${q}%`).limit(10);users=data||[];}catch(_){}}
+    if(sb){try{const {data}=await sb.from('profiles').select('id,handle,display_name,bio,cover').or(`handle.ilike.%${q}%,display_name.ilike.%${q}%`).limit(10);users=data||[];}catch(_){}}
     const userHtml=users.length?`<div class="result-label">用户 · ${users.length} 人</div><div class="panel" style="padding:8px 12px;margin-bottom:6px">${users.map(u=>`<button type="button" class="search-user" data-author-id="${esc(u.id)}"><span class="avatar">${esc(initials(u.display_name))}</span><span><strong>${esc(u.display_name)}</strong><span class="handle" style="display:block">@${esc(u.handle)}</span></span></button>`).join('')}</div>`:'';
     out.innerHTML=userHtml+`<div class="result-label">动态 · ${matches.length} 条</div>`+(matches.length?`<div class="posts">${matches.map(postMarkup).join('')}</div>`:'<div class="empty"><strong>暂时没有找到</strong>试试别的词语或话题。</div>');
   }
@@ -417,6 +437,38 @@
     if(target.closest('#interest-add-btn')){e.preventDefault();e.stopImmediatePropagation();const input=$('#interest-input');const t=input.value.trim().replace(/^#/,'');if(t&&!settings.interests.includes(t)){settings.interests=[...settings.interests,t];saveSettings();applySettings();render();}input.value='';return;}
     if(target.closest('#settings-account-btn')){e.preventDefault();e.stopImmediatePropagation();if(clientUser&&profile){if(sb)await sb.auth.signOut();toast('已退出登录');}else openAuth();return;}
     if(target.closest('#settings-bio-save')){e.preventDefault();e.stopImmediatePropagation();if(!clientUser||!profile){openAuth();return;}const bio=$('#settings-bio').value.trim();try{const {error}=await sb.from('profiles').update({bio}).eq('id',clientUser.id);if(error)throw error;profile.bio=bio;render();toast('简介已保存');}catch(err){toast('保存失败：'+friendlyError(err));}return;}
+    if(target.closest('#visibility-toggle')){e.preventDefault();e.stopImmediatePropagation();
+      composerVisibility=composerVisibility==='public'?'private':'public';
+      const vt=$('#visibility-toggle');vt.textContent=composerVisibility==='public'?'🌐 公开':'🔒 仅自己';vt.classList.toggle('private',composerVisibility==='private');
+      return;}
+    const mention=target.closest('[data-mention]');
+    if(mention){e.preventDefault();e.stopImmediatePropagation();
+      try{const {data}=await sb.from('profiles').select('id').eq('handle',mention.dataset.mention).maybeSingle();
+        if(data)await openUserProfile(data.id);else toast('没有找到这个用户');}catch(_){toast('没有找到这个用户');}
+      return;}
+    const swatch=target.closest('[data-cover]');
+    if(swatch){e.preventDefault();e.stopImmediatePropagation();
+      if(!clientUser||!profile){openAuth();return;}
+      const cover=swatch.dataset.cover;
+      try{const {error}=await sb.from('profiles').update({cover}).eq('id',clientUser.id);if(error)throw error;profile.cover=cover;applyCover();renderCoverRow();toast('封面已更新');}catch(err){toast('保存失败：'+friendlyError(err));}
+      return;}
+    if(target.closest('#export-posts')){e.preventDefault();e.stopImmediatePropagation();
+      if(!clientUser||!profile){openAuth();return;}
+      try{
+        const {data,error}=await sb.from('posts').select('content,created_at,visibility,parent_id').eq('author_id',clientUser.id).order('created_at',{ascending:true});
+        if(error)throw error;
+        const lines=[`# ${profile.display_name} 的字间动态`,'',`导出于 ${new Date().toLocaleString('zh-CN')}`,''];
+        for(const p of data||[]){lines.push(`## ${new Date(p.created_at).toLocaleString('zh-CN')}${p.parent_id?'（回复）':''}${p.visibility==='private'?'（仅自己）':''}`,'',p.content,'');}
+        const blob=new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'});
+        const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zijian-export.md';a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+        toast(`已导出 ${(data||[]).length} 条动态`);
+      }catch(err){toast('导出失败：'+friendlyError(err));}
+      return;}
+    if(target.closest('#new-posts-pill')){e.preventDefault();e.stopImmediatePropagation();
+      $('#new-posts-pill').classList.remove('show');
+      await fetchCloud();window.scrollTo({top:0,behavior:'smooth'});
+      return;}
     const authorBtn=target.closest('[data-author-id]');
     if(authorBtn&&authorBtn.dataset.authorId){e.preventDefault();e.stopImmediatePropagation();await openUserProfile(authorBtn.dataset.authorId);return;}
     if(target.closest('[data-user-back]')){e.preventDefault();e.stopImmediatePropagation();viewingUser=null;document.querySelector('[data-page="home"]')?.click();return;}
@@ -581,6 +633,13 @@
     ptrRefreshing=false;
     ptrReset();
   },{passive:true});
+  setInterval(async()=>{
+    if(!sb||document.hidden||!latestPostAt)return;
+    try{
+      const {count,error}=await sb.from('posts').select('id',{count:'exact',head:true}).is('parent_id',null).gt('created_at',latestPostAt).neq('author_id',clientUser?.id||'00000000-0000-0000-0000-000000000000');
+      if(!error&&count>0){const pill=$('#new-posts-pill');if(pill){pill.textContent=`↑ ${count} 条新动态`;pill.classList.add('show');}}
+    }catch(_){}
+  },45000);
   applySettings();
   document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
