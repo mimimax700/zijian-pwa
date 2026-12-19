@@ -12,6 +12,42 @@
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
   let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
   let followingSet=new Set(), bookmarkSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null;
+  const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
+  let settings={...DEFAULT_SETTINGS};
+  try{const saved=JSON.parse(localStorage.getItem('zijian-settings')||'null');if(saved&&typeof saved==='object')settings={...DEFAULT_SETTINGS,...saved};}catch(_){}
+  feedMode=settings.defaultFeed||'recommend';
+  function saveSettings(){try{localStorage.setItem('zijian-settings',JSON.stringify(settings));}catch(_){}}
+  function applySettings(){
+    const root=document.documentElement;
+    const dark=settings.theme==='dark'||(settings.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+    root.dataset.theme=dark?'dark':'';
+    try{localStorage.setItem('zijian-theme',settings.theme==='system'?'':settings.theme);}catch(_){}
+    root.dataset.font=settings.font;
+    root.dataset.density=settings.compact?'compact':'';
+    root.dataset.motion=settings.reduceMotion?'off':'';
+    document.querySelectorAll('[data-setting]').forEach(group=>{
+      const key=group.dataset.setting;
+      group.querySelectorAll('[data-value]').forEach(b=>b.classList.toggle('active',b.dataset.value===settings[key]));
+    });
+    document.querySelectorAll('[data-setting-toggle]').forEach(b=>{
+      const on=!!settings[b.dataset.settingToggle];
+      b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));
+    });
+    renderInterests();
+  }
+  const SUGGESTED_INTERESTS=['读书','日常','思考','音乐','电影','旅行','美食','工作','运动','诗歌'];
+  function renderInterests(){
+    const box=$('#interest-chips');if(!box)return;
+    const all=[...new Set([...SUGGESTED_INTERESTS,...settings.interests])];
+    box.innerHTML=all.map(t=>`<button type="button" class="chip ${settings.interests.includes(t)?'active':''}" data-interest="${esc(t)}">#${esc(t)}</button>`).join('');
+  }
+  function syncSettingsAccount(){
+    const name=$('#settings-account-name'),desc=$('#settings-account-desc'),btn=$('#settings-account-btn'),bioBlock=$('#settings-bio-block');
+    if(!name)return;
+    if(clientUser&&profile){name.textContent=profile.display_name;desc.textContent='@'+profile.handle+(clientUser.email?' · '+clientUser.email:'');btn.textContent='退出登录';bioBlock.hidden=false;const bio=$('#settings-bio');if(bio&&document.activeElement!==bio)bio.value=profile.bio||'';}
+    else if(clientUser){name.textContent='完善资料';desc.textContent=clientUser.email||'';btn.textContent='完善资料';bioBlock.hidden=true;}
+    else{name.textContent='未登录';desc.textContent='登录后可以发帖、关注和收藏';btn.textContent='登录 / 注册';bioBlock.hidden=true;}
+  }
 
   const banner=$('.demo-banner');
   if (banner) {
@@ -64,7 +100,7 @@
   function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){rows=c.map(p=>({...p,mine:false,liked:false,reposted:false,comments:(p.comments||[]).map(x=>({...x,mine:false,liked:false,reposted:false}))}));return true;}}catch(_){}return false;}
   function render(){
     const feed=$('#feed-posts'), mine=$('#my-posts'); if(!feed||!mine)return;
-    let list=[...rows]; if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend')list.sort((a,b)=>(b.likes+b.replies+b.reposts*2)-(a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    let list=[...rows]; if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend'){const boost=p=>settings.interests.some(t=>p.text.includes('#'+t))?1000:0;list.sort((a,b)=>(boost(b)+b.likes+b.replies+b.reposts*2)-(boost(a)+a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));}else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
     feed.innerHTML=list.length?list.map(postMarkup).join(''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
     const own=rows.filter(p=>p.mine).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
     if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>点帖子下面的 ☆ 就能收藏到这里。</div>';}
@@ -73,7 +109,7 @@
     const count=$('#my-post-count');if(count)count.textContent=String(own.filter(p=>!p.parent_id).length);
     const lc=$('#my-like-count');if(lc)lc.textContent=String(own.reduce((s,p)=>s+(p.likes||0),0));
     const rc=$('#my-reply-count');if(rc)rc.textContent=String(own.reduce((s,p)=>s+(p.comments||[]).filter(x=>!x.mine).length,0));
-    renderNotices(own);renderTrends();
+    renderNotices(own);renderTrends();syncSettingsAccount();
     const n=$('.profile-meta .profile-name'),h=$('.profile-meta .handle'),bio=$('.profile-meta .profile-bio'),av=$('.profile-header .avatar');if(n)n.textContent=profile?.display_name||(clientUser?'完善资料后开始':'浏览者');if(h)h.textContent=profile?'@'+profile.handle:(clientUser?'@new-user':'@访客');if(bio)bio.textContent=profile?.bio||'登录后发布你的想法，与大家交流。';if(av)av.textContent=profile?initials(profile.display_name):(clientUser?'字':'访');
   }
   function renderNotices(own){
@@ -264,7 +300,15 @@
   async function createPost(){if(!clientUser||!profile){openAuth();return;}const input=$('#post-input'),btn=$('#submit-post'),text=input.value.trim();if(!text)return;const parent=replyTarget;btn.disabled=true;try{const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text});if(error)throw error;try{localStorage.removeItem('zijian-draft');}catch(_){}document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();toast(parent?'回复已发布':'动态已发布到云端');}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
   async function toggleInteraction(p,kind){if(!clientUser||!profile){openAuth();return;}const table=kind==='like'?'post_likes':'post_reposts',field=kind==='like'?'liked':'reposted';try{let result;if(p[field])result=await sb.from(table).delete().eq('post_id',p.id).eq('user_id',clientUser.id);else result=await sb.from(table).insert({post_id:p.id,user_id:clientUser.id});if(result.error)throw result.error;await fetchCloud();toast(kind==='like'?(p[field]?'已取消赞':'已点赞'):(p[field]?'已取消转发':'已转发'));}catch(e){toast('互动失败：'+friendlyError(e));}}
   async function deletePost(p){if(!clientUser||p.author_id!==clientUser.id)return;if(!confirm('确定删除这条自己的动态吗？'))return;const {error}=await sb.from('posts').delete().eq('id',p.id).eq('author_id',clientUser.id);if(error){toast('删除失败：'+friendlyError(error));return;}await fetchCloud();toast('动态已删除');}
-  function searchCloud(query){const out=$('#discover-results');if(!out)return;const q=query.trim().toLowerCase();if(!q){out.innerHTML='';return;}const matches=rows.filter(p=>`${p.text} ${p.name} ${p.handle}`.toLowerCase().includes(q));out.innerHTML=`<div class="result-label">搜索结果 · ${matches.length} 条</div>`+(matches.length?`<div class="posts">${matches.map(postMarkup).join('')}</div>`:'<div class="empty"><strong>暂时没有找到</strong>试试别的词语或话题。</div>');}
+  async function searchCloud(query){
+    const out=$('#discover-results');if(!out)return;
+    const q=query.trim().toLowerCase();if(!q){out.innerHTML='';return;}
+    const matches=rows.filter(p=>`${p.text} ${p.name} ${p.handle}`.toLowerCase().includes(q));
+    let users=[];
+    if(sb){try{const {data}=await sb.from('profiles').select('id,handle,display_name,bio').or(`handle.ilike.%${q}%,display_name.ilike.%${q}%`).limit(10);users=data||[];}catch(_){}}
+    const userHtml=users.length?`<div class="result-label">用户 · ${users.length} 人</div><div class="panel" style="padding:8px 12px;margin-bottom:6px">${users.map(u=>`<button type="button" class="search-user" data-author-id="${esc(u.id)}"><span class="avatar">${esc(initials(u.display_name))}</span><span><strong>${esc(u.display_name)}</strong><span class="handle" style="display:block">@${esc(u.handle)}</span></span></button>`).join('')}</div>`:'';
+    out.innerHTML=userHtml+`<div class="result-label">动态 · ${matches.length} 条</div>`+(matches.length?`<div class="posts">${matches.map(postMarkup).join('')}</div>`:'<div class="empty"><strong>暂时没有找到</strong>试试别的词语或话题。</div>');
+  }
 
   $('#cloud-login-form').addEventListener('submit',submitLogin);
   $('#cloud-auth-mode-toggle').addEventListener('click',()=>{setAuthMode(authMode==='signup'?'login':'signup');$('#cloud-password').value='';});
@@ -289,7 +333,17 @@
     if(target.closest('#cloud-account')){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
     if(target.closest('#cloud-auth-close')){e.preventDefault();e.stopImmediatePropagation();closeAuth();return;}
     if(target.closest('#cloud-signout')){e.preventDefault();e.stopImmediatePropagation();if(sb)await sb.auth.signOut();closeAuth();return;}
-    if(target.closest('#edit-profile')){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
+    if(target.closest('#edit-profile')){e.preventDefault();e.stopImmediatePropagation();if(!clientUser){openAuth();return;}document.querySelector('.side-nav [data-page="settings"]')?.click()||document.querySelector('[data-page="settings"]')?.click();setTimeout(()=>$('#settings-bio')?.focus(),80);return;}
+    if(target.closest('[data-open-search]')){e.preventDefault();e.stopImmediatePropagation();document.querySelector('.side-nav [data-page="discover"]')?.click()||document.querySelector('[data-page="discover"]')?.click();setTimeout(()=>$('#search-input')?.focus(),80);return;}
+    const seg=target.closest('[data-setting] [data-value]');
+    if(seg){e.preventDefault();e.stopImmediatePropagation();settings[seg.closest('[data-setting]').dataset.setting]=seg.dataset.value;saveSettings();applySettings();if(seg.closest('[data-setting]').dataset.setting==='defaultFeed')toast('下次打开将默认看「'+seg.textContent+'」');return;}
+    const tog=target.closest('[data-setting-toggle]');
+    if(tog){e.preventDefault();e.stopImmediatePropagation();const key=tog.dataset.settingToggle;settings[key]=!settings[key];saveSettings();applySettings();return;}
+    const chip=target.closest('[data-interest]');
+    if(chip){e.preventDefault();e.stopImmediatePropagation();const t=chip.dataset.interest;settings.interests=settings.interests.includes(t)?settings.interests.filter(x=>x!==t):[...settings.interests,t];saveSettings();applySettings();render();return;}
+    if(target.closest('#interest-add-btn')){e.preventDefault();e.stopImmediatePropagation();const input=$('#interest-input');const t=input.value.trim().replace(/^#/,'');if(t&&!settings.interests.includes(t)){settings.interests=[...settings.interests,t];saveSettings();applySettings();render();}input.value='';return;}
+    if(target.closest('#settings-account-btn')){e.preventDefault();e.stopImmediatePropagation();if(clientUser&&profile){if(sb)await sb.auth.signOut();toast('已退出登录');}else openAuth();return;}
+    if(target.closest('#settings-bio-save')){e.preventDefault();e.stopImmediatePropagation();if(!clientUser||!profile){openAuth();return;}const bio=$('#settings-bio').value.trim();try{const {error}=await sb.from('profiles').update({bio}).eq('id',clientUser.id);if(error)throw error;profile.bio=bio;render();toast('简介已保存');}catch(err){toast('保存失败：'+friendlyError(err));}return;}
     const authorBtn=target.closest('[data-author-id]');
     if(authorBtn&&authorBtn.dataset.authorId){e.preventDefault();e.stopImmediatePropagation();await openUserProfile(authorBtn.dataset.authorId);return;}
     if(target.closest('[data-user-back]')){e.preventDefault();e.stopImmediatePropagation();viewingUser=null;document.querySelector('[data-page="home"]')?.click();return;}
@@ -319,5 +373,8 @@
     try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;clientUser=session?.user||null;}catch(e){setStatus('账号状态读取失败',false);}
     await syncAuth();updateAccountButton();
   }
+  applySettings();
+  document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
+  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
   start();
 })();

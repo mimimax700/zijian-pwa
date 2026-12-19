@@ -150,6 +150,44 @@
     .mobile-nav button.compose-nav .nav-icon svg{width:22px;height:22px}
   
     .action-icon svg{width:19px;height:19px;display:block}
+  
+    .mobile-top-action{display:grid;place-items:center}
+    .mobile-top-action svg{width:19px;height:19px;display:block}
+    .settings-panel{margin-bottom:13px}
+    .setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+    .setting-row:first-of-type{border-top:0;padding-top:2px}
+    .setting-name{font-weight:700;font-size:14px}
+    .setting-desc{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+    .setting-block{padding:13px 0 4px;border-top:1px solid var(--line)}
+    .segmented{display:flex;gap:3px;background:rgba(33,29,24,.055);padding:3px;border-radius:999px;flex:none}
+    [data-theme="dark"] .segmented{background:rgba(237,231,219,.08)}
+    .segmented button{border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:999px;font-size:12.5px;cursor:pointer;transition:.16s;white-space:nowrap}
+    .segmented button.active{background:var(--paper);color:var(--ink);font-weight:700;box-shadow:0 2px 8px rgba(64,52,32,.13)}
+    .switch{width:50px;height:29px;border-radius:999px;border:0;background:rgba(33,29,24,.16);cursor:pointer;flex:none;padding:3px;transition:.2s}
+    .switch span{display:block;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:.2s}
+    .switch.on{background:var(--accent)}
+    .switch.on span{transform:translateX(21px)}
+    .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+    .chip{border:1px solid var(--line);background:var(--soft);color:var(--muted);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.16s}
+    .chip.active{background:var(--mint);border-color:transparent;color:var(--accent-dark);font-weight:700}
+    .interest-add{display:flex;gap:9px}
+    .interest-add input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 15px;background:var(--paper);color:var(--ink)}
+    .interest-add input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(31,111,92,.14)}
+    #settings-bio{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:var(--soft);color:var(--ink);resize:vertical;margin:10px 0;font:inherit}
+    #settings-bio:focus{outline:none;border-color:var(--accent);background:var(--paper);box-shadow:0 0 0 4px rgba(31,111,92,.14)}
+    html[data-font="s"] .post-body{font-size:14px}
+    html[data-font="l"] .post-body{font-size:17.5px}
+    html[data-font="xl"] .post-body{font-size:19.5px;line-height:1.9}
+    html[data-font="l"] body{font-size:16px}
+    html[data-font="xl"] body{font-size:17px}
+    html[data-density="compact"] .posts{gap:7px}
+    html[data-density="compact"] .post{padding:12px 14px 9px}
+    html[data-density="compact"] .post-body{margin:7px 0 8px;line-height:1.65}
+    html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{transition:none!important;animation:none!important}
+    html[data-motion="off"] .post:hover{transform:none}
+    .search-user{display:flex;align-items:center;gap:11px;padding:11px 6px;border-radius:14px;cursor:pointer;width:100%;border:0;background:transparent;text-align:left}
+    .search-user:hover{background:rgba(31,111,92,.06)}
+    @media(max-width:640px){.setting-row{flex-wrap:wrap}.segmented{margin-left:auto}html[data-font="s"] .post-body{font-size:13.5px}html[data-font="l"] .post-body{font-size:17px}html[data-font="xl"] .post-body{font-size:19px}}
   </style>
 </head>
 <body>
@@ -161,6 +199,7 @@
         <button class="nav-btn active" data-page="home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/><path d="M9.8 21v-5.6h4.4V21"/></svg></span><span class="nav-label">首页</span></button>
         <button class="nav-btn" data-page="discover"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m15.8 8.2-1.9 5.7-5.7 1.9 1.9-5.7z"/></svg></span><span class="nav-label">发现</span></button>
         <button class="nav-btn" data-page="notifications"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6.2-2.6 7.4-2.6 7.4h17.2S18 15.2 18 9"/><path d="M10.2 20.4a2 2 0 0 0 3.6 0"/></svg></span><span class="nav-label">通知</span></button>
+        <button class="nav-btn" data-page="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.72.87 1.3 1.6 1.51.62.18 1.3.05 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.72.87 1.3 1.51 1.6H21a2 2 0 1 1 0 4h-.09c-.72.24-1.3.87-1.51 1.6Z"/></svg></span><span class="nav-label">设置</span></button>
         <button class="nav-btn" data-page="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/></svg></span><span class="nav-label">我的</span></button>
       </nav>
       <button class="rail-compose" data-compose>写一条</button>
@@ -168,7 +207,7 @@
       <div class="rail-note">在这里，认真说一句话<br>也能遇见另一种回声。</div>
     </aside>
     <main class="main">
-      <header class="mobile-top"><div class="mobile-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M10 11.5C10 9.3 12 7.5 14.5 7.5h9.3c5.6 0 8.1 6.2 3.6 9.5L13 25c-4.5 2.7-2.6 9.5 2.6 9.5H27" fill="none" stroke="#f6f1e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="28.5" r="2.7" fill="#ff896d"/></svg></span>字间</div><span style="display:flex;gap:8px"><button class="mobile-top-action" data-theme-toggle aria-label="切换深色模式">◐</button><button class="mobile-top-action" data-compose aria-label="写一条"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px;display:block;margin:auto"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button></span></header>
+      <header class="mobile-top"><div class="mobile-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M10 11.5C10 9.3 12 7.5 14.5 7.5h9.3c5.6 0 8.1 6.2 3.6 9.5L13 25c-4.5 2.7-2.6 9.5 2.6 9.5H27" fill="none" stroke="#f6f1e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="28.5" r="2.7" fill="#ff896d"/></svg></span>字间</div><span style="display:flex;gap:8px"><button class="mobile-top-action" data-open-search aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg></button><button class="mobile-top-action" data-page="settings" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.72.87 1.3 1.6 1.51.62.18 1.3.05 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.72.87 1.3 1.51 1.6H21a2 2 0 1 1 0 4h-.09c-.72.24-1.3.87-1.51 1.6Z"/></svg></button><button class="mobile-top-action" data-theme-toggle aria-label="切换深色模式">◐</button><button class="mobile-top-action" data-compose aria-label="写一条"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px;display:block;margin:auto"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button></span></header>
       <div class="main-inner">
         <div class="demo-banner"><span class="demo-dot"></span><span>正在连接公开广场…</span></div>
         <section class="screen active" id="screen-home" aria-label="首页">
@@ -187,6 +226,42 @@
           <div class="page-heading"><h1>通知</h1></div>
           <div class="panel" id="notice-list"></div>
           <p class="screen-note">这里显示别人对你动态的回复。</p>
+        </section>
+
+        <section class="screen" id="screen-settings" aria-label="设置">
+          <div class="page-heading"><h1>设置</h1></div>
+          <div class="panel settings-panel">
+            <h2 class="panel-title">外观</h2>
+            <div class="setting-row"><div><div class="setting-name">主题</div><div class="setting-desc">跟随系统，或固定浅色 / 深色</div></div>
+              <div class="segmented" data-setting="theme"><button type="button" data-value="system">跟随系统</button><button type="button" data-value="light">浅色</button><button type="button" data-value="dark">深色</button></div></div>
+            <div class="setting-row"><div><div class="setting-name">字体大小</div><div class="setting-desc">帖子正文的阅读字号</div></div>
+              <div class="segmented" data-setting="font"><button type="button" data-value="s">小</button><button type="button" data-value="m">标准</button><button type="button" data-value="l">大</button><button type="button" data-value="xl">特大</button></div></div>
+            <div class="setting-row"><div><div class="setting-name">紧凑排版</div><div class="setting-desc">减小卡片间距，一屏看更多</div></div>
+              <button type="button" class="switch" data-setting-toggle="compact" role="switch" aria-checked="false"><span></span></button></div>
+            <div class="setting-row"><div><div class="setting-name">减少动效</div><div class="setting-desc">关闭浮起与过渡动画</div></div>
+              <button type="button" class="switch" data-setting-toggle="reduceMotion" role="switch" aria-checked="false"><span></span></button></div>
+          </div>
+          <div class="panel settings-panel">
+            <h2 class="panel-title">喜好</h2>
+            <div class="setting-row"><div><div class="setting-name">默认打开</div><div class="setting-desc">进入字间时先看哪条流</div></div>
+              <div class="segmented" data-setting="defaultFeed"><button type="button" data-value="recommend">推荐</button><button type="button" data-value="latest">最新</button><button type="button" data-value="following">关注</button></div></div>
+            <div class="setting-block"><div class="setting-name">感兴趣的话题</div><div class="setting-desc">选中的话题会在推荐流里优先出现</div>
+              <div class="chip-row" id="interest-chips"></div>
+              <div class="interest-add"><input id="interest-input" type="text" maxlength="20" placeholder="添加话题，如 读书"><button type="button" class="primary" id="interest-add-btn">添加</button></div></div>
+          </div>
+          <div class="panel settings-panel">
+            <h2 class="panel-title">账号</h2>
+            <div class="setting-row"><div><div class="setting-name" id="settings-account-name">未登录</div><div class="setting-desc" id="settings-account-desc">登录后可以发帖、关注和收藏</div></div>
+              <button type="button" class="primary" id="settings-account-btn">登录 / 注册</button></div>
+            <div class="setting-block" id="settings-bio-block" hidden><div class="setting-name">个人简介</div>
+              <textarea id="settings-bio" maxlength="120" rows="3" placeholder="一句话介绍自己"></textarea>
+              <button type="button" class="primary" id="settings-bio-save">保存简介</button></div>
+          </div>
+          <div class="panel settings-panel">
+            <h2 class="panel-title">关于字间</h2>
+            <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
+            <p class="about-copy" style="margin-top:8px">版本 v20 · 纯文字社交 PWA</p>
+          </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
           <div class="page-heading"><h1>我的主页</h1><button class="primary" data-compose>写一条</button></div>
