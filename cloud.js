@@ -22,7 +22,7 @@
   document.head.appendChild(style);
   const layer=document.createElement('div');
   layer.className='auth-layer'; layer.id='cloud-auth-layer'; layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true');
-  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-password">密码</label><input id="cloud-password" type="password" autocomplete="current-password" required placeholder="至少 8 位"><div id="cloud-signup-fields" hidden><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" autocomplete="username" maxlength="32" placeholder="例如 liusheng 或 字间用户"><p class="auth-help">用户名 1–32 位，支持中文、英文字母、数字和下划线，只能用一次，不要输入 @。</p></div><p class="auth-help" id="cloud-auth-hint">已有账号？直接输入邮箱和密码登录。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-submit-auth" type="submit">登录</button><button class="action auth-full" id="cloud-auth-mode-toggle" type="button">没有账号？创建账号</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div></section>';
+  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-password">密码</label><input id="cloud-password" type="password" autocomplete="current-password" required placeholder="至少 8 位"><div id="cloud-signup-fields" hidden><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" autocomplete="username" maxlength="32" placeholder="例如 liusheng 或 字间用户"><p class="auth-help">用户名 1–32 位，支持中文、英文字母、数字和下划线，只能用一次，不要输入 @。</p></div><p class="auth-help" id="cloud-auth-hint">已有账号？直接输入邮箱和密码登录。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-submit-auth" type="submit">登录</button><button class="action auth-full" id="cloud-auth-mode-toggle" type="button">没有账号？创建账号</button><button class="action auth-full" id="cloud-forgot" type="button">忘记密码？发送重置邮件</button></form><form id="cloud-recovery-form" hidden><p class="auth-help">设置一个新密码（至少 8 位）。</p><label for="cloud-new-password">新密码</label><input id="cloud-new-password" type="password" autocomplete="new-password" required placeholder="至少 8 位"><p class="auth-error" id="cloud-recovery-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存新密码</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div></section>';
 
   document.body.appendChild(layer);
   const userScreen=document.createElement('section');
@@ -47,7 +47,7 @@
     const signup=authMode==='signup', fields=$('#cloud-signup-fields'), handle=$('#cloud-handle'), pass=$('#cloud-password');
     fields.hidden=!signup;handle.required=signup;pass.autocomplete=signup?'new-password':'current-password';
     $('#cloud-submit-auth').textContent=signup?'创建账号':'登录';
-    $('#cloud-auth-mode-toggle').textContent=signup?'已有账号？直接登录':'没有账号？创建账号';
+    $('#cloud-auth-mode-toggle').textContent=signup?'已有账号？直接登录':'没有账号？创建账号';$('#cloud-forgot').hidden=signup;
     $('#cloud-auth-hint').textContent=signup?'注册时设置邮箱、密码和用户名，用户名就是别人看到的名字。':'已有账号？直接输入邮箱和密码登录。';
     $('#cloud-auth-error').textContent='';$('#cloud-auth-error').style.color='';
   }
@@ -268,6 +268,20 @@
 
   $('#cloud-login-form').addEventListener('submit',submitLogin);
   $('#cloud-auth-mode-toggle').addEventListener('click',()=>{setAuthMode(authMode==='signup'?'login':'signup');$('#cloud-password').value='';});
+  $('#cloud-forgot').addEventListener('click',async()=>{
+    const email=$('#cloud-email').value.trim(),box=$('#cloud-auth-error');
+    if(!email){box.style.color='';box.textContent='先在上面填写注册用的邮箱，再点忘记密码。';return;}
+    try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:currentBaseUrl()});if(error)throw error;
+      box.style.color='#267b68';box.textContent='重置邮件已发送，请到邮箱点击链接设置新密码（链接可能在垃圾邮件里）。';
+    }catch(err){box.style.color='';box.textContent=friendlyError(err);}
+  });
+  $('#cloud-recovery-form').addEventListener('submit',async(e)=>{
+    e.preventDefault();const pw=$('#cloud-new-password').value,box=$('#cloud-recovery-error');
+    if(pw.length<8){box.textContent='新密码至少需要 8 位。';return;}
+    try{const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;
+      $('#cloud-recovery-form').hidden=true;$('#cloud-login-form').hidden=false;closeAuth();toast('新密码已保存，你已登录');await syncAuth();
+    }catch(err){box.textContent=friendlyError(err);}
+  });
   $('#cloud-profile-form').addEventListener('submit',saveProfile);
   layer.addEventListener('click',e=>{if(e.target===layer)closeAuth();});
   document.addEventListener('click',async e=>{
@@ -293,7 +307,9 @@
 
   async function start(){
     if(!sb){if(loadCache()){render();setStatus('离线模式 · 显示本机云端缓存',false);}else setStatus('登录组件暂不可用，请连接网络刷新',false);return;}
-    const {data:{subscription}}=sb.auth.onAuthStateChange((_event,session)=>{clientUser=session?.user||null;setTimeout(()=>{syncAuth();updateAccountButton();},0);});
+    const {data:{subscription}}=sb.auth.onAuthStateChange((event,session)=>{clientUser=session?.user||null;
+      if(event==='PASSWORD_RECOVERY'){openAuth();$('#cloud-login-form').hidden=true;$('#cloud-account-pane').hidden=true;$('#cloud-recovery-form').hidden=false;return;}
+      setTimeout(()=>{syncAuth();updateAccountButton();},0);});
     try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;clientUser=session?.user||null;}catch(e){setStatus('账号状态读取失败',false);}
     await syncAuth();updateAccountButton();
   }
