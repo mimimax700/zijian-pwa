@@ -10,7 +10,7 @@
   const $ = s => document.querySelector(s);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
-  let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false;
+  let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
 
   const banner=$('.demo-banner');
   if (banner) {
@@ -21,19 +21,30 @@
   document.head.appendChild(style);
   const layer=document.createElement('div');
   layer.className='auth-layer'; layer.id='cloud-auth-layer'; layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true');
-  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。注册或登录后即可发帖、回复、点赞和转发。我们会发一封登录邮件，不需要设置密码。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-name">显示名称</label><input id="cloud-name" type="text" maxlength="40" required placeholder="别人看到的名字"><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" maxlength="32" required placeholder="例如 liusheng"><p class="auth-help">已有账号也可以输入邮箱登录。用户名不能带 @，只能使用一次。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-send-link" type="submit">发送安全登录链接</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-name">显示名称</label><input id="cloud-profile-name" type="text" maxlength="40" required><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div></section>';
+  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-password">密码</label><input id="cloud-password" type="password" autocomplete="current-password" required placeholder="至少 8 位"><div id="cloud-signup-fields" hidden><label for="cloud-name">显示名称</label><input id="cloud-name" type="text" maxlength="40" placeholder="别人看到的名字"><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" maxlength="32" placeholder="例如 liusheng"><p class="auth-help">用户名 1–32 位，只能用一次，不要输入 @。</p></div><p class="auth-help" id="cloud-auth-hint">已有账号？直接输入邮箱和密码登录。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-submit-auth" type="submit">登录</button><button class="action auth-full" id="cloud-auth-mode-toggle" type="button">没有账号？创建账号</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-name">显示名称</label><input id="cloud-profile-name" type="text" maxlength="40" required><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div></section>';
+
   document.body.appendChild(layer);
 
   function setStatus(text, good=true) { const n=$('#cloud-status'); if(n){n.textContent=text; n.style.color=good?'#426456':'#8a5b40';} }
   function openAuth() {
     layer.classList.add('open');
     $('#cloud-auth-error').textContent=''; $('#cloud-profile-error').textContent='';
+    setAuthMode(authMode);
     $('#cloud-login-form').hidden=!!clientUser; $('#cloud-account-pane').hidden=!clientUser;
     if(clientUser){
       $('#cloud-account-copy').textContent=clientUser.email ? `已登录：${clientUser.email}` : '已登录';
       $('#cloud-profile-form').hidden=!!profile;
       if(!profile){$('#cloud-profile-name').value=clientUser.user_metadata?.display_name||'';$('#cloud-profile-handle').value=clientUser.user_metadata?.handle||'';}
     }
+  }
+  function setAuthMode(mode){
+    authMode=mode==='signup'?'signup':'login';
+    const signup=authMode==='signup', fields=$('#cloud-signup-fields'), name=$('#cloud-name'), handle=$('#cloud-handle'), pass=$('#cloud-password');
+    fields.hidden=!signup;name.required=signup;handle.required=signup;pass.autocomplete=signup?'new-password':'current-password';
+    $('#cloud-submit-auth').textContent=signup?'创建账号':'登录';
+    $('#cloud-auth-mode-toggle').textContent=signup?'已有账号？直接登录':'没有账号？创建账号';
+    $('#cloud-auth-hint').textContent=signup?'注册时设置邮箱、密码和公开名称。':'已有账号？直接输入邮箱和密码登录。';
+    $('#cloud-auth-error').textContent='';$('#cloud-auth-error').style.color='';
   }
   function closeAuth(){layer.classList.remove('open');}
   function currentBaseUrl(){return new URL('./',location.href).href.split('#')[0];}
@@ -99,7 +110,26 @@
   }
   function updateAccountButton(){const b=$('#cloud-account');if(!b)return;b.textContent=clientUser?(profile?`@${profile.handle}`:'完善资料'):'登录 / 注册';}
   function friendlyError(e){const m=String(e?.message||e||'操作失败');if(/redirect|allow.list|not allowed/i.test(m))return 'Supabase 尚未允许字间的登录回跳网址，请完成 Auth URL 配置后重试。';if(/duplicate|unique/i.test(m))return '这个用户名已经被使用，请换一个。';return m;}
-  async function submitLogin(e){e.preventDefault();if(!sb){$('#cloud-auth-error').textContent='登录组件尚未加载，请检查网络后刷新。';return;}if(authBusy)return;authBusy=true;const btn=$('#cloud-send-link'),email=$('#cloud-email').value.trim(),name=$('#cloud-name').value.trim(),handle=normalizeHandle($('#cloud-handle').value);$('#cloud-auth-error').textContent='';if(!name||!handle||handle.length>32){$('#cloud-auth-error').textContent='请填写名称和 1–32 位用户名。';authBusy=false;return;}btn.disabled=true;btn.textContent='正在发送…';try{const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:currentBaseUrl(),data:{display_name:name,handle}}});if(error)throw error;$('#cloud-auth-error').style.color='#267b68';$('#cloud-auth-error').textContent='登录链接已发送，请打开邮箱并点击链接返回字间。';}catch(err){$('#cloud-auth-error').style.color='';$('#cloud-auth-error').textContent=friendlyError(err);}finally{authBusy=false;btn.disabled=false;btn.textContent='发送安全登录链接';}}
+  async function submitLogin(e){
+    e.preventDefault();if(!sb){$('#cloud-auth-error').textContent='登录组件尚未加载，请检查网络后刷新。';return;}if(authBusy)return;authBusy=true;
+    const mode=authMode,btn=$('#cloud-submit-auth'),email=$('#cloud-email').value.trim(),password=$('#cloud-password').value,name=$('#cloud-name').value.trim(),handle=normalizeHandle($('#cloud-handle').value),box=$('#cloud-auth-error');
+    box.textContent='';box.style.color='';
+    if(!email||!password){box.textContent='请填写邮箱和密码。';authBusy=false;return;}
+    if(mode==='signup'&&password.length<8){box.textContent='密码至少需要 8 位。';authBusy=false;return;}
+    if(mode==='signup'&&(!name||!handle||handle.length>32||!/^[a-z0-9_]+$/.test(handle))){box.textContent='请填写显示名称，并设置 1–32 位英文、数字或下划线用户名。';authBusy=false;return;}
+    btn.disabled=true;btn.textContent=mode==='signup'?'正在创建…':'正在登录…';
+    try{
+      if(mode==='signup'){
+        const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:currentBaseUrl(),data:{display_name:name,handle}}});if(error)throw error;
+        if(data.session&&data.user){clientUser=data.user;closeAuth();await syncAuth();toast('账号创建成功，欢迎来到字间');}
+        else{box.style.color='#267b68';box.textContent='注册请求已提交。当前账号仍需邮箱验证才能登录，请查看邮箱并点击确认链接；若希望完全免邮箱确认，需要管理员在 Supabase 关闭 Confirm email，这会降低防滥用能力。';}
+      }else{
+        const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;clientUser=data.user;closeAuth();await syncAuth();toast('登录成功');
+      }
+    }catch(err){box.style.color='';box.textContent=friendlyError(err);}
+    finally{authBusy=false;btn.disabled=false;btn.textContent=mode==='signup'?'创建账号':'登录';}
+  }
+
   async function saveProfile(e){e.preventDefault();if(!sb||!clientUser)return;const name=$('#cloud-profile-name').value.trim(),handle=normalizeHandle($('#cloud-profile-handle').value),errBox=$('#cloud-profile-error');errBox.textContent='';if(!name||name.length>40||!handle||handle.length>32){errBox.textContent='显示名称需 1–40 字，用户名需 1–32 位。';return;}try{const {data,error}=await sb.from('profiles').insert({id:clientUser.id,handle,display_name:name,bio:''}).select('id,handle,display_name,bio').single();if(error)throw error;profile=data;closeAuth();toast('资料已保存，欢迎来到字间');await fetchCloud();}catch(err){errBox.textContent=friendlyError(err);}}
   async function createPost(){if(!clientUser||!profile){openAuth();return;}const input=$('#post-input'),btn=$('#submit-post'),text=input.value.trim();if(!text)return;const parent=replyTarget;btn.disabled=true;try{const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text});if(error)throw error;document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();toast(parent?'回复已发布':'动态已发布到云端');}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
   async function toggleInteraction(p,kind){if(!clientUser||!profile){openAuth();return;}const table=kind==='like'?'post_likes':'post_reposts',field=kind==='like'?'liked':'reposted';try{let result;if(p[field])result=await sb.from(table).delete().eq('post_id',p.id).eq('user_id',clientUser.id);else result=await sb.from(table).insert({post_id:p.id,user_id:clientUser.id});if(result.error)throw result.error;await fetchCloud();toast(kind==='like'?(p[field]?'已取消赞':'已点赞'):(p[field]?'已取消转发':'已转发'));}catch(e){toast('互动失败：'+friendlyError(e));}}
@@ -107,6 +137,7 @@
   function searchCloud(query){const out=$('#discover-results');if(!out)return;const q=query.trim().toLowerCase();if(!q){out.innerHTML='';return;}const matches=rows.filter(p=>`${p.text} ${p.name} ${p.handle}`.toLowerCase().includes(q));out.innerHTML=`<div class="result-label">搜索结果 · ${matches.length} 条</div>`+(matches.length?`<div class="posts">${matches.map(postMarkup).join('')}</div>`:'<div class="empty"><strong>暂时没有找到</strong>试试别的词语或话题。</div>');}
 
   $('#cloud-login-form').addEventListener('submit',submitLogin);
+  $('#cloud-auth-mode-toggle').addEventListener('click',()=>{setAuthMode(authMode==='signup'?'login':'signup');$('#cloud-password').value='';});
   $('#cloud-profile-form').addEventListener('submit',saveProfile);
   layer.addEventListener('click',e=>{if(e.target===layer)closeAuth();});
   document.addEventListener('click',async e=>{
