@@ -22,6 +22,12 @@ jobs:
         run: |
           mkdir -p public
           cat .deploy-payload/part-*.b64 | base64 --decode | tar -xJ -C public
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert --width 180 --height 180 --output public/icons/apple-touch-icon.png public/icons/apple-touch-icon.svg
+          rsvg-convert --width 192 --height 192 --output public/icons/icon-192.png public/icons/icon-master.svg
+          rsvg-convert --width 512 --height 512 --output public/icons/icon-512.png public/icons/icon-master.svg
+          rsvg-convert --width 512 --height 512 --output public/icons/icon-maskable-512.png public/icons/icon-maskable-master.svg
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
