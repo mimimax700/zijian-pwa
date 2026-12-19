@@ -226,17 +226,11 @@
 </div>
 <script>
 (() => {
-  const seedPosts = [
-    {id:'p1',name:'林间晚风',handle:'@linjian',avatar:'林',avatarClass:'a2',time:'8 分钟前',text:'今天走回家的路上，忽然发现路边那棵树已经长出新叶了。很多变化不是突然发生的，只是我们终于有空看见。\n\n#今天的一点小事',likes:24,replies:3,reposts:2,liked:false,reposted:false,rank:1},
-    {id:'p2',name:'纸飞机',handle:'@paperplane',avatar:'纸',avatarClass:'a3',time:'21 分钟前',text:'以前总觉得要先想清楚，才能开始。后来才明白，很多答案是走着走着才出现的。先迈出那一步，也是一种认真。\n\n#正在学着',likes:18,replies:5,reposts:4,liked:false,reposted:false,rank:2},
-    {id:'p3',name:'慢慢来',handle:'@slowly',avatar:'慢',avatarClass:'a4',time:'46 分钟前',text:'如果今天只完成了一件小事，那也算完成了一件小事。我们不需要把每一天都变成证明自己的考场。\n\n#慢一点也没关系',likes:42,replies:8,reposts:7,liked:false,reposted:false,rank:3},
-    {id:'p4',name:'阿澄',handle:'@chengcheng',avatar:'澄',avatarClass:'a5',time:'1 小时前',text:'最近学会给自己留一点空白。不立刻回复所有消息，不把每个晚上都排满。空出来的时间，慢慢长成了自己的样子。',likes:31,replies:4,reposts:3,liked:false,reposted:false,rank:4},
-    {id:'p5',name:'一页日记',handle:'@onepage',avatar:'页',avatarClass:'',time:'2 小时前',text:'读到一句话：关系里真正让人安心的，不是永远没有误解，而是误解发生以后，我们还愿意好好解释。',likes:56,replies:11,reposts:9,liked:false,reposted:false,rank:5}
-  ];
+  const seedPosts = [];
   const STORAGE_KEY = 'zijiang.posts.v1';
   function loadPosts() {
-    try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed; } } catch (e) {}
-    return seedPosts.map(p => ({...p}));
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    return [];
   }
   let posts = loadPosts();
   function savePosts() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(posts)); return true; } catch (e) { return false; } }
@@ -265,7 +259,7 @@
   }
   function render() {
     const list = orderedPosts();
-    feed.innerHTML = list.length ? list.map(postMarkup).join('') : '<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>';
+    feed.innerHTML = list.length ? list.map(postMarkup).join('') : '<div class="empty"><strong>正在连接广场…</strong>马上就好。</div>';
     const mine = posts.filter(p => p.mine).reverse();
     myFeed.innerHTML = mine.length ? mine.map(postMarkup).join('') : '<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
     $('#my-post-count').textContent = String(mine.length);

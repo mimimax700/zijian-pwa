@@ -231,7 +231,7 @@
       catch(e){setStatus('云端读取失败，请稍后重试',false);toast('读取云端失败：'+(e.message||'网络错误'));}
     }else{
       profile=null;
-      try{await fetchCloud();}catch(e){if(loadCache()){render();setStatus('网络暂时不可用 · 显示本机云端缓存',false);}else{setStatus('云端暂时无法连接 · 当前显示体验内容',false);}}
+      try{await fetchCloud();}catch(e){if(loadCache()){render();setStatus('网络暂时不可用 · 显示本机云端缓存',false);}else{setStatus('云端暂时无法连接 · 请检查网络后刷新',false);}}
     }
     updateAccountButton();
   }
