@@ -33,3 +33,8 @@ $$;
 drop trigger if exists posts_mention_notify on public.posts;
 create trigger posts_mention_notify after insert on public.posts
   for each row execute function public.on_post_mention_notify();
+
+-- 新列需要补齐列级权限（原表是列级授权）
+grant insert (visibility, pinned), update (pinned, visibility) on public.posts to authenticated;
+grant update (cover, bio, display_name) on public.profiles to authenticated;
+notify pgrst, 'reload schema';
