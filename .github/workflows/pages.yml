@@ -38,9 +38,12 @@ jobs:
           html = html.replace('<link rel="apple-touch-icon" type="image/svg+xml" href="./icons/apple-touch-icon.svg">', '<link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./icons/apple-touch-icon.png">')
           if 'href="./icons/apple-touch-icon.png"' not in html:
               raise SystemExit('Could not update the iOS apple-touch-icon link')
-          scripts = '''<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>\n<script src="./cloud.js" defer></script>\n'''
-          if './cloud.js' not in html:
-              html = html.replace('</body>', scripts + '</body>')
+          # Always remove previously injected SDK/cloud tags and add a versioned cloud script URL.
+          # The query string bypasses stale Cache API entries in already-installed iOS PWAs.
+          html = re.sub(r'<script\b[^>]*src=["\']https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js@[^"\']+["\'][^>]*>\s*</script>', '', html, flags=re.I)
+          html = re.sub(r'<script\b[^>]*src=["\'](?:\./)?cloud\.js(?:\?[^"\']*)?["\'][^>]*>\s*</script>', '', html, flags=re.I)
+          scripts = '''<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>\n<script src="./cloud.js?v=auth-password-20261219-2" defer></script>\n'''
+          html = html.replace('</body>', scripts + '</body>')
           index.write_text(html)
           manifest_path = root / 'manifest.webmanifest'
           manifest = json.loads(manifest_path.read_text())
@@ -53,8 +56,8 @@ jobs:
           manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
           sw_path = root / 'sw.js'
           sw = sw_path.read_text()
-          sw = re.sub(r"const CACHE_NAME = '[^']+';", "const CACHE_NAME = 'zijiang-pwa-v4';", sw)
-          shell = "const APP_SHELL = ['./', './index.html', './cloud.js', './manifest.webmanifest', './icons/icon-master.svg', './icons/icon-maskable-master.svg', './icons/apple-touch-icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];"
+          sw = re.sub(r"const CACHE_NAME = '[^']+';", "const CACHE_NAME = 'zijiang-pwa-v5';", sw)
+          shell = "const APP_SHELL = ['./', './index.html', './cloud.js?v=auth-password-20261219-2', './manifest.webmanifest', './icons/icon-master.svg', './icons/icon-maskable-master.svg', './icons/apple-touch-icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];"
           sw, n = re.subn(r'const APP_SHELL = \[.*?\];', shell, sw, count=1)
           if n != 1:
               raise SystemExit('Could not update the service-worker app shell')
