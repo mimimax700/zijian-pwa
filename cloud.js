@@ -508,18 +508,85 @@
     }
     if(target.closest('#submit-post')){e.preventDefault();e.stopImmediatePropagation();await createPost();}
   },true);
-  document.addEventListener('change',async e=>{
-    if(e.target?.id!=='avatar-file')return;
-    const file=e.target.files?.[0];e.target.value='';
-    if(!file)return;
-    if(!clientUser||!profile){openAuth();return;}
-    if(!file.type.startsWith('image/')){toast('请选择图片文件');return;}
-    if(file.size>5*1024*1024){toast('图片太大了，请选 5MB 以内的');return;}
+  // ---------- avatar cropper (WeChat-style) ----------
+  const cropLayer=document.createElement('div');
+  cropLayer.className='cropper-layer';cropLayer.hidden=true;
+  cropLayer.innerHTML='<div class="cropper-stage" id="crop-stage"><img id="crop-img" alt=""><div class="cropper-mask"></div><div class="cropper-ring"></div><div class="cropper-tip">拖动调整位置，双指或滑杆缩放</div></div><div class="cropper-bar"><button type="button" id="crop-cancel">取消</button><input type="range" id="crop-zoom" min="100" max="400" value="100" aria-label="缩放"><button type="button" class="crop-done" id="crop-done">使用</button></div>';
+  document.body.appendChild(cropLayer);
+  const CROP_R=138;
+  let crop={img:null,url:null,scale:1,minScale:1,x:0,y:0,pointers:new Map(),lastDist:0};
+  function cropApply(){
+    const stage=$('#crop-stage'),img=$('#crop-img');
+    const w=crop.img.naturalWidth*crop.scale,h=crop.img.naturalHeight*crop.scale;
+    const cx=stage.clientWidth/2,cy=stage.clientHeight/2;
+    crop.x=Math.min(cx-CROP_R,Math.max(cx+CROP_R-w,crop.x));
+    crop.y=Math.min(cy-CROP_R,Math.max(cy+CROP_R-h,crop.y));
+    img.style.width=w+'px';img.style.height=h+'px';
+    img.style.transform=`translate(${crop.x}px,${crop.y}px)`;
+  }
+  function openCropper(file){
+    if(crop.url)URL.revokeObjectURL(crop.url);
+    crop.url=URL.createObjectURL(file);
+    const img=$('#crop-img');
+    img.onload=()=>{
+      crop.img=img;
+      cropLayer.hidden=false;
+      const stage=$('#crop-stage');
+      crop.minScale=Math.max((CROP_R*2)/img.naturalWidth,(CROP_R*2)/img.naturalHeight);
+      crop.scale=crop.minScale;
+      crop.x=stage.clientWidth/2-img.naturalWidth*crop.scale/2;
+      crop.y=stage.clientHeight/2-img.naturalHeight*crop.scale/2;
+      $('#crop-zoom').value=100;
+      cropApply();
+    };
+    img.onerror=()=>toast('图片读取失败，请换一张');
+    img.src=crop.url;
+  }
+  function closeCropper(){cropLayer.hidden=true;crop.pointers.clear();}
+  const cropStage=cropLayer.querySelector('#crop-stage');
+  cropStage.addEventListener('pointerdown',e=>{cropStage.setPointerCapture(e.pointerId);crop.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});crop.lastDist=0;});
+  cropStage.addEventListener('pointermove',e=>{
+    if(!crop.pointers.has(e.pointerId))return;
+    const prev=crop.pointers.get(e.pointerId);
+    crop.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(crop.pointers.size===1){crop.x+=e.clientX-prev.x;crop.y+=e.clientY-prev.y;cropApply();}
+    else if(crop.pointers.size===2){
+      const [a,b]=[...crop.pointers.values()];
+      const dist=Math.hypot(a.x-b.x,a.y-b.y);
+      if(crop.lastDist>0){
+        const stage=$('#crop-stage'),cx=stage.clientWidth/2,cy=stage.clientHeight/2;
+        const next=Math.min(crop.minScale*4,Math.max(crop.minScale,crop.scale*dist/crop.lastDist));
+        const ratio=next/crop.scale;
+        crop.x=cx-(cx-crop.x)*ratio;crop.y=cy-(cy-crop.y)*ratio;crop.scale=next;
+        $('#crop-zoom').value=Math.round(crop.scale/crop.minScale*100);
+        cropApply();
+      }
+      crop.lastDist=dist;
+    }
+  });
+  const cropEnd=e=>{crop.pointers.delete(e.pointerId);crop.lastDist=0;};
+  cropStage.addEventListener('pointerup',cropEnd);
+  cropStage.addEventListener('pointercancel',cropEnd);
+  cropLayer.querySelector('#crop-zoom').addEventListener('input',e=>{
+    const stage=$('#crop-stage'),cx=stage.clientWidth/2,cy=stage.clientHeight/2;
+    const next=crop.minScale*Number(e.target.value)/100;
+    const ratio=next/crop.scale;
+    crop.x=cx-(cx-crop.x)*ratio;crop.y=cy-(cy-crop.y)*ratio;crop.scale=next;
+    cropApply();
+  });
+  cropLayer.querySelector('#crop-cancel').addEventListener('click',closeCropper);
+  cropLayer.querySelector('#crop-done').addEventListener('click',async()=>{
+    const stage=$('#crop-stage'),cx=stage.clientWidth/2,cy=stage.clientHeight/2;
+    const size=512,canvas=document.createElement('canvas');
+    canvas.width=size;canvas.height=size;
+    const sx=(cx-CROP_R-crop.x)/crop.scale,sy=(cy-CROP_R-crop.y)/crop.scale,ss=(CROP_R*2)/crop.scale;
+    canvas.getContext('2d').drawImage(crop.img,sx,sy,ss,ss,0,0,size,size);
+    closeCropper();
     toast('正在上传头像…');
     try{
-      const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
-      const path=`${clientUser.id}/avatar-${Date.now()}.${ext}`;
-      const up=await sb.storage.from('avatars').upload(path,file,{upsert:true,contentType:file.type});
+      const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.9));
+      const path=`${clientUser.id}/avatar-${Date.now()}.jpg`;
+      const up=await sb.storage.from('avatars').upload(path,blob,{upsert:true,contentType:'image/jpeg'});
       if(up.error)throw up.error;
       const {data:pub}=sb.storage.from('avatars').getPublicUrl(path);
       const {error}=await sb.from('profiles').update({avatar_url:pub.publicUrl}).eq('id',clientUser.id);
@@ -528,6 +595,15 @@
       await fetchCloud();
       toast('头像已更新');
     }catch(err){toast('上传失败：'+friendlyError(err));}
+  });
+  document.addEventListener('change',async e=>{
+    if(e.target?.id!=='avatar-file')return;
+    const file=e.target.files?.[0];e.target.value='';
+    if(!file)return;
+    if(!clientUser||!profile){openAuth();return;}
+    if(!file.type.startsWith('image/')){toast('请选择图片文件');return;}
+    if(file.size>15*1024*1024){toast('图片太大了，请选 15MB 以内的');return;}
+    openCropper(file);
   });
   document.addEventListener('input',e=>{if(e.target?.id==='search-input'){e.stopImmediatePropagation();searchCloud(e.target.value);}},true);
 
