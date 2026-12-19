@@ -193,6 +193,9 @@
     .ptr-indicator svg{width:20px;height:20px;display:block}
     .ptr-indicator.refreshing svg{animation:ptr-spin .8s linear infinite}
     @keyframes ptr-spin{to{transform:rotate(360deg)}}
+  
+    .post-actions{margin-left:0;justify-content:center;gap:14px}
+    @media(max-width:640px){.post-actions{margin-left:0;justify-content:center;gap:10px}}
   </style>
 </head>
 <body>
@@ -265,7 +268,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v22 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v23 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
