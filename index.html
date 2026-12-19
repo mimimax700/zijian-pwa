@@ -270,8 +270,7 @@
     <main class="main">
       <header class="mobile-top"><div class="mobile-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M10 11.5C10 9.3 12 7.5 14.5 7.5h9.3c5.6 0 8.1 6.2 3.6 9.5L13 25c-4.5 2.7-2.6 9.5 2.6 9.5H27" fill="none" stroke="#f6f1e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="28.5" r="2.7" fill="#ff896d"/></svg></span>字间</div><span style="display:flex;gap:8px"><button class="mobile-top-action" data-open-search aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg></button></span></header>
       <div class="main-inner">
-        <div class="demo-banner"><span class="demo-dot"></span><span>正在连接公开广场…</span></div>
-        <section class="screen active" id="screen-home" aria-label="首页">
+                <section class="screen active" id="screen-home" aria-label="首页">
           <div class="feed-header"><h1 class="feed-title">广场</h1><div class="feed-tabs" role="tablist" aria-label="动态排序"><button class="feed-tab active" data-feed="recommend" role="tab" aria-selected="true">推荐</button><button class="feed-tab" data-feed="latest" role="tab" aria-selected="false">最新</button><button class="feed-tab" data-feed="following" role="tab" aria-selected="false">关注</button></div></div>
           <div class="composer-card"><div class="composer-row"><div class="avatar you">声</div><button class="composer-prompt" data-compose>此刻有什么想说的？</button></div><div class="composer-foot"><span class="hint">纯文字 · 说点真实的</span><button class="primary" data-compose>写一条</button></div></div>
           <button type="button" class="new-posts-pill" id="new-posts-pill">↑ 有新动态</button><div class="posts" id="feed-posts" aria-live="polite"></div>
@@ -327,7 +326,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v34 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v35 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -483,6 +482,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=34" defer></script>
+<script src="./cloud.js?v=35" defer></script>
 </body>
 </html>
