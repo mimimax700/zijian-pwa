@@ -16,53 +16,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Prepare site from last known-good source and add cloud app
+      - name: Prepare site from plain source files
         run: |
-          mkdir -p public
-          for part in 01 02 03 04; do git show 686bc8c25485480f52a7cf9305f9ed94f532a022:.deploy-payload/part-${part}.b64; done | base64 --decode | tar -xJ -C public
-          cp assets/zijian-logo.svg public/icons/icon-master.svg
-          cp assets/zijian-logo.svg public/icons/apple-touch-icon.svg
-          cp assets/zijian-logo-maskable.svg public/icons/icon-maskable-master.svg
-          cp cloud.js public/cloud.js
-          python3 - <<'PY'
-          import json, re
-          from pathlib import Path
-          root = Path('public')
-          index = root / 'index.html'
-          html = index.read_text()
-          html = html.replace('<link rel="icon" type="image/svg+xml" href="./icons/icon-master.svg">', '<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">\n  <link rel="icon" type="image/svg+xml" href="./icons/icon-master.svg">')
-          html = html.replace('<link rel="apple-touch-icon" type="image/svg+xml" href="./icons/apple-touch-icon.svg">', '<link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./icons/apple-touch-icon.png">')
-          if 'href="./icons/apple-touch-icon.png"' not in html:
-              raise SystemExit('Could not update the iOS apple-touch-icon link')
-          # Always remove previously injected SDK/cloud tags and add a versioned cloud script URL.
-          # The query string bypasses stale Cache API entries in already-installed iOS PWAs.
-          html = re.sub(r'<script\b[^>]*src=["\']https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js@[^"\']+["\'][^>]*>\s*</script>', '', html, flags=re.I)
-          html = re.sub(r'<script\b[^>]*src=["\'](?:\./)?cloud\.js(?:\?[^"\']*)?["\'][^>]*>\s*</script>', '', html, flags=re.I)
-          scripts = '''<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>\n<script src="./cloud.js?v=auth-handle-20261219-1" defer></script>\n'''
-          html = html.replace('</body>', scripts + '</body>')
-          index.write_text(html)
-          manifest_path = root / 'manifest.webmanifest'
-          manifest = json.loads(manifest_path.read_text())
-          manifest['icons'] = [
-              {'src':'./icons/icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
-              {'src':'./icons/icon-512.png','sizes':'512x512','type':'image/png','purpose':'any'},
-              {'src':'./icons/icon-maskable-512.png','sizes':'512x512','type':'image/png','purpose':'maskable'},
-              {'src':'./icons/icon-master.svg','sizes':'any','type':'image/svg+xml','purpose':'any'}
-          ]
-          manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
-          sw_path = root / 'sw.js'
-          sw = sw_path.read_text()
-          sw = re.sub(r"const CACHE_NAME = '[^']+';", "const CACHE_NAME = 'zijiang-pwa-v6';", sw)
-          shell = "const APP_SHELL = ['./', './index.html', './cloud.js?v=auth-handle-20261219-1', './manifest.webmanifest', './icons/icon-master.svg', './icons/icon-maskable-master.svg', './icons/apple-touch-icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];"
-          sw, n = re.subn(r'const APP_SHELL = \[.*?\];', shell, sw, count=1)
-          if n != 1:
-              raise SystemExit('Could not update the service-worker app shell')
-          sw_path.write_text(sw)
-          PY
+          mkdir -p public/icons
+          cp index.html cloud.js sw.js manifest.webmanifest .nojekyll public/
+          cp icons/*.svg public/icons/
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin
           rsvg-convert --width 180 --height 180 --output public/icons/apple-touch-icon.png public/icons/apple-touch-icon.svg
