@@ -485,19 +485,19 @@
       const menu=$('#brand-menu'),btn=$('#brand-menu-btn');
       const opening=menu.hidden;
       menu.hidden=!opening;btn.classList.toggle('open',opening);
-      menu.querySelectorAll('[data-feed-choice]').forEach(b=>b.classList.toggle('active',b.dataset.feedChoice===feedTab));
+      menu.querySelectorAll('[data-feed-choice]').forEach(b=>b.classList.toggle('active',b.dataset.feedChoice===feedMode));
       return;}
     const feedChoice=target.closest('[data-feed-choice]');
     if(feedChoice){e.preventDefault();e.stopImmediatePropagation();
-      feedTab=feedChoice.dataset.feedChoice;
+      feedMode=feedChoice.dataset.feedChoice;
       $('#brand-menu').hidden=true;$('#brand-menu-btn')?.classList.remove('open');
-      document.querySelectorAll('[data-feed-tab]').forEach(b=>b.classList.toggle('active',b.dataset.feedTab===feedTab));
+      document.querySelectorAll('[data-feed-tab]').forEach(b=>b.classList.toggle('active',b.dataset.feed===feedMode));
       document.querySelector('.mobile-nav [data-page="home"]')?.click();
       if(typeof showPage==='function')showPage('home');
       const titles={recommend:'广场',latest:'最新动态',following:'我关注的'};
-      const ft=document.querySelector('.feed-title');if(ft)ft.textContent=titles[feedTab]||'广场';
+      const ft=document.querySelector('.feed-title');if(ft)ft.textContent=titles[feedMode]||'广场';
       render();window.scrollTo({top:0,behavior:'smooth'});
-      toast('已切换到'+(titles[feedTab]||'广场'));
+      toast('已切换到'+(titles[feedMode]||'广场'));
       return;}
     if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
     const authorBtn=target.closest('[data-author-id]');
