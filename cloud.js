@@ -237,20 +237,72 @@
     const n=$('.profile-meta .profile-name'),h=$('.profile-meta .handle'),bio=$('.profile-meta .profile-bio'),av=$('.profile-header .avatar');if(n)n.textContent=profile?.display_name||(clientUser?'完善资料后开始':'浏览者');if(h)h.textContent=profile?'@'+profile.handle:(clientUser?'@new-user':'@访客');if(bio)bio.textContent=profile?.bio||'登录后发布你的想法，与大家交流。';const tav=$('#top-avatar');if(tav)tav.innerHTML=profile?.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:(profile?esc(initials(profile.display_name)):'访');
     if(av)av.innerHTML=profile?.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:(profile?esc(initials(profile.display_name)):(clientUser?'字':'访'));
   }
-  function renderNotices(own){
+  const NOTICE_ICONS={
+    like:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>',
+    reply:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 7 7v3"/></svg>',
+    repost:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m16.8 3.6 3.4 3.4-3.4 3.4"/><path d="M20.2 7H8.4a4.4 4.4 0 0 0-4.4 4.4v.8"/><path d="m7.2 20.4-3.4-3.4 3.4-3.4"/><path d="M3.8 17h11.8a4.4 4.4 0 0 0 4.4-4.4v-.8"/></svg>',
+    follow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    mention:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v2.2a2.8 2.8 0 0 0 5.6 0V12a9.2 9.2 0 1 0-3.4 7.2"/></svg>',
+    dm:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11.8a7.8 7.8 0 0 1-7.8 7.8c-1.4 0-2.8-.4-4-1.1L4 20l1.6-4.4a7.8 7.8 0 1 1 14.9-3.8Z"/></svg>'
+  };
+  async function renderNotices(own){
     const box=$('#notice-list');if(!box)return;
-    if(!clientUser){box.innerHTML='<div class="empty"><strong>登录后查看通知</strong>别人回复你的动态时，会出现在这里。</div>';return;}
-    if(socialReady){
-      const icons={like:'♡',repost:'⟳',reply:'↩',follow:'＋',mention:'@'};
-      const words={like:'赞了你的一条动态',repost:'转发了你的一条动态',reply:'回复了你',follow:'开始关注你',mention:'提到了你'};
-      box.innerHTML=notifications.length?notifications.map(n=>`<div class="notice ${n.read_at?'':'unread'}"><span class="notice-symbol">${icons[n.type]||'✳'}</span><div class="notice-copy"><strong>${esc(n.actor_name||'字间用户')}</strong> ${words[n.type]||'与你互动'}${n.post_text?`：“${esc(n.post_text)}”`:''}<span class="notice-time">${esc(relativeTime(n.created_at))}</span></div></div>`).join(''):'<div class="empty"><strong>暂时没有新通知</strong>有人点赞、回复或关注你时，会出现在这里。</div>';
-      return;
+    if(!clientUser){box.innerHTML='<div class="empty"><strong>登录后查看通知</strong>私信、回复和关注都会出现在这里。</div>';return;}
+    const words={like:'赞了你的动态',repost:'转发了你的动态',reply:'回复了你',follow:'开始关注你',mention:'在动态中提到了你'};
+    const items=notifications.map(n=>({
+      kind:n.type,at:n.created_at,unread:!n.read_at,
+      name:n.actor_name||'字间用户',avatar:n.actor_avatar,
+      text:words[n.type]||'与你互动',preview:n.post_text||'',
+      postId:n.post_id,actorId:n.actor_id
+    }));
+    try{
+      const {data}=await sb.from('direct_messages').select('id,sender_id,recipient_id,content,read_at,created_at,recalled').or(`sender_id.eq.${clientUser.id},recipient_id.eq.${clientUser.id}`).order('created_at',{ascending:false}).limit(100);
+      const convs=new Map();
+      for(const m of data||[]){
+        const peer=m.sender_id===clientUser.id?m.recipient_id:m.sender_id;
+        if(!convs.has(peer))convs.set(peer,{last:m,unread:0});
+        if(m.recipient_id===clientUser.id&&!m.read_at)convs.get(peer).unread++;
+      }
+      const mutual=[...followingSet].filter(id=>followerSet.has(id));
+      for(const id of mutual)if(!convs.has(id))convs.set(id,{last:null,unread:0});
+      if(convs.size){
+        const {data:profs}=await sb.from('profiles').select('id,display_name,avatar_url').in('id',[...convs.keys()]);
+        const pm=new Map((profs||[]).map(x=>[x.id,x]));
+        for(const [peer,cv] of convs){
+          const who=pm.get(peer)||{display_name:'字间用户'};
+          items.push({
+            kind:'dm',at:cv.last?.created_at||new Date(0).toISOString(),unread:cv.unread>0,unreadCount:cv.unread,
+            name:who.display_name,avatar:who.avatar_url,
+            text:'',peer,who,
+            preview:cv.last?(cv.last.recalled?'撤回了一条消息':(cv.last.sender_id===clientUser.id?'我：':'')+cv.last.content):'互相关注，打个招呼吧'
+          });
+        }
+      }
+    }catch(_){}
+    if(!items.length){box.innerHTML='<div class="empty"><strong>暂时没有新通知</strong>私信、点赞、回复和关注都会出现在这里。</div>';return;}
+    items.sort((a,b)=>new Date(b.at)-new Date(a.at));
+    const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const weekAgo=new Date(today.getTime()-6*86400000);
+    const groupOf=t=>{const d=new Date(t);return d>=today?'今天':d>=weekAgo?'本周':'更早';};
+    let html='',lastGroup=null;
+    for(const it of items){
+      const g=groupOf(it.at);
+      if(g!==lastGroup){html+=`<div class="notice-group">${g}</div>`;lastGroup=g;}
+      html+=`<button type="button" class="notice-row" data-notice-kind="${it.kind}" data-notice-peer="${esc(it.peer||'')}" data-notice-post="${esc(it.postId||'')}" data-notice-actor="${esc(it.actorId||'')}">
+        <span class="notice-ava"><span class="avatar">${it.avatar?`<img src="${esc(it.avatar)}" alt="">`:esc(initials(it.name))}</span><span class="notice-type ${it.kind}">${NOTICE_ICONS[it.kind]||NOTICE_ICONS.dm}</span></span>
+        <span class="notice-main"><strong>${esc(it.name)}</strong>${it.text?' '+esc(it.text):''}${it.preview?`<div class="notice-preview">${esc(it.preview)}</div>`:''}</span>
+        <span class="notice-side"><span>${it.at&&new Date(it.at).getFullYear()>1970?esc(relativeTime(it.at)):''}</span>${it.unreadCount?`<span class="dm-unread">${it.unreadCount}</span>`:it.unread?'<span class="notice-dot"></span>':''}</span>
+      </button>`;
     }
-    const items=[];
-    for(const p of own)for(const cm of (p.comments||[]))if(!cm.mine)items.push(cm);
-    items.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-    box.innerHTML=items.length?items.map(cm=>`<div class="notice"><span class="notice-symbol">↩</span><div class="notice-copy"><strong>${esc(cm.name)}</strong> 回复了你：“${esc(cm.text)}”<span class="notice-time">${esc(cm.time)}</span></div></div>`).join(''):'<div class="empty"><strong>暂时没有新通知</strong>有人回复你时，会出现在这里。</div>';
+    box.innerHTML=html;
+    box.querySelectorAll('[data-notice-kind]').forEach(row=>row.addEventListener('click',async()=>{
+      const kind=row.dataset.noticeKind;
+      if(kind==='dm'){const {data:who}=await sb.from('profiles').select('id,display_name,avatar_url').eq('id',row.dataset.noticePeer).maybeSingle();openChat(row.dataset.noticePeer,who);return;}
+      if(row.dataset.noticePost){const p=rows.find(x=>x.id===row.dataset.noticePost);if(p){openPostDetail(p);return;}}
+      if(row.dataset.noticeActor)openUserProfile(row.dataset.noticeActor);
+    }));
   }
+
   function renderTrends(){
     const counts=new Map();
     for(const p of rows){const tags=p.text.match(/#[\p{L}\p{N}_]+/gu)||[];for(const t of new Set(tags))counts.set(t,(counts.get(t)||0)+1);}
@@ -275,7 +327,7 @@
         bookmarkSet=new Set((b.data||[]).map(x=>x.post_id));
         notifications=n.data||[];
         const actorIds=[...new Set(notifications.map(x=>x.actor_id))];
-        if(actorIds.length){const p=await sb.from('profiles').select('id,display_name,handle').in('id',actorIds);const m=new Map((p.data||[]).map(x=>[x.id,x]));for(const x of notifications)x.actor_name=m.get(x.actor_id)?.display_name;}
+        if(actorIds.length){const p=await sb.from('profiles').select('id,display_name,handle,avatar_url').in('id',actorIds);const m=new Map((p.data||[]).map(x=>[x.id,x]));for(const x of notifications){x.actor_name=m.get(x.actor_id)?.display_name;x.actor_avatar=m.get(x.actor_id)?.avatar_url;}}
         const postIds=[...new Set(notifications.map(x=>x.post_id).filter(Boolean))];
         if(postIds.length){const p=await sb.from('posts').select('id,content').in('id',postIds);const m=new Map((p.data||[]).map(x=>[x.id,x.content]));for(const x of notifications)if(x.post_id)x.post_text=(m.get(x.post_id)||'').slice(0,60);}
         const [fc,gc]=await Promise.all([
@@ -291,6 +343,10 @@
   }
   function updateDmBadge(){const b=$('#dm-badge');if(!b)return;b.hidden=!dmUnread;b.textContent=dmUnread>99?'99+':String(dmUnread);}
   function updateNoticeBadge(){
+    const unread=notifications.filter(n=>!n.read_at).length+dmUnread;
+    document.querySelectorAll('.mobile-nav button[data-page="notifications"] .nav-badge').forEach(b=>{b.hidden=!unread;b.textContent=unread>99?'99+':String(unread);});
+  }
+  function updateNoticeBadgeOld(){
     const unread=notifications.filter(n=>!n.read_at).length;
     document.querySelectorAll('[data-page="notifications"] .nav-label').forEach(el=>{el.textContent=unread?`通知 (${unread})`:'通知';});
     document.querySelectorAll('.mobile-nav [data-page="notifications"]').forEach(btn=>{
@@ -622,8 +678,8 @@
       toast('已切换到'+(titles[feedMode]||'广场'));
       return;}
     if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
-    if(target.closest('#dm-entry')){e.preventDefault();e.stopImmediatePropagation();await openDmList();return;}
-    if(target.closest('[data-dm-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('profile');return;}
+    if(target.closest('#dm-entry')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}
+    if(target.closest('[data-dm-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}
     if(target.closest('[data-chat-back]')){e.preventDefault();e.stopImmediatePropagation();clearInterval(chatTimer);$('#chat-input-row').hidden=true;await openDmList();return;}
     if(target.closest('#chat-expiry')){e.preventDefault();e.stopImmediatePropagation();
       const options=[[0,'♾'],[10,'⏳10分'],[30,'⏳30分'],[60,'⏳1小时']];
