@@ -648,6 +648,11 @@
   document.addEventListener('input',e=>{
     if(e.target?.id==='my-search-input'){mySearchQuery=e.target.value.trim();render();}
   });
+  document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('chat-blurred',document.hidden&&chatExpiry>0);});
+  window.addEventListener('blur',()=>{if(chatExpiry>0)document.body.classList.add('chat-blurred');});
+  window.addEventListener('focus',()=>document.body.classList.remove('chat-blurred'));
+  document.addEventListener('copy',e=>{if(chatExpiry>0&&$('#screen-chat')?.classList.contains('active'))e.preventDefault();});
+  document.addEventListener('contextmenu',e=>{if(chatExpiry>0&&e.target.closest?.('#screen-chat'))e.preventDefault();});
   document.addEventListener('keydown',e=>{
     if(e.target?.id==='chat-input'&&e.key==='Enter'){e.preventDefault();sendChat();}
   });
@@ -781,6 +786,7 @@
       const b=$('#chat-expiry');b.textContent=next[1];
       b.style.background=chatExpiry?'#fdf0e2':'var(--soft)';
       b.style.color=chatExpiry?'#a05c1c':'var(--muted)';
+      $('#screen-chat')?.classList.toggle('protected',chatExpiry>0);
       toast(chatExpiry?`接下来发的消息将在 ${next[1].replace('⏳','')} 后自动删除`:'消息将永久保留');
       return;}
     const ownMsg=target.closest('[data-own-msg]');
