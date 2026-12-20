@@ -407,10 +407,10 @@
   async function renderChat(){
     if(!chatPeer)return;
     try{
-      const {data,error}=await sb.from('direct_messages').select('id,sender_id,content,created_at,expires_at').or(`and(sender_id.eq.${clientUser.id},recipient_id.eq.${chatPeer}),and(sender_id.eq.${chatPeer},recipient_id.eq.${clientUser.id})`).order('created_at',{ascending:true}).limit(200);
+      const {data,error}=await sb.from('direct_messages').select('id,sender_id,content,created_at,expires_at,recalled').or(`and(sender_id.eq.${clientUser.id},recipient_id.eq.${chatPeer}),and(sender_id.eq.${chatPeer},recipient_id.eq.${clientUser.id})`).order('created_at',{ascending:true}).limit(200);
       if(error)throw error;
       const thread=$('#chat-thread');
-      thread.innerHTML=(data||[]).length?(data||[]).map(m=>`<div class="chat-bubble ${m.sender_id===clientUser.id?'me':'them'}">${esc(m.content)}${m.expires_at?`<div style="font-size:11px;opacity:.75;margin-top:4px">⏳ ${expiryLabel(m.expires_at)}</div>`:''}</div>`).join(''):'<div class="chat-time">互相关注成功，来说第一句话吧</div>';
+      thread.innerHTML=(data||[]).length?(data||[]).map(m=>m.recalled?`<div class="chat-time">${m.sender_id===clientUser.id?'你撤回了一条消息':'对方撤回了一条消息'}</div>`:`<div class="chat-bubble ${m.sender_id===clientUser.id?'me':'them'}" ${m.sender_id===clientUser.id?`data-own-msg="${m.id}" data-msg-at="${m.created_at}"`:''}>${esc(m.content)}${m.expires_at?`<div style="font-size:11px;opacity:.75;margin-top:4px">⏳ ${expiryLabel(m.expires_at)}</div>`:''}</div>`).join(''):'<div class="chat-time">互相关注成功，来说第一句话吧</div>';
       window.scrollTo({top:document.body.scrollHeight});
       await sb.from('direct_messages').update({read_at:new Date().toISOString()}).eq('recipient_id',clientUser.id).eq('sender_id',chatPeer).is('read_at',null);
       dmUnread=Math.max(0,dmUnread-((data||[]).filter(m=>m.sender_id===chatPeer).length?0:0));
@@ -634,6 +634,15 @@
       b.style.background=chatExpiry?'#fdf0e2':'var(--soft)';
       b.style.color=chatExpiry?'#a05c1c':'var(--muted)';
       toast(chatExpiry?`接下来发的消息将在 ${next[1].replace('⏳','')} 后自动删除`:'消息将永久保留');
+      return;}
+    const ownMsg=target.closest('[data-own-msg]');
+    if(ownMsg){e.preventDefault();e.stopImmediatePropagation();
+      const age=Date.now()-new Date(ownMsg.dataset.msgAt).getTime();
+      if(age>5*60000){toast('发送超过 5 分钟，不能撤回了');return;}
+      openSheet('',[{label:'撤回这条消息',danger:true,run:async()=>{
+        try{const {error}=await sb.from('direct_messages').update({recalled:true,content:'已撤回'}).eq('id',ownMsg.dataset.ownMsg).eq('sender_id',clientUser.id);if(error)throw error;await renderChat();toast('已撤回');}
+        catch(err){toast('撤回失败：'+friendlyError(err));}
+      }}]);
       return;}
     if(target.closest('#chat-send')){e.preventDefault();e.stopImmediatePropagation();await sendChat();return;}
     const authorBtn=target.closest('[data-author-id]');
