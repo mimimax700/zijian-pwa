@@ -521,7 +521,7 @@
     if(!clientUser){openAuth();return;}
     chatPeer=peerId;
     $('#chat-title').textContent=who?.display_name||'聊天';
-    showScreen('screen-chat');
+    showScreen('screen-chat');document.body.classList.add('chat-open');window.scrollTo(0,0);
     $('#chat-input-row').hidden=false;
     renderChat();
     clearInterval(chatTimer);
@@ -777,7 +777,7 @@
     if(monthHead){e.preventDefault();e.stopImmediatePropagation();monthHead.closest('.month-group')?.classList.toggle('open');return;}
     if(target.closest('#dm-entry')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}
     if(target.closest('[data-dm-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}
-    if(target.closest('[data-chat-back]')){e.preventDefault();e.stopImmediatePropagation();clearInterval(chatTimer);$('#chat-input-row').hidden=true;showPage('notifications');await fetchSocial();render();return;}
+    if(target.closest('[data-chat-back]')){e.preventDefault();e.stopImmediatePropagation();clearInterval(chatTimer);$('#chat-input-row').hidden=true;document.body.classList.remove('chat-open');showPage('notifications');await fetchSocial();render();return;}
     if(target.closest('#chat-expiry')){e.preventDefault();e.stopImmediatePropagation();
       const options=[[0,'♾'],[10,'⏳10分'],[30,'⏳30分'],[60,'⏳1小时']];
       const idx=options.findIndex(o=>o[0]===chatExpiry);

@@ -452,6 +452,8 @@
     #screen-chat.protected .chat-bubble{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     body.chat-blurred #screen-chat .chat-thread{filter:blur(18px)}
     #screen-chat .chat-thread{transition:filter .15s ease}
+  
+    body.chat-open{overflow:hidden;height:100dvh;position:fixed;width:100%}
   </style>
 </head>
 <body>
@@ -531,7 +533,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v87 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v88 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -654,7 +656,7 @@
     activePage = page;
     $$('.screen').forEach(s => {const on=s.id === `screen-${page}`;s.classList.toggle('active', on);s.style.display=on?'block':'none';});
     $$('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-    document.querySelector('.mobile-nav')?.classList.remove('nav-hidden');window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
+    document.querySelector('.mobile-nav')?.classList.remove('nav-hidden');document.body.classList.remove('chat-open');window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
   }
   window.showPage = showPage;
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -728,6 +730,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=87" defer></script>
+<script src="./cloud.js?v=88" defer></script>
 </body>
 </html>
