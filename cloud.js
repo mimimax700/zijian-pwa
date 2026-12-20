@@ -200,7 +200,8 @@
     const lc=$('#my-like-count');if(lc)lc.textContent=String(own.reduce((s,p)=>s+(p.likes||0),0));
     const rc=$('#my-reply-count');if(rc)rc.textContent=String(own.reduce((s,p)=>s+(p.comments||[]).filter(x=>!x.mine).length,0));
     renderNotices(own);renderTrends();syncSettingsAccount();applyCover();renderCoverRow();
-    const n=$('.profile-meta .profile-name'),h=$('.profile-meta .handle'),bio=$('.profile-meta .profile-bio'),av=$('.profile-header .avatar');if(n)n.textContent=profile?.display_name||(clientUser?'完善资料后开始':'浏览者');if(h)h.textContent=profile?'@'+profile.handle:(clientUser?'@new-user':'@访客');if(bio)bio.textContent=profile?.bio||'登录后发布你的想法，与大家交流。';if(av)av.innerHTML=profile?.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:(profile?esc(initials(profile.display_name)):(clientUser?'字':'访'));
+    const n=$('.profile-meta .profile-name'),h=$('.profile-meta .handle'),bio=$('.profile-meta .profile-bio'),av=$('.profile-header .avatar');if(n)n.textContent=profile?.display_name||(clientUser?'完善资料后开始':'浏览者');if(h)h.textContent=profile?'@'+profile.handle:(clientUser?'@new-user':'@访客');if(bio)bio.textContent=profile?.bio||'登录后发布你的想法，与大家交流。';const tav=$('#top-avatar');if(tav)tav.innerHTML=profile?.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:(profile?esc(initials(profile.display_name)):'访');
+    if(av)av.innerHTML=profile?.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:(profile?esc(initials(profile.display_name)):(clientUser?'字':'访'));
   }
   function renderNotices(own){
     const box=$('#notice-list');if(!box)return;
