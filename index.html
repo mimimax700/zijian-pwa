@@ -490,23 +490,35 @@
             <h2 class="panel-title">账号</h2>
             <div class="setting-row"><div><div class="setting-name" id="settings-account-name">未登录</div><div class="setting-desc" id="settings-account-desc">登录后可以发帖、关注和收藏</div></div>
               <button type="button" class="primary" id="settings-account-btn">登录 / 注册</button></div>
-            ''<div class="setting-row" id="settings-avatar-row" hidden><div style="display:flex;align-items:center;gap:12px"><div class="avatar" id="settings-avatar" style="width:48px;height:48px;font-size:16px">声</div><div><div class="setting-name">头像</div><div class="setting-desc">上传一张图片作为头像</div></div></div>
-              <label class="primary" style="cursor:pointer">上传图片<input type="file" id="avatar-file" accept="image/*" hidden></label></div>
-            <div class="setting-block" id="settings-bio-block" hidden><div class="setting-name">个人简介</div>
-              <textarea id="settings-bio" maxlength="120" rows="3" placeholder="一句话介绍自己"></textarea>
-              <button type="button" class="primary" id="settings-bio-save">保存简介</button></div>
+            
+            
           </div>
-          ''<div class="panel settings-panel">
-            <h2 class="panel-title">主页封面</h2>
-            <div class="cover-row" id="cover-row"></div>
-            <div class="setting-row" style="margin-top:6px"><div><div class="setting-name">导出我的动态</div><div class="setting-desc">把全部动态下载成 Markdown 文件，文字归你所有</div></div>
+          
               <button type="button" class="primary" id="export-posts">导出</button></div>
           </div>
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v74 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v75 · 纯文字社交 PWA</p>
           </div>
+        </section>
+        <section class="screen" id="screen-edit" aria-label="编辑主页">
+          <div class="page-heading"><button class="action" data-edit-back type="button">← 返回</button><h1 style="font-size:18px">编辑主页</h1><span></span></div>
+          <div class="panel settings-panel">
+            <h2 class="panel-title">我的资料</h2>
+            <div class="setting-row" id="settings-avatar-row" hidden><div style="display:flex;align-items:center;gap:12px"><div class="avatar" id="settings-avatar" style="width:48px;height:48px;font-size:16px">声</div><div><div class="setting-name">头像</div><div class="setting-desc">上传一张图片作为头像</div></div></div>
+              <label class="primary" style="cursor:pointer">上传图片<input type="file" id="avatar-file" accept="image/*" hidden></label></div>
+            <div class="setting-block"><div class="setting-name">名字</div>
+              <input id="edit-display-name" type="text" maxlength="20" placeholder="你的名字" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;background:var(--paper);color:var(--ink)">
+              <button type="button" class="primary" id="edit-name-save" style="margin-top:8px">保存名字</button></div>
+            <div class="setting-block" id="settings-bio-block" hidden><div class="setting-name">个人简介</div>
+              <textarea id="settings-bio" maxlength="120" rows="3" placeholder="一句话介绍自己"></textarea>
+              <button type="button" class="primary" id="settings-bio-save">保存简介</button></div>
+          </div>
+          <div class="panel settings-panel">
+            <h2 class="panel-title">主页封面</h2>
+            <div class="cover-row" id="cover-row"></div>
+            <div class="setting-row" style="margin-top:6px"><div><div class="setting-name">导出我的动态</div><div class="setting-desc">把全部动态下载成 Markdown 文件，文字归你所有</div></div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
           <div class="profile-hero">
@@ -673,6 +685,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=74" defer></script>
+<script src="./cloud.js?v=75" defer></script>
 </body>
 </html>
