@@ -153,9 +153,6 @@
   };
   function openPostMenu(p){
     const items=[];
-    items.push({label:'复制链接',icon:MENU_ICONS.link,group:0,run:async()=>{
-      try{await navigator.clipboard.writeText(currentBaseUrl()+'#post-'+p.id);toast('链接已复制');}catch(_){toast('复制失败');}
-    }});
     if(p.mine){
       items.push({label:'编辑动态',icon:MENU_ICONS.edit,group:1,run:()=>{
         editingPost=p;replyTarget=null;
