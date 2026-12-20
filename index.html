@@ -342,6 +342,11 @@
     .sheet-icon{display:grid;place-items:center;width:24px;height:24px;flex:none}
     .sheet-icon svg{width:22px;height:22px;display:block}
     .sheet-gap{height:10px}
+  
+    .modal-bottom{flex-wrap:wrap;gap:8px}
+    .visibility-toggle{white-space:nowrap;flex:none}
+    .modal-actions{margin-left:auto;flex:none}
+    .char-count{white-space:nowrap}
   </style>
 </head>
 <body>
@@ -424,7 +429,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v62 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v63 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -580,6 +585,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=62" defer></script>
+<script src="./cloud.js?v=63" defer></script>
 </body>
 </html>
