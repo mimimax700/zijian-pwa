@@ -490,6 +490,10 @@
             <h2 class="panel-title">账号</h2>
             <div class="setting-row"><div><div class="setting-name" id="settings-account-name">未登录</div><div class="setting-desc" id="settings-account-desc">登录后可以发帖、关注和收藏</div></div>
               <button type="button" class="primary" id="settings-account-btn">登录 / 注册</button></div>
+            <div class="setting-row" id="settings-signout-row" hidden><div><div class="setting-name">退出登录</div><div class="setting-desc">退出当前账号，数据保留</div></div>
+              <button type="button" class="primary" id="settings-signout-btn">退出</button></div>
+            <div class="setting-row" id="settings-delete-row" hidden><div><div class="setting-name" style="color:#c0392b">注销账号</div><div class="setting-desc">永久删除账号和全部动态，不可恢复</div></div>
+              <button type="button" id="settings-delete-btn" style="border:1px solid #e5b4ae;background:#fdf0ee;color:#c0392b;border-radius:999px;font:inherit;font-weight:700;padding:9px 18px;cursor:pointer">注销</button></div>
             
             
           </div>
@@ -499,7 +503,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v76 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v77 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -685,6 +689,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=76" defer></script>
+<script src="./cloud.js?v=77" defer></script>
 </body>
 </html>

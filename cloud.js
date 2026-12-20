@@ -70,9 +70,9 @@
   function syncSettingsAccount(){
     const name=$('#settings-account-name'),desc=$('#settings-account-desc'),btn=$('#settings-account-btn'),bioBlock=$('#settings-bio-block');
     if(!name)return;
-    if(clientUser&&profile){name.textContent=profile.display_name;desc.textContent='@'+profile.handle+(clientUser.email?' · '+clientUser.email:'');btn.textContent='退出登录';bioBlock.hidden=false;const arow=$('#settings-avatar-row');if(arow)arow.hidden=false;const sav=$('#settings-avatar');if(sav)sav.innerHTML=profile.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:esc(initials(profile.display_name));const bio=$('#settings-bio');if(bio&&document.activeElement!==bio)bio.value=profile.bio||'';}
+    if(clientUser&&profile){name.textContent=profile.display_name;desc.textContent='@'+profile.handle+(clientUser.email?' · '+clientUser.email:'');btn.textContent='已登录';btn.disabled=true;btn.style.opacity='.55';bioBlock.hidden=false;const so=$('#settings-signout-row');if(so)so.hidden=false;const del=$('#settings-delete-row');if(del)del.hidden=false;const arow=$('#settings-avatar-row');if(arow)arow.hidden=false;const sav=$('#settings-avatar');if(sav)sav.innerHTML=profile.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:esc(initials(profile.display_name));const bio=$('#settings-bio');if(bio&&document.activeElement!==bio)bio.value=profile.bio||'';}
     else if(clientUser){name.textContent='完善资料';desc.textContent=clientUser.email||'';btn.textContent='完善资料';bioBlock.hidden=true;}
-    else{name.textContent='未登录';desc.textContent='登录后可以发帖、关注和收藏';btn.textContent='登录 / 注册';bioBlock.hidden=true;}
+    else{name.textContent='未登录';desc.textContent='登录后可以发帖、关注和收藏';btn.textContent='登录 / 注册';btn.disabled=false;btn.style.opacity='';bioBlock.hidden=true;const so=$('#settings-signout-row');if(so)so.hidden=true;const del=$('#settings-delete-row');if(del)del.hidden=true;}
   }
 
   const banner=$('.demo-banner');
@@ -627,7 +627,14 @@
     const chip=target.closest('[data-interest]');
     if(chip){e.preventDefault();e.stopImmediatePropagation();const t=chip.dataset.interest;settings.interests=settings.interests.includes(t)?settings.interests.filter(x=>x!==t):[...settings.interests,t];saveSettings();applySettings();render();return;}
     if(target.closest('#interest-add-btn')){e.preventDefault();e.stopImmediatePropagation();const input=$('#interest-input');const t=input.value.trim().replace(/^#/,'');if(t&&!settings.interests.includes(t)){settings.interests=[...settings.interests,t];saveSettings();applySettings();render();}input.value='';return;}
-    if(target.closest('#settings-account-btn')){e.preventDefault();e.stopImmediatePropagation();if(clientUser&&profile){if(sb)await sb.auth.signOut();toast('已退出登录');}else openAuth();return;}
+    if(target.closest('#settings-account-btn')){e.preventDefault();e.stopImmediatePropagation();if(!clientUser)openAuth();return;}
+    if(target.closest('#settings-signout-btn')){e.preventDefault();e.stopImmediatePropagation();if(sb)await sb.auth.signOut();toast('已退出登录');return;}
+    if(target.closest('#settings-delete-btn')){e.preventDefault();e.stopImmediatePropagation();
+      openSheet('注销账号',[{label:'确认注销，永久删除全部数据',danger:true,run:async()=>{
+        try{const {error}=await sb.rpc('delete_my_account');if(error)throw error;await sb.auth.signOut();toast('账号已注销');showPage('home');}
+        catch(err){toast('注销失败：'+friendlyError(err));}
+      }}]);
+      return;}
     if(target.closest('#settings-bio-save')){e.preventDefault();e.stopImmediatePropagation();if(!clientUser||!profile){openAuth();return;}const bio=$('#settings-bio').value.trim();try{const {error}=await sb.from('profiles').update({bio}).eq('id',clientUser.id);if(error)throw error;profile.bio=bio;render();toast('简介已保存');}catch(err){toast('保存失败：'+friendlyError(err));}return;}
     if(target.closest('#expiry-toggle')){e.preventDefault();e.stopImmediatePropagation();
       const options=[[0,'♾ 永久'],[60,'⏳ 1小时'],[1440,'⏳ 24小时'],[10080,'⏳ 7天']];
