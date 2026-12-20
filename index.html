@@ -472,6 +472,9 @@
   
     .page-heading{position:relative}
     .page-heading:has(> button) h1{position:absolute;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap}
+  
+    .group-sender{font-size:12px;color:var(--muted);margin:10px 0 3px 4px;font-weight:600}
+    .notice-type.group{background:#2e7d6b}
   </style>
 </head>
 <body>
@@ -551,7 +554,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v96 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v97 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -748,6 +751,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=96" defer></script>
+<script src="./cloud.js?v=97" defer></script>
 </body>
 </html>
