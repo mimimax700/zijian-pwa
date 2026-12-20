@@ -121,7 +121,7 @@
     $('#detail-reply-label').textContent=`回复 · ${comments.length}`;
     $('#detail-comments').innerHTML=comments.length?comments.map(cm=>`<div class="detail-comment"><div class="post-head"><button type="button" class="avatar avatar-btn ${esc(cm.avatarClass)}" data-author-id="${esc(cm.author_id||'')}" aria-label="查看主页">${avatarInner(cm)}</button><div class="post-author"><div class="author-line"><button type="button" class="author-link" data-author-id="${esc(cm.author_id||'')}"><span class="author-name">${esc(cm.name)}</span> <span class="handle">${esc(cm.handle)}</span></button><span class="time">· ${esc(cm.time)}</span></div><div class="post-body" style="margin:6px 0 0">${esc(cm.text)}</div></div></div></div>`).join(''):'<div class="empty"><strong>还没有回复</strong>来说第一句吧。</div>';
     const av=$('#detail-avatar');if(av)av.textContent=profile?initials(profile.display_name):'访';
-    document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-post'));
+    document.querySelectorAll('.screen').forEach(s=>{const on=s.id==='screen-post';s.classList.toggle('active',on);s.style.display=on?'block':'none';});
     window.scrollTo(0,0);
   }
   async function openFollowList(kind,userId){
@@ -457,7 +457,7 @@
       }catch(_){}
     }
     if(!keep){
-      document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-user'));
+      document.querySelectorAll('.screen').forEach(s=>{const on=s.id==='screen-user';s.classList.toggle('active',on);s.style.display=on?'block':'none';});
       window.scrollTo(0,0);
     }
   }
@@ -469,7 +469,7 @@
   chatScreen.className='screen';chatScreen.id='screen-chat';chatScreen.setAttribute('aria-label','聊天');
   chatScreen.innerHTML='<div class="page-heading"><button class="action" data-chat-back type="button">← 返回</button><h1 style="font-size:18px" id="chat-title">聊天</h1><span></span></div><div class="chat-thread" id="chat-thread"></div><div class="chat-input-row" id="chat-input-row" hidden><button type="button" id="chat-expiry" aria-label="选择消息停留时间" style="background:var(--soft);color:var(--muted);padding:9px 12px">♾</button><input id="chat-input" maxlength="2000" placeholder="写点什么…" aria-label="私信内容"><button type="button" id="chat-send">发送</button></div>';
   if(mainInner)mainInner.appendChild(chatScreen);
-  function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo({top:0});}
+  function showScreen(id){document.querySelectorAll('.screen').forEach(s=>{const on=s.id===id;s.classList.toggle('active',on);s.style.display=on?'block':'none';});window.scrollTo(0,0);}
   async function openDmList(){
     if(!clientUser){openAuth();return;}
     showScreen('screen-dm');

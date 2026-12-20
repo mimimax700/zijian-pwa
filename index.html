@@ -439,6 +439,9 @@
     .my-search-times{display:flex;gap:8px;margin-top:10px}
     .my-search-times button{border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 14px;cursor:pointer}
     .my-search-times button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  
+    .screen{display:none!important}
+    .screen.active{display:block!important}
   </style>
 </head>
 <body>
@@ -519,7 +522,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v80 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v81 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -640,10 +643,12 @@
   }
   function showPage(page) {
     activePage = page;
-    $$('.screen').forEach(s => s.classList.toggle('active', s.id === `screen-${page}`));
+    $$('.screen').forEach(s => {const on=s.id === `screen-${page}`;s.classList.toggle('active', on);s.style.display=on?'block':'none';});
     $$('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
     window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
   }
+  window.showPage = showPage;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   function openComposer(target) {
     replyTo = target || null;
     $('#modal-title').textContent = target ? '回复这条动态' : '写下此刻';
@@ -714,6 +719,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=80" defer></script>
+<script src="./cloud.js?v=81" defer></script>
 </body>
 </html>
