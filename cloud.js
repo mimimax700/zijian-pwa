@@ -1122,6 +1122,12 @@
       navTicking=false;
     });
   },{passive:true});
+  (function ensureFriendsTab(){
+    const tabs=document.querySelector('.profile-tabs');
+    if(tabs&&!tabs.querySelector('[data-profile-tab="friends"]')){
+      const b=document.createElement('button');b.type='button';b.dataset.profileTab='friends';b.textContent='好友';tabs.appendChild(b);
+    }
+  })();
   applySettings();
   document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
