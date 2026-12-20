@@ -680,7 +680,7 @@
     if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
     if(target.closest('#dm-entry')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}
     if(target.closest('[data-dm-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}
-    if(target.closest('[data-chat-back]')){e.preventDefault();e.stopImmediatePropagation();clearInterval(chatTimer);$('#chat-input-row').hidden=true;await openDmList();return;}
+    if(target.closest('[data-chat-back]')){e.preventDefault();e.stopImmediatePropagation();clearInterval(chatTimer);$('#chat-input-row').hidden=true;showPage('notifications');await fetchSocial();render();return;}
     if(target.closest('#chat-expiry')){e.preventDefault();e.stopImmediatePropagation();
       const options=[[0,'♾'],[10,'⏳10分'],[30,'⏳30分'],[60,'⏳1小时']];
       const idx=options.findIndex(o=>o[0]===chatExpiry);
