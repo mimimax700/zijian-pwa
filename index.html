@@ -386,6 +386,12 @@
     .notice-preview{color:var(--muted);font-size:13.5px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .notice-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;color:var(--muted);font-size:12px}
     .notice-dot{width:9px;height:9px;border-radius:50%;background:#c94f6d}
+  
+    .profile-actions{display:flex;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px}
+    .profile-actions button{border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--ink);cursor:pointer;padding:8px 16px;border-radius:999px;display:flex;align-items:center;gap:6px;transition:background .15s ease,transform .15s ease}
+    .profile-actions button:active{background:var(--paper);transform:scale(.96)}
+    .profile-actions button svg{width:17px;height:17px;display:block}
+    .profile-actions-divider{width:1px;height:20px;background:var(--line);flex:none}
   </style>
 </head>
 <body>
@@ -468,21 +474,19 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v71 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v72 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
           <div class="page-heading"><h1>我的主页</h1><button class="primary" data-compose>写一条</button></div>
           <div class="panel" style="padding:0;overflow:hidden;margin-bottom:13px">
             <div class="profile-cover"></div>
-            <div class="profile-header"><div class="avatar you">声</div><button class="action" id="edit-profile" style="font-size:15px;font-weight:700;padding:9px 14px">✎ 编辑资料</button></div>
+            <div class="profile-header"><div class="avatar you">声</div><div class="profile-actions"><button type="button" id="edit-profile">✎ 编辑资料</button><span class="profile-actions-divider"></span><button type="button" data-page="settings" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></svg>设置</button></div></div>
             <div class="profile-meta"><div class="profile-name">留声</div><div class="handle">@liusheng</div><p class="profile-bio">记录正在思考的事。先写下来，再慢慢想清楚。</p><div class="profile-stats"><span><strong id="my-post-count">0</strong> 条动态</span><button type="button" class="stat-link" data-follow-list="followers"><strong id="my-follower-count">0</strong> 关注者</button><button type="button" class="stat-link" data-follow-list="following"><strong id="my-following-count">0</strong> 正在关注</button><span><strong id="my-like-count">0</strong> 获得赞</span><span><strong id="my-reply-count">0</strong> 收到回复</span></div></div>
             <div class="profile-tabs"><button type="button" data-profile-tab="posts" style="border:0;background:none;font:inherit;cursor:pointer;padding:0">动态</button><button type="button" data-profile-tab="bookmarks" style="border:0;background:none;font:inherit;cursor:pointer;padding:0;color:#89939c;font-weight:500">收藏</button></div>
             <div class="posts" id="my-posts" style="padding:12px"></div>
           </div>
-          <button type="button" class="settings-entry" data-page="settings"><span class="settings-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px;display:block"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.72.87 1.3 1.6 1.51.62.18 1.3.05 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.72.87 1.3 1.51 1.6H21a2 2 0 1 1 0 4h-.09c-.72.24-1.3.87-1.51 1.6Z"/></svg></span><span style="flex:1;text-align:left">设置</span><span class="settings-entry-arrow">›</span></button>
-          
-        </section>
+          </section>
       </div>
     </main>
     <aside class="right-rail" aria-label="补充信息">
@@ -624,6 +628,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=71" defer></script>
+<script src="./cloud.js?v=72" defer></script>
 </body>
 </html>
