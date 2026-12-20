@@ -12,7 +12,7 @@
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
   let hiddenPosts=new Set(JSON.parse(localStorage.getItem('zijian-hidden-posts')||'[]')), hiddenAuthors=new Set(JSON.parse(localStorage.getItem('zijian-hidden-authors')||'[]'));
   let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
-  let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, chatExpiry=0, bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
+  let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, chatExpiry=0, mySearchQuery='', myTimeRange='all', bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
   const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
   let settings={...DEFAULT_SETTINGS};
   try{const saved=JSON.parse(localStorage.getItem('zijian-settings')||'null');if(saved&&typeof saved==='object')settings={...DEFAULT_SETTINGS,...saved};}catch(_){}
@@ -239,7 +239,18 @@
     if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>在帖子 ··· 菜单里点「收藏」就能存到这里。</div>';}
     else if(!own.length)mine.innerHTML='<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
     else{
-      const sorted=[...own].sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
+      let filtered=own;
+      if(mySearchQuery)filtered=filtered.filter(p=>p.text.toLowerCase().includes(mySearchQuery.toLowerCase()));
+      if(myTimeRange!=='all'){
+        const now=new Date();
+        const start=myTimeRange==='month'?new Date(now.getFullYear(),now.getMonth(),1)
+          :myTimeRange==='quarter'?new Date(now.getFullYear(),now.getMonth()-2,1)
+          :new Date(now.getFullYear(),0,1);
+        filtered=filtered.filter(p=>new Date(p.created_at)>=start);
+      }
+      if(!filtered.length){mine.innerHTML='<div class="empty"><strong>没有找到</strong>换个关键词或时间范围试试。</div>';}
+      else{
+      const sorted=[...filtered].sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
       const groups=new Map();
       for(const p of sorted){
         const d=new Date(p.created_at);
@@ -249,10 +260,11 @@
       }
       const now=new Date();const currentKey=`${now.getFullYear()}-${now.getMonth()}`;
       mine.innerHTML=[...groups.entries()].map(([key,g])=>`
-        <div class="month-group ${key==='pinned'||key===currentKey?'open':''}">
+        <div class="month-group ${key==='pinned'||key===currentKey||mySearchQuery?'open':''}">
           <button type="button" class="month-head" data-month-toggle><strong>${g.label}</strong><span>${g.posts.length} 条 <span class="month-chevron">⌄</span></span></button>
           <div class="month-body">${g.posts.map(postMarkup).join('')}</div>
         </div>`).join('');
+      }
     }
     document.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.profileTab===profileTab));
     const count=$('#my-post-count');if(count)count.textContent=String(own.filter(p=>!p.parent_id).length);
@@ -626,6 +638,9 @@
   });
   $('#cloud-profile-form').addEventListener('submit',saveProfile);
   layer.addEventListener('click',e=>{if(e.target===layer)closeAuth();});
+  document.addEventListener('input',e=>{
+    if(e.target?.id==='my-search-input'){mySearchQuery=e.target.value.trim();render();}
+  });
   document.addEventListener('keydown',e=>{
     if(e.target?.id==='chat-input'&&e.key==='Enter'){e.preventDefault();sendChat();}
   });
@@ -744,6 +759,8 @@
       try{const {error}=await sb.from('profiles').update({display_name:name}).eq('id',clientUser.id);if(error)throw error;profile.display_name=name;render();toast('名字已更新');}
       catch(err){toast('保存失败：'+friendlyError(err));}
       return;}
+    const timeChip=target.closest('[data-time-range]');
+    if(timeChip){e.preventDefault();e.stopImmediatePropagation();myTimeRange=timeChip.dataset.timeRange;document.querySelectorAll('[data-time-range]').forEach(b=>b.classList.toggle('active',b===timeChip));render();return;}
     const monthHead=target.closest('[data-month-toggle]');
     if(monthHead){e.preventDefault();e.stopImmediatePropagation();monthHead.closest('.month-group')?.classList.toggle('open');return;}
     if(target.closest('#dm-entry')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}

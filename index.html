@@ -432,6 +432,13 @@
     .month-group.open .month-chevron{transform:rotate(180deg)}
     .month-body{display:none}
     .month-group.open .month-body{display:block}
+  
+    .my-search{padding:12px 4px 2px}
+    .my-search input{width:100%;border:1px solid var(--line);border-radius:999px;padding:10px 16px;font:inherit;font-size:14.5px;background:var(--soft);color:var(--ink);outline:none}
+    .my-search input:focus{border-color:var(--accent);background:var(--paper)}
+    .my-search-times{display:flex;gap:8px;margin-top:10px}
+    .my-search-times button{border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 14px;cursor:pointer}
+    .my-search-times button.active{background:var(--accent);border-color:var(--accent);color:#fff}
   </style>
 </head>
 <body>
@@ -512,7 +519,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v79 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v80 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -554,6 +561,15 @@
           </div>
           <div class="profile-sheet">
             <div class="profile-tabs"><button type="button" data-profile-tab="posts" class="active">动态</button><button type="button" data-profile-tab="bookmarks">收藏</button></div>
+            <div class="my-search">
+              <input id="my-search-input" type="search" placeholder="搜索我的动态…" aria-label="搜索我的动态">
+              <div class="my-search-times" id="my-search-times">
+                <button type="button" data-time-range="all" class="active">全部</button>
+                <button type="button" data-time-range="month">本月</button>
+                <button type="button" data-time-range="quarter">近三月</button>
+                <button type="button" data-time-range="year">今年</button>
+              </div>
+            </div>
             <div class="posts" id="my-posts"></div>
           </div>
         </section>
@@ -698,6 +714,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=79" defer></script>
+<script src="./cloud.js?v=80" defer></script>
 </body>
 </html>
