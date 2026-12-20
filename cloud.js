@@ -1217,12 +1217,56 @@
     if(!active){ind.style.opacity='0';return;}
     const nr=nav.getBoundingClientRect(),br=active.getBoundingClientRect();
     ind.style.opacity='1';
-    ind.style.transform=`translate(${br.left-nr.left+br.width/2-28}px,-50%)`;
+    ind.style.width=Math.min(72,br.width-4)+'px';ind.style.transform=`translate(${br.left-nr.left+br.width/2-Math.min(72,br.width-4)/2}px,-50%)`;
   }
   document.addEventListener('click',e=>{
     if(e.target.closest('.mobile-nav [data-page]'))setTimeout(moveNavIndicator,30);
   });
   window.addEventListener('resize',moveNavIndicator);
+  // 底栏液态玻璃：手指拖动胶囊左右滑动切换
+  (function navDrag(){
+    const nav=document.querySelector('.mobile-nav'),ind=$('#nav-indicator');
+    if(!nav||!ind)return;
+    let dragging=false,moved=false,startX=0;
+    function buttons(){return [...nav.querySelectorAll('button')];}
+    function nearest(x){
+      let best=null,bd=1e9;
+      for(const b of buttons()){const r=b.getBoundingClientRect();const d=Math.abs(x-(r.left+r.width/2));if(d<bd){bd=d;best=b;}}
+      return best;
+    }
+    function place(x,scale){
+      const nr=nav.getBoundingClientRect();
+      const w=ind.offsetWidth||64;
+      const cx=Math.max(nr.left+w/2+2,Math.min(nr.right-w/2-2,x));
+      ind.style.opacity='1';
+      ind.style.transform=`translate(${cx-nr.left-w/2}px,-50%) scale(${scale})`;
+    }
+    nav.addEventListener('touchstart',e=>{
+      const t=e.touches[0];startX=t.clientX;dragging=true;moved=false;
+    },{passive:true});
+    nav.addEventListener('touchmove',e=>{
+      if(!dragging)return;
+      const t=e.touches[0];
+      if(Math.abs(t.clientX-startX)>8)moved=true;
+      if(!moved)return;
+      e.preventDefault();
+      ind.style.transition='none';
+      place(t.clientX,1.18);
+      const b=nearest(t.clientX);
+      buttons().forEach(x=>x.classList.toggle('drag-over',x===b));
+    },{passive:false});
+    nav.addEventListener('touchend',e=>{
+      if(!dragging)return;dragging=false;
+      buttons().forEach(x=>x.classList.remove('drag-over'));
+      ind.style.transition='';
+      if(!moved)return;
+      const t=e.changedTouches[0];
+      const b=nearest(t.clientX);
+      if(b)b.click();
+      setTimeout(moveNavIndicator,40);
+    },{passive:true});
+  })();
+
   setTimeout(moveNavIndicator,300);setTimeout(moveNavIndicator,1200);
   let lastScrollY=window.scrollY,navTicking=false;
   window.addEventListener('scroll',()=>{
