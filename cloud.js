@@ -84,7 +84,7 @@
   const mainInner=document.querySelector('.main-inner'); if(mainInner)mainInner.appendChild(userScreen);
   const detailScreen=document.createElement('section');
   detailScreen.className='screen';detailScreen.id='screen-post';detailScreen.setAttribute('aria-label','动态详情');
-  detailScreen.innerHTML='<div class="page-heading"><button class="action" data-detail-back type="button">← 返回</button><h1 style="font-size:18px">动态</h1><span></span></div><div id="detail-body"></div><div class="result-label" id="detail-reply-label">回复</div><div id="detail-comments"></div><div class="detail-reply-row"><div class="avatar you" id="detail-avatar">声</div><textarea id="detail-reply-input" maxlength="280" rows="2" placeholder="写下你的回复…"></textarea><button class="primary" id="detail-reply-submit" type="button">回复</button></div>';
+  detailScreen.innerHTML='<div class="page-heading"><button class="action" data-detail-back type="button">← 返回</button><h1 style="font-size:18px">动态</h1><span></span></div><div id="detail-body"></div><div class="result-label" id="detail-reply-label">回复</div><div id="detail-comments"></div><div class="detail-reply-row"><div class="avatar you" id="detail-avatar">声</div><textarea id="detail-reply-input" maxlength="2800" rows="2" placeholder="写下你的回复…"></textarea><button class="primary" id="detail-reply-submit" type="button">回复</button></div>';
   if(mainInner)mainInner.appendChild(detailScreen);
   const sheetLayer=document.createElement('div');
   sheetLayer.className='sheet-layer';sheetLayer.id='sheet-layer';
