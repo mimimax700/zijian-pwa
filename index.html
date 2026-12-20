@@ -322,6 +322,14 @@
     [data-theme="dark"] .nav-indicator{background:linear-gradient(145deg,rgba(96,88,76,.9),rgba(72,66,56,.75));border-color:rgba(255,255,255,.25)}
   
     .nav-badge{position:absolute;top:2px;right:calc(50% - 24px);z-index:2;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e4573d;color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 10px rgba(228,87,61,.4)}
+  
+    .mobile-nav{transition:transform .38s cubic-bezier(.32,.72,.24,1),opacity .3s}
+    .mobile-nav.nav-hidden{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}
+    .mobile-nav button.compose-nav .nav-icon{width:46px;height:34px;background:transparent;box-shadow:none;color:var(--muted);border-radius:999px}
+    .mobile-nav button.compose-nav .nav-icon svg{width:27px;height:27px}
+    .mobile-nav button.active{color:var(--accent)}
+    .mobile-nav button.active .nav-icon svg{fill:var(--accent);stroke:var(--accent)}
+    .mobile-nav button.active .nav-icon svg circle{fill:var(--accent)}
   </style>
 </head>
 <body>
@@ -405,7 +413,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v51 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v52 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -561,6 +569,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=51" defer></script>
+<script src="./cloud.js?v=52" defer></script>
 </body>
 </html>
