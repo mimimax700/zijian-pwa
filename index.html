@@ -423,6 +423,15 @@
     .profile-hero .profile-cover.has-image::after{display:none}
     .cover-upload{border:1px dashed var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13.5px;font-weight:700;padding:9px 16px;cursor:pointer}
     .cover-upload:active{transform:scale(.96)}
+  
+    .month-group{margin-top:6px}
+    .month-head{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;font:inherit;cursor:pointer;padding:12px 4px;color:var(--ink)}
+    .month-head strong{font-family:Georgia,'Songti SC',serif;font-size:16px}
+    .month-head span{color:var(--muted);font-size:12.5px}
+    .month-head .month-chevron{transition:transform .25s ease;font-size:14px}
+    .month-group.open .month-chevron{transform:rotate(180deg)}
+    .month-body{display:none}
+    .month-group.open .month-body{display:block}
   </style>
 </head>
 <body>
@@ -503,7 +512,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v78 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v79 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -617,7 +626,7 @@
     activePage = page;
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === `screen-${page}`));
     $$('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-    window.scrollTo({top:0,behavior:'instant'});
+    window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
   }
   function openComposer(target) {
     replyTo = target || null;
@@ -689,6 +698,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=78" defer></script>
+<script src="./cloud.js?v=79" defer></script>
 </body>
 </html>

@@ -122,7 +122,7 @@
     $('#detail-comments').innerHTML=comments.length?comments.map(cm=>`<div class="detail-comment"><div class="post-head"><button type="button" class="avatar avatar-btn ${esc(cm.avatarClass)}" data-author-id="${esc(cm.author_id||'')}" aria-label="查看主页">${avatarInner(cm)}</button><div class="post-author"><div class="author-line"><button type="button" class="author-link" data-author-id="${esc(cm.author_id||'')}"><span class="author-name">${esc(cm.name)}</span> <span class="handle">${esc(cm.handle)}</span></button><span class="time">· ${esc(cm.time)}</span></div><div class="post-body" style="margin:6px 0 0">${esc(cm.text)}</div></div></div></div>`).join(''):'<div class="empty"><strong>还没有回复</strong>来说第一句吧。</div>';
     const av=$('#detail-avatar');if(av)av.textContent=profile?initials(profile.display_name):'访';
     document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-post'));
-    window.scrollTo({top:0,behavior:'instant'});
+    window.scrollTo(0,0);
   }
   async function openFollowList(kind,userId){
     if(!sb||!userId)return;
@@ -237,7 +237,23 @@
     feed.innerHTML=list.length?list.map(postMarkup).join(''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
     const own=rows.filter(p=>p.mine).sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
     if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>在帖子 ··· 菜单里点「收藏」就能存到这里。</div>';}
-    else mine.innerHTML=own.length?own.map(postMarkup).join(''):'<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
+    else if(!own.length)mine.innerHTML='<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
+    else{
+      const sorted=[...own].sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
+      const groups=new Map();
+      for(const p of sorted){
+        const d=new Date(p.created_at);
+        const key=p.pinned?'pinned':`${d.getFullYear()}-${d.getMonth()}`;
+        if(!groups.has(key))groups.set(key,{label:p.pinned?'📌 置顶':`${d.getFullYear()} 年 ${d.getMonth()+1} 月`,posts:[]});
+        groups.get(key).posts.push(p);
+      }
+      const now=new Date();const currentKey=`${now.getFullYear()}-${now.getMonth()}`;
+      mine.innerHTML=[...groups.entries()].map(([key,g])=>`
+        <div class="month-group ${key==='pinned'||key===currentKey?'open':''}">
+          <button type="button" class="month-head" data-month-toggle><strong>${g.label}</strong><span>${g.posts.length} 条 <span class="month-chevron">⌄</span></span></button>
+          <div class="month-body">${g.posts.map(postMarkup).join('')}</div>
+        </div>`).join('');
+    }
     document.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.profileTab===profileTab));
     const count=$('#my-post-count');if(count)count.textContent=String(own.filter(p=>!p.parent_id).length);
     const lc=$('#my-like-count');if(lc)lc.textContent=String(own.reduce((s,p)=>s+(p.likes||0),0));
@@ -430,7 +446,7 @@
     }
     if(!keep){
       document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-user'));
-      window.scrollTo({top:0,behavior:'instant'});
+      window.scrollTo(0,0);
     }
   }
   const dmScreen=document.createElement('section');
@@ -700,7 +716,7 @@
       return;}
     if(target.closest('#new-posts-pill')){e.preventDefault();e.stopImmediatePropagation();
       $('#new-posts-pill').classList.remove('show');
-      await fetchCloud();window.scrollTo({top:0,behavior:'instant'});
+      await fetchCloud();window.scrollTo(0,0);
       return;}
     if(target.closest('#brand-menu-btn')){e.preventDefault();e.stopImmediatePropagation();
       const menu=$('#brand-menu'),btn=$('#brand-menu-btn');
@@ -717,7 +733,7 @@
       if(typeof showPage==='function')showPage('home');
       const titles={recommend:'广场',latest:'最新动态',following:'我关注的'};
       const ft=document.querySelector('.feed-title');if(ft)ft.textContent=titles[feedMode]||'广场';
-      render();window.scrollTo({top:0,behavior:'instant'});
+      render();window.scrollTo(0,0);
       toast('已切换到'+(titles[feedMode]||'广场'));
       return;}
     if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
@@ -728,6 +744,8 @@
       try{const {error}=await sb.from('profiles').update({display_name:name}).eq('id',clientUser.id);if(error)throw error;profile.display_name=name;render();toast('名字已更新');}
       catch(err){toast('保存失败：'+friendlyError(err));}
       return;}
+    const monthHead=target.closest('[data-month-toggle]');
+    if(monthHead){e.preventDefault();e.stopImmediatePropagation();monthHead.closest('.month-group')?.classList.toggle('open');return;}
     if(target.closest('#dm-entry')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}
     if(target.closest('[data-dm-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('notifications');render();return;}
     if(target.closest('[data-chat-back]')){e.preventDefault();e.stopImmediatePropagation();clearInterval(chatTimer);$('#chat-input-row').hidden=true;showPage('notifications');await fetchSocial();render();return;}
