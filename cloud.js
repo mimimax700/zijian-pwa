@@ -177,14 +177,7 @@
       items.push({label:'不感兴趣',icon:MENU_ICONS.eyeOff,group:1,run:()=>{
         hiddenPosts.add(p.id);localStorage.setItem('zijian-hidden-posts',JSON.stringify([...hiddenPosts]));render();toast('已减少这类推荐');
       }});
-      items.push({label:'不看 '+p.name,icon:MENU_ICONS.mute,group:2,run:()=>{
-        hiddenAuthors.add(p.author_id);localStorage.setItem('zijian-hidden-authors',JSON.stringify([...hiddenAuthors]));render();toast('已隐藏 '+p.name+' 的动态');
-      }});
-      items.push({label:blockedSet.has(p.author_id)?'取消限制':'限制',icon:MENU_ICONS.restrict,group:2,run:()=>toggleBlock(p)});
-      items.push({label:'拉黑',icon:MENU_ICONS.block,danger:true,group:2,run:async()=>{
-        if(!blockedSet.has(p.author_id))await toggleBlock(p);else toast(p.name+' 已在屏蔽名单中');
-      }});
-      items.push({label:'举报',icon:MENU_ICONS.report,danger:true,group:2,run:async()=>{
+          items.push({label:'举报',icon:MENU_ICONS.report,danger:true,group:2,run:async()=>{
         if(!clientUser){openAuth();return;}
         try{const {error}=await sb.from('reports').insert({reporter_id:clientUser.id,post_id:p.id,reported_user_id:p.author_id,reason:'用户举报'});if(error)throw error;toast('举报已提交，感谢反馈');}
         catch(err){toast('举报失败：'+friendlyError(err));}
