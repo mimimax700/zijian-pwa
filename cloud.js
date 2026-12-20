@@ -488,8 +488,12 @@
       feedTab=feedChoice.dataset.feedChoice;
       $('#brand-menu').hidden=true;$('#brand-menu-btn')?.classList.remove('open');
       document.querySelectorAll('[data-feed-tab]').forEach(b=>b.classList.toggle('active',b.dataset.feedTab===feedTab));
+      document.querySelector('.mobile-nav [data-page="home"]')?.click();
       if(typeof showPage==='function')showPage('home');
+      const titles={recommend:'广场',latest:'最新动态',following:'我关注的'};
+      const ft=document.querySelector('.feed-title');if(ft)ft.textContent=titles[feedTab]||'广场';
       render();window.scrollTo({top:0,behavior:'smooth'});
+      toast('已切换到'+(titles[feedTab]||'广场'));
       return;}
     if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
     const authorBtn=target.closest('[data-author-id]');
