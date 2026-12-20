@@ -476,6 +476,21 @@
       $('#new-posts-pill').classList.remove('show');
       await fetchCloud();window.scrollTo({top:0,behavior:'smooth'});
       return;}
+    if(target.closest('#brand-menu-btn')){e.preventDefault();e.stopImmediatePropagation();
+      const menu=$('#brand-menu'),btn=$('#brand-menu-btn');
+      const opening=menu.hidden;
+      menu.hidden=!opening;btn.classList.toggle('open',opening);
+      menu.querySelectorAll('[data-feed-choice]').forEach(b=>b.classList.toggle('active',b.dataset.feedChoice===feedTab));
+      return;}
+    const feedChoice=target.closest('[data-feed-choice]');
+    if(feedChoice){e.preventDefault();e.stopImmediatePropagation();
+      feedTab=feedChoice.dataset.feedChoice;
+      $('#brand-menu').hidden=true;$('#brand-menu-btn')?.classList.remove('open');
+      document.querySelectorAll('[data-feed-tab]').forEach(b=>b.classList.toggle('active',b.dataset.feedTab===feedTab));
+      if(typeof showPage==='function')showPage('home');
+      render();window.scrollTo({top:0,behavior:'smooth'});
+      return;}
+    if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
     const authorBtn=target.closest('[data-author-id]');
     if(authorBtn&&authorBtn.dataset.authorId){e.preventDefault();e.stopImmediatePropagation();await openUserProfile(authorBtn.dataset.authorId);return;}
     if(target.closest('[data-user-back]')){e.preventDefault();e.stopImmediatePropagation();viewingUser=null;document.querySelector('[data-page="home"]')?.click();return;}

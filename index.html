@@ -265,6 +265,19 @@
     .cropper-bar .crop-done{background:#2f9e76;border-radius:999px;padding:9px 22px;font-weight:700}
     .cropper-bar input[type=range]{flex:1;accent-color:#2f9e76}
     .cropper-tip{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:rgba(255,255,255,.75);font-size:13px;pointer-events:none}
+  
+    .mobile-brand{border:0;background:none;cursor:pointer;padding:4px 2px}
+    .brand-chevron{width:16px;height:16px;color:var(--muted);transition:.2s}
+    .mobile-brand.open .brand-chevron{transform:rotate(180deg)}
+    .brand-menu{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:14px;z-index:40;width:min(280px,calc(100vw - 28px));background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 50px rgba(33,29,24,.18);padding:8px;animation:pop .18s ease-out}
+    .brand-menu[hidden]{display:none}
+    .brand-menu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:12px;border-radius:13px;cursor:pointer;color:var(--ink)}
+    .brand-menu button:hover,.brand-menu button.active{background:var(--soft)}
+    .brand-menu-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--mint);color:var(--accent-dark);font-size:17px;flex:none}
+    .brand-menu strong{display:block;font-size:15px}
+    .brand-menu small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+    .brand-menu-check{margin-left:auto;color:var(--accent);font-weight:800;visibility:hidden}
+    .brand-menu button.active .brand-menu-check{visibility:visible}
   </style>
 </head>
 <body>
@@ -283,7 +296,11 @@
       <div class="rail-note">在这里，认真说一句话<br>也能遇见另一种回声。</div>
     </aside>
     <main class="main">
-      <header class="mobile-top"><div class="mobile-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M10 11.5C10 9.3 12 7.5 14.5 7.5h9.3c5.6 0 8.1 6.2 3.6 9.5L13 25c-4.5 2.7-2.6 9.5 2.6 9.5H27" fill="none" stroke="#f6f1e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="28.5" r="2.7" fill="#ff896d"/></svg></span>字间</div><span style="display:flex;gap:8px"><button class="mobile-top-action" data-open-search aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg></button></span></header>
+      <header class="mobile-top"><button type="button" class="mobile-brand" id="brand-menu-btn" aria-label="切换动态流" aria-haspopup="true"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M10 11.5C10 9.3 12 7.5 14.5 7.5h9.3c5.6 0 8.1 6.2 3.6 9.5L13 25c-4.5 2.7-2.6 9.5 2.6 9.5H27" fill="none" stroke="#f6f1e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="28.5" r="2.7" fill="#ff896d"/></svg></span><svg class="brand-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><span style="display:flex;gap:8px"><button class="mobile-top-action" data-open-search aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg></button></span></header>
+      <div class="brand-menu" id="brand-menu" hidden>
+        <button type="button" data-feed-choice="recommend"><span class="brand-menu-icon">✦</span><span><strong>为你推荐</strong><small>广场里值得一读的文字</small></span><span class="brand-menu-check" data-check="recommend">✓</span></button>
+        <button type="button" data-feed-choice="following"><span class="brand-menu-icon">♡</span><span><strong>我关注的</strong><small>只看你关注的人</small></span><span class="brand-menu-check" data-check="following">✓</span></button>
+      </div>
       <div class="main-inner">
                 <section class="screen active" id="screen-home" aria-label="首页">
           <div class="feed-header"><h1 class="feed-title">广场</h1><div class="feed-tabs" role="tablist" aria-label="动态排序"><button class="feed-tab active" data-feed="recommend" role="tab" aria-selected="true">推荐</button><button class="feed-tab" data-feed="latest" role="tab" aria-selected="false">最新</button><button class="feed-tab" data-feed="following" role="tab" aria-selected="false">关注</button></div></div>
@@ -343,7 +360,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v38 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v39 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -499,6 +516,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=38" defer></script>
+<script src="./cloud.js?v=39" defer></script>
 </body>
 </html>
