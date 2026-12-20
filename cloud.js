@@ -971,6 +971,10 @@
     if(nav&&pageStack[pageStack.length-1]!==nav.dataset.page){pageStack.push(nav.dataset.page);if(pageStack.length>20)pageStack.shift();}
   },true);
   function goBackPage(){
+    const activeId=document.querySelector('.screen.active')?.id;
+    if(activeId==='screen-edit'||activeId==='screen-settings'){showPage('profile');render();return true;}
+    if(activeId==='screen-chat'){clearInterval(chatTimer);$('#chat-input-row').hidden=true;document.body.classList.remove('chat-open');showPage('notifications');render();return true;}
+    if(activeId==='screen-dm'){showPage('notifications');render();return true;}
     const detailScreenEl=$('#screen-post');
     if(detailScreenEl&&detailScreenEl.classList.contains('active')){
       detailPostId=null;
@@ -993,7 +997,7 @@
   }
   let swipeStart=null,swipeArmed=false;
   function swipeInner(){return document.querySelector('.main-inner');}
-  function canSwipeBack(){return pageStack.length>1||$('#screen-user')?.classList.contains('active')||$('#screen-post')?.classList.contains('active');}
+  function canSwipeBack(){const a=document.querySelector('.screen.active')?.id;return pageStack.length>1||['screen-user','screen-post','screen-edit','screen-settings','screen-chat','screen-dm'].includes(a);}
   document.addEventListener('touchstart',e=>{
     if(document.querySelector('.modal-backdrop.open,.auth-layer.open')||!canSwipeBack()){swipeStart=null;return;}
     const t=e.touches[0];
