@@ -20,7 +20,7 @@ declare
   m text;
   target uuid;
 begin
-  for m in select distinct (regexp_matches(new.content, '@([\p{L}\p{N}_]{1,32})', 'g'))[1]
+  for m in select distinct (regexp_matches(new.content, '@([A-Za-z0-9_一-鿿]{1,32})', 'g'))[1]
   loop
     select id into target from public.profiles where handle = m;
     if target is not null then
