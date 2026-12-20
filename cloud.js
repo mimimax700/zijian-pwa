@@ -1302,10 +1302,10 @@
   (function portraitLock(){
     function apply(){
       const landscape=window.innerWidth>window.innerHeight&&window.innerHeight<540;
-      const angle=(screen.orientation&&screen.orientation.angle)||0;
+      const angle=(typeof window.orientation==='number'?window.orientation:((screen.orientation&&screen.orientation.angle)||0));
       document.body.classList.toggle('landscape-lock',landscape);
       document.body.classList.toggle('rot90',landscape&&angle!==270);
-      document.body.classList.toggle('rot270',landscape&&angle===270);
+      document.body.classList.toggle('rot270',landscape&&(angle===270||angle===-90));
     }
     window.addEventListener('resize',apply);
     window.addEventListener('orientationchange',()=>setTimeout(apply,60));
