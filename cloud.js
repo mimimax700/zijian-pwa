@@ -159,6 +159,8 @@
     report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3.5 21 20H3z" stroke-linejoin="round"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg>',
     edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 4.5 19.5 7.5 9 18l-4 1 1-4z"/></svg>',
     pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4h6l-1 6 3.5 3.5H6.5L10 10z"/><path d="M12 13.5V21"/></svg>',
+    lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>',
+    globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4a13 13 0 0 1 0 17.2 13 13 0 0 1 0-17.2Z"/></svg>',
     trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V4.5h6V7m-8 0 1 13h8l1-13"/></svg>'
   };
   function openPostMenu(p){
@@ -175,6 +177,11 @@
       }});
       items.push({label:p.pinned?'取消置顶':'置顶到主页',icon:MENU_ICONS.pin,group:1,run:async()=>{
         try{const {error}=await sb.from('posts').update({pinned:!p.pinned}).eq('id',p.id).eq('author_id',clientUser.id);if(error)throw error;await fetchCloud();toast(p.pinned?'已取消置顶':'已置顶到你的主页');}catch(err){toast('操作失败：'+friendlyError(err));}
+      }});
+      items.push({label:p.visibility==='private'?'设为公开':'仅自己可见',icon:p.visibility==='private'?MENU_ICONS.globe:MENU_ICONS.lock,group:1,run:async()=>{
+        const next=p.visibility==='private'?'public':'private';
+        try{const {error}=await sb.from('posts').update({visibility:next}).eq('id',p.id).eq('author_id',clientUser.id);if(error)throw error;await fetchCloud();toast(next==='private'?'已设为仅自己可见':'已设为公开');}
+        catch(err){toast('操作失败：'+friendlyError(err));}
       }});
       items.push({label:'删除动态',icon:MENU_ICONS.trash,danger:true,group:2,run:()=>deletePost(p)});
     }else{
