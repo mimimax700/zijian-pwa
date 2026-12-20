@@ -10,6 +10,7 @@
   const $ = s => document.querySelector(s);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
+  let hiddenPosts=new Set(JSON.parse(localStorage.getItem('zijian-hidden-posts')||'[]')), hiddenAuthors=new Set(JSON.parse(localStorage.getItem('zijian-hidden-authors')||'[]'));
   let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
   let followingSet=new Set(), bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
   const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
@@ -92,7 +93,12 @@
   function closeSheet(){sheetLayer.classList.remove('open');}
   function openSheet(title,items){
     $('#sheet-title').textContent=title;
-    $('#sheet-items').innerHTML=items.map((it,i)=>`<button type="button" class="sheet-item ${it.danger?'danger':''}" data-sheet-item="${i}">${esc(it.label)}</button>`).join('');
+    let lastGroup=null;
+    $('#sheet-items').innerHTML=items.map((it,i)=>{
+      const gap=(it.group!==undefined&&lastGroup!==null&&it.group!==lastGroup)?'<div class="sheet-gap"></div>':'';
+      lastGroup=it.group;
+      return gap+`<button type="button" class="sheet-item ${it.danger?'danger':''}" data-sheet-item="${i}"><span>${esc(it.label)}</span>${it.icon?`<span class="sheet-icon">${it.icon}</span>`:''}</button>`;
+    }).join('');
     sheetLayer.classList.add('open');
     sheetLayer.querySelectorAll('[data-sheet-item]').forEach(b=>b.addEventListener('click',async()=>{closeSheet();await items[Number(b.dataset.sheetItem)].run();}));
   }
@@ -132,10 +138,26 @@
       toast(blockedSet.has(p.author_id)?`已屏蔽 ${p.name}，将不再看到他的动态`:`已取消屏蔽 ${p.name}`);
     }catch(err){toast('操作失败：'+friendlyError(err));}
   }
+  const MENU_ICONS={
+    link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+    bookmark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12V21l-6-4.2L6 21z"/></svg>',
+    eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l16 16"/><path d="M9.9 5.2A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 3.9M6 8A16.6 16.6 0 0 0 2.5 12S6 19 12 19c1.5 0 2.9-.4 4.1-1"/></svg>',
+    mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20.5c.8-3.6 3.4-5.4 6.5-5.4 1.4 0 2.7.4 3.8 1.2"/><path d="m16.5 16.5 5 5m0-5-5 5"/></svg>',
+    restrict:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20 20 4"/><path d="M9 5.5A8 8 0 0 1 20 12a8 8 0 0 1-2 5.3M15 18.5A8 8 0 0 1 4 12a8 8 0 0 1 2-5.3"/></svg>',
+    block:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M5.8 5.8l12.4 12.4"/></svg>',
+    report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3.5 21 20H3z" stroke-linejoin="round"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg>',
+    edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 4.5 19.5 7.5 9 18l-4 1 1-4z"/></svg>',
+    pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4h6l-1 6 3.5 3.5H6.5L10 10z"/><path d="M12 13.5V21"/></svg>',
+    trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V4.5h6V7m-8 0 1 13h8l1-13"/></svg>'
+  };
   function openPostMenu(p){
     const items=[];
+    items.push({label:'复制链接',icon:MENU_ICONS.link,group:0,run:async()=>{
+      try{await navigator.clipboard.writeText(currentBaseUrl()+'#post-'+p.id);toast('链接已复制');}catch(_){toast('复制失败');}
+    }});
     if(p.mine){
-      items.push({label:'编辑动态',run:()=>{
+      items.push({label:'编辑动态',icon:MENU_ICONS.edit,group:1,run:()=>{
         editingPost=p;replyTarget=null;
         const title=$('#modal-title');if(title)title.textContent='编辑动态';
         const ctx=$('#reply-context');if(ctx)ctx.hidden=true;
@@ -144,15 +166,34 @@
         $('#modal-backdrop')?.classList.add('open');
         setTimeout(()=>input?.focus(),60);
       }});
-      items.push({label:p.pinned?'取消置顶':'置顶到主页',run:async()=>{
+      items.push({label:p.pinned?'取消置顶':'置顶到主页',icon:MENU_ICONS.pin,group:1,run:async()=>{
         try{const {error}=await sb.from('posts').update({pinned:!p.pinned}).eq('id',p.id).eq('author_id',clientUser.id);if(error)throw error;await fetchCloud();toast(p.pinned?'已取消置顶':'已置顶到你的主页');}catch(err){toast('操作失败：'+friendlyError(err));}
       }});
-      items.push({label:'删除动态',danger:true,run:()=>deletePost(p)});
+      items.push({label:'删除动态',icon:MENU_ICONS.trash,danger:true,group:2,run:()=>deletePost(p)});
     }else{
-      items.push({label:blockedSet.has(p.author_id)?`取消屏蔽 ${p.name}`:`屏蔽 ${p.name}`,danger:!blockedSet.has(p.author_id),run:()=>toggleBlock(p)});
+      items.push({label:bookmarkSet.has(p.id)?'取消收藏':'收藏',icon:MENU_ICONS.bookmark,group:1,run:()=>toggleBookmark(p)});
+      items.push({label:'有兴趣',icon:MENU_ICONS.eye,group:1,run:()=>{
+        const tags=[...p.text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map(m=>m[1]);
+        if(tags.length){settings.interests=[...new Set([...settings.interests,...tags])];saveSettings();applySettings();}
+        toast(tags.length?'已记住你的兴趣，推荐会多推这类话题':'已收到，会多推这类内容');
+      }});
+      items.push({label:'不感兴趣',icon:MENU_ICONS.eyeOff,group:1,run:()=>{
+        hiddenPosts.add(p.id);localStorage.setItem('zijian-hidden-posts',JSON.stringify([...hiddenPosts]));render();toast('已减少这类推荐');
+      }});
+      items.push({label:'不看 '+p.name,icon:MENU_ICONS.mute,group:2,run:()=>{
+        hiddenAuthors.add(p.author_id);localStorage.setItem('zijian-hidden-authors',JSON.stringify([...hiddenAuthors]));render();toast('已隐藏 '+p.name+' 的动态');
+      }});
+      items.push({label:blockedSet.has(p.author_id)?'取消限制':'限制',icon:MENU_ICONS.restrict,group:2,run:()=>toggleBlock(p)});
+      items.push({label:'拉黑',icon:MENU_ICONS.block,danger:true,group:2,run:async()=>{
+        if(!blockedSet.has(p.author_id))await toggleBlock(p);else toast(p.name+' 已在屏蔽名单中');
+      }});
+      items.push({label:'举报',icon:MENU_ICONS.report,danger:true,group:2,run:async()=>{
+        if(!clientUser){openAuth();return;}
+        try{const {error}=await sb.from('reports').insert({reporter_id:clientUser.id,post_id:p.id,reported_user_id:p.author_id,reason:'用户举报'});if(error)throw error;toast('举报已提交，感谢反馈');}
+        catch(err){toast('举报失败：'+friendlyError(err));}
+      }});
     }
-    items.push({label:'复制动态文字',run:async()=>{try{await navigator.clipboard.writeText(`${p.name}：${p.text}`);toast('文字已复制');}catch(_){toast('复制失败');}}});
-    openSheet('动态操作',items);
+    openSheet('',items);
   }
 
   function setStatus(text, good=true) { const n=$('#cloud-status'); if(n){n.textContent=text; n.style.color=good?'#426456':'#8a5b40';} }
@@ -191,7 +232,7 @@
   function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){rows=c.map(p=>({...p,mine:false,liked:false,reposted:false,comments:(p.comments||[]).map(x=>({...x,mine:false,liked:false,reposted:false}))}));return true;}}catch(_){}return false;}
   function render(){
     const feed=$('#feed-posts'), mine=$('#my-posts'); if(!feed||!mine)return;
-    let list=rows.filter(p=>p.mine||!blockedSet.has(p.author_id)); if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend'){const boost=p=>settings.interests.some(t=>p.text.includes('#'+t))?1000:0;list.sort((a,b)=>(boost(b)+b.likes+b.replies+b.reposts*2)-(boost(a)+a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));}else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    let list=rows.filter(p=>p.mine||(!blockedSet.has(p.author_id)&&!hiddenPosts.has(p.id)&&!hiddenAuthors.has(p.author_id))); if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend'){const boost=p=>settings.interests.some(t=>p.text.includes('#'+t))?1000:0;list.sort((a,b)=>(boost(b)+b.likes+b.replies+b.reposts*2)-(boost(a)+a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));}else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
     feed.innerHTML=list.length?list.map(postMarkup).join(''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
     const own=rows.filter(p=>p.mine).sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
     if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>点帖子下面的 ☆ 就能收藏到这里。</div>';}
