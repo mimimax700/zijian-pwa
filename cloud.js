@@ -12,7 +12,7 @@
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
   let hiddenPosts=new Set(JSON.parse(localStorage.getItem('zijian-hidden-posts')||'[]')), hiddenAuthors=new Set(JSON.parse(localStorage.getItem('zijian-hidden-authors')||'[]'));
   let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
-  let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
+  let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, chatExpiry=0, bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
   const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
   let settings={...DEFAULT_SETTINGS};
   try{const saved=JSON.parse(localStorage.getItem('zijian-settings')||'null');if(saved&&typeof saved==='object')settings={...DEFAULT_SETTINGS,...saved};}catch(_){}
@@ -374,7 +374,7 @@
   if(mainInner)mainInner.appendChild(dmScreen);
   const chatScreen=document.createElement('section');
   chatScreen.className='screen';chatScreen.id='screen-chat';chatScreen.setAttribute('aria-label','聊天');
-  chatScreen.innerHTML='<div class="page-heading"><button class="action" data-chat-back type="button">← 返回</button><h1 style="font-size:18px" id="chat-title">聊天</h1><span></span></div><div class="chat-thread" id="chat-thread"></div><div class="chat-input-row" id="chat-input-row" hidden><input id="chat-input" maxlength="2000" placeholder="写点什么…" aria-label="私信内容"><button type="button" id="chat-send">发送</button></div>';
+  chatScreen.innerHTML='<div class="page-heading"><button class="action" data-chat-back type="button">← 返回</button><h1 style="font-size:18px" id="chat-title">聊天</h1><span></span></div><div class="chat-thread" id="chat-thread"></div><div class="chat-input-row" id="chat-input-row" hidden><button type="button" id="chat-expiry" aria-label="选择消息停留时间" style="background:var(--soft);color:var(--muted);padding:9px 12px">♾</button><input id="chat-input" maxlength="2000" placeholder="写点什么…" aria-label="私信内容"><button type="button" id="chat-send">发送</button></div>';
   if(mainInner)mainInner.appendChild(chatScreen);
   function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo({top:0});}
   async function openDmList(){
@@ -407,10 +407,10 @@
   async function renderChat(){
     if(!chatPeer)return;
     try{
-      const {data,error}=await sb.from('direct_messages').select('id,sender_id,content,created_at').or(`and(sender_id.eq.${clientUser.id},recipient_id.eq.${chatPeer}),and(sender_id.eq.${chatPeer},recipient_id.eq.${clientUser.id})`).order('created_at',{ascending:true}).limit(200);
+      const {data,error}=await sb.from('direct_messages').select('id,sender_id,content,created_at,expires_at').or(`and(sender_id.eq.${clientUser.id},recipient_id.eq.${chatPeer}),and(sender_id.eq.${chatPeer},recipient_id.eq.${clientUser.id})`).order('created_at',{ascending:true}).limit(200);
       if(error)throw error;
       const thread=$('#chat-thread');
-      thread.innerHTML=(data||[]).length?(data||[]).map(m=>`<div class="chat-bubble ${m.sender_id===clientUser.id?'me':'them'}">${esc(m.content)}</div>`).join(''):'<div class="chat-time">互相关注成功，来说第一句话吧</div>';
+      thread.innerHTML=(data||[]).length?(data||[]).map(m=>`<div class="chat-bubble ${m.sender_id===clientUser.id?'me':'them'}">${esc(m.content)}${m.expires_at?`<div style="font-size:11px;opacity:.75;margin-top:4px">⏳ ${expiryLabel(m.expires_at)}</div>`:''}</div>`).join(''):'<div class="chat-time">互相关注成功，来说第一句话吧</div>';
       window.scrollTo({top:document.body.scrollHeight});
       await sb.from('direct_messages').update({read_at:new Date().toISOString()}).eq('recipient_id',clientUser.id).eq('sender_id',chatPeer).is('read_at',null);
       dmUnread=Math.max(0,dmUnread-((data||[]).filter(m=>m.sender_id===chatPeer).length?0:0));
@@ -432,7 +432,7 @@
     if(!text||!chatPeer)return;
     input.value='';
     try{
-      const {error}=await sb.from('direct_messages').insert({sender_id:clientUser.id,recipient_id:chatPeer,content:text});
+      const {error}=await sb.from('direct_messages').insert({sender_id:clientUser.id,recipient_id:chatPeer,content:text,expires_at:chatExpiry?new Date(Date.now()+chatExpiry*60000).toISOString():null});
       if(error)throw error;
       await renderChat();
     }catch(err){input.value=text;toast('发送失败：'+friendlyError(err));}
@@ -625,6 +625,16 @@
     if(target.closest('#dm-entry')){e.preventDefault();e.stopImmediatePropagation();await openDmList();return;}
     if(target.closest('[data-dm-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('profile');return;}
     if(target.closest('[data-chat-back]')){e.preventDefault();e.stopImmediatePropagation();clearInterval(chatTimer);$('#chat-input-row').hidden=true;await openDmList();return;}
+    if(target.closest('#chat-expiry')){e.preventDefault();e.stopImmediatePropagation();
+      const options=[[0,'♾'],[10,'⏳10分'],[30,'⏳30分'],[60,'⏳1小时']];
+      const idx=options.findIndex(o=>o[0]===chatExpiry);
+      const next=options[(idx+1)%options.length];
+      chatExpiry=next[0];
+      const b=$('#chat-expiry');b.textContent=next[1];
+      b.style.background=chatExpiry?'#fdf0e2':'var(--soft)';
+      b.style.color=chatExpiry?'#a05c1c':'var(--muted)';
+      toast(chatExpiry?`接下来发的消息将在 ${next[1].replace('⏳','')} 后自动删除`:'消息将永久保留');
+      return;}
     if(target.closest('#chat-send')){e.preventDefault();e.stopImmediatePropagation();await sendChat();return;}
     const authorBtn=target.closest('[data-author-id]');
     if(authorBtn&&authorBtn.dataset.authorId){e.preventDefault();e.stopImmediatePropagation();await openUserProfile(authorBtn.dataset.authorId);return;}
