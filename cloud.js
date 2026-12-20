@@ -12,7 +12,7 @@
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
   let hiddenPosts=new Set(JSON.parse(localStorage.getItem('zijian-hidden-posts')||'[]')), hiddenAuthors=new Set(JSON.parse(localStorage.getItem('zijian-hidden-authors')||'[]'));
   let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
-  let followingSet=new Set(), bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
+  let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
   const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
   let settings={...DEFAULT_SETTINGS};
   try{const saved=JSON.parse(localStorage.getItem('zijian-settings')||'null');if(saved&&typeof saved==='object')settings={...DEFAULT_SETTINGS,...saved};}catch(_){}
@@ -80,7 +80,7 @@
   document.body.appendChild(layer);
   const userScreen=document.createElement('section');
   userScreen.className='screen'; userScreen.id='screen-user'; userScreen.setAttribute('aria-label','用户主页');
-  userScreen.innerHTML='<div class="page-heading"><button class="action" data-user-back type="button">← 返回</button><h1 style="font-size:18px">主页</h1><span></span></div><div class="panel" style="padding:0;overflow:hidden;margin-bottom:13px"><div class="profile-cover"></div><div class="profile-header"><div class="avatar" id="user-avatar">字</div><button class="follow-btn" id="user-follow-btn" type="button" hidden>关注</button></div><div class="profile-meta"><div class="profile-name" id="user-name"></div><div class="handle" id="user-handle"></div><p class="profile-bio" id="user-bio"></p><div class="profile-stats"><span><strong id="user-post-count">0</strong> 条动态</span><button type="button" class="stat-link" data-follow-list="followers"><strong id="user-follower-count">0</strong> 关注者</button><button type="button" class="stat-link" data-follow-list="following"><strong id="user-following-count">0</strong> 正在关注</button></div></div><div class="posts" id="user-posts" style="padding:12px"></div></div>';
+  userScreen.innerHTML='<div class="page-heading"><button class="action" data-user-back type="button">← 返回</button><h1 style="font-size:18px">主页</h1><span></span></div><div class="panel" style="padding:0;overflow:hidden;margin-bottom:13px"><div class="profile-cover"></div><div class="profile-header"><div class="avatar" id="user-avatar">字</div><span><button class="msg-btn" id="user-msg-btn" type="button" hidden>发私信</button><button class="follow-btn" id="user-follow-btn" type="button" hidden>关注</button></span></div><div class="profile-meta"><div class="profile-name" id="user-name"></div><div class="handle" id="user-handle"></div><p class="profile-bio" id="user-bio"></p><div class="profile-stats"><span><strong id="user-post-count">0</strong> 条动态</span><button type="button" class="stat-link" data-follow-list="followers"><strong id="user-follower-count">0</strong> 关注者</button><button type="button" class="stat-link" data-follow-list="following"><strong id="user-following-count">0</strong> 正在关注</button></div></div><div class="posts" id="user-posts" style="padding:12px"></div></div>';
   const mainInner=document.querySelector('.main-inner'); if(mainInner)mainInner.appendChild(userScreen);
   const detailScreen=document.createElement('section');
   detailScreen.className='screen';detailScreen.id='screen-post';detailScreen.setAttribute('aria-label','动态详情');
@@ -269,6 +269,8 @@
         ]);
         if(f.error||b.error||n.error)throw (f.error||b.error||n.error);
         followingSet=new Set((f.data||[]).map(x=>x.following_id));
+        try{const fr=await sb.from('follows').select('follower_id').eq('following_id',clientUser.id);if(!fr.error)followerSet=new Set((fr.data||[]).map(x=>x.follower_id));}catch(_){}
+        try{const dm=await sb.from('direct_messages').select('id',{count:'exact',head:true}).eq('recipient_id',clientUser.id).is('read_at',null);dmUnread=dm.count||0;updateDmBadge();}catch(_){}
         try{const bl=await sb.from('blocks').select('blocked_id').eq('blocker_id',clientUser.id);if(!bl.error)blockedSet=new Set((bl.data||[]).map(x=>x.blocked_id));}catch(_){}
         bookmarkSet=new Set((b.data||[]).map(x=>x.post_id));
         notifications=n.data||[];
@@ -287,6 +289,7 @@
     }catch(_){socialReady=false;}
     updateNoticeBadge();
   }
+  function updateDmBadge(){const b=$('#dm-badge');if(!b)return;b.hidden=!dmUnread;b.textContent=dmUnread>99?'99+':String(dmUnread);}
   function updateNoticeBadge(){
     const unread=notifications.filter(n=>!n.read_at).length;
     document.querySelectorAll('[data-page="notifications"] .nav-label').forEach(el=>{el.textContent=unread?`通知 (${unread})`:'通知';});
@@ -344,6 +347,12 @@
     btn.textContent=followingSet.has(userId)?'已关注':'关注';
     btn.classList.toggle('following',followingSet.has(userId));
     btn.onclick=()=>toggleFollow(userId);
+    const msgBtn=$('#user-msg-btn');
+    const mutual=followingSet.has(userId)&&followerSet.has(userId);
+    msgBtn.hidden=!!isMe;
+    msgBtn.textContent=mutual?'发私信':'互相关注后可私信';
+    msgBtn.style.opacity=mutual?'1':'.55';
+    msgBtn.onclick=()=>{if(mutual)openChat(userId,who);else toast('双方互相关注后才能私信聊天');};
     if(socialReady){
       try{
         const [fc,gc]=await Promise.all([
@@ -358,6 +367,75 @@
       document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-user'));
       window.scrollTo({top:0,behavior:'smooth'});
     }
+  }
+  const dmScreen=document.createElement('section');
+  dmScreen.className='screen';dmScreen.id='screen-dm';dmScreen.setAttribute('aria-label','私信');
+  dmScreen.innerHTML='<div class="page-heading"><button class="action" data-dm-back type="button">← 返回</button><h1 style="font-size:18px">私信</h1><span></span></div><div class="panel" style="padding:4px 12px"><div id="dm-list"></div></div>';
+  if(mainInner)mainInner.appendChild(dmScreen);
+  const chatScreen=document.createElement('section');
+  chatScreen.className='screen';chatScreen.id='screen-chat';chatScreen.setAttribute('aria-label','聊天');
+  chatScreen.innerHTML='<div class="page-heading"><button class="action" data-chat-back type="button">← 返回</button><h1 style="font-size:18px" id="chat-title">聊天</h1><span></span></div><div class="chat-thread" id="chat-thread"></div><div class="chat-input-row" id="chat-input-row" hidden><input id="chat-input" maxlength="2000" placeholder="写点什么…" aria-label="私信内容"><button type="button" id="chat-send">发送</button></div>';
+  if(mainInner)mainInner.appendChild(chatScreen);
+  function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo({top:0});}
+  async function openDmList(){
+    if(!clientUser){openAuth();return;}
+    showScreen('screen-dm');
+    const list=$('#dm-list');list.innerHTML='<div class="empty">加载中…</div>';
+    try{
+      const {data,error}=await sb.from('direct_messages').select('id,sender_id,recipient_id,content,read_at,created_at').or(`sender_id.eq.${clientUser.id},recipient_id.eq.${clientUser.id}`).order('created_at',{ascending:false}).limit(200);
+      if(error)throw error;
+      const convs=new Map();
+      for(const m of data||[]){
+        const peer=m.sender_id===clientUser.id?m.recipient_id:m.sender_id;
+        if(!convs.has(peer))convs.set(peer,{peer,last:m,unread:0});
+        if(m.recipient_id===clientUser.id&&!m.read_at)convs.get(peer).unread++;
+      }
+      const mutual=[...followingSet].filter(id=>followerSet.has(id));
+      for(const id of mutual)if(!convs.has(id))convs.set(id,{peer:id,last:null,unread:0});
+      if(!convs.size){list.innerHTML='<div class="empty"><strong>还没有私信</strong>和朋友互相关注后，就能在这里聊天了。</div>';return;}
+      const ids=[...convs.keys()];
+      const {data:profs}=await sb.from('profiles').select('id,display_name,handle,avatar_url').in('id',ids);
+      const pm=new Map((profs||[]).map(x=>[x.id,x]));
+      list.innerHTML=[...convs.values()].map(cv=>{
+        const who=pm.get(cv.peer)||{display_name:'字间用户'};
+        const preview=cv.last?(cv.last.sender_id===clientUser.id?'我：':'')+cv.last.content:'互相关注，打个招呼吧';
+        return `<button type="button" class="dm-row" data-dm-peer="${esc(cv.peer)}"><span class="avatar">${who.avatar_url?`<img src="${esc(who.avatar_url)}" alt="">`:esc(initials(who.display_name))}</span><span class="dm-row-main"><span class="dm-row-name">${esc(who.display_name)}</span><div class="dm-row-preview">${esc(preview)}</div></span>${cv.unread?`<span class="dm-unread">${cv.unread}</span>`:''}</button>`;
+      }).join('');
+      list.querySelectorAll('[data-dm-peer]').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.dmPeer,pm.get(b.dataset.dmPeer))));
+    }catch(err){list.innerHTML='<div class="empty"><strong>加载失败</strong>'+esc(friendlyError(err))+'</div>';}
+  }
+  async function renderChat(){
+    if(!chatPeer)return;
+    try{
+      const {data,error}=await sb.from('direct_messages').select('id,sender_id,content,created_at').or(`and(sender_id.eq.${clientUser.id},recipient_id.eq.${chatPeer}),and(sender_id.eq.${chatPeer},recipient_id.eq.${clientUser.id})`).order('created_at',{ascending:true}).limit(200);
+      if(error)throw error;
+      const thread=$('#chat-thread');
+      thread.innerHTML=(data||[]).length?(data||[]).map(m=>`<div class="chat-bubble ${m.sender_id===clientUser.id?'me':'them'}">${esc(m.content)}</div>`).join(''):'<div class="chat-time">互相关注成功，来说第一句话吧</div>';
+      window.scrollTo({top:document.body.scrollHeight});
+      await sb.from('direct_messages').update({read_at:new Date().toISOString()}).eq('recipient_id',clientUser.id).eq('sender_id',chatPeer).is('read_at',null);
+      dmUnread=Math.max(0,dmUnread-((data||[]).filter(m=>m.sender_id===chatPeer).length?0:0));
+      fetchSocial();
+    }catch(err){toast('加载失败：'+friendlyError(err));}
+  }
+  function openChat(peerId,who){
+    if(!clientUser){openAuth();return;}
+    chatPeer=peerId;
+    $('#chat-title').textContent=who?.display_name||'聊天';
+    showScreen('screen-chat');
+    $('#chat-input-row').hidden=false;
+    renderChat();
+    clearInterval(chatTimer);
+    chatTimer=setInterval(()=>{if($('#screen-chat')?.classList.contains('active'))renderChat();else{clearInterval(chatTimer);$('#chat-input-row').hidden=true;}},5000);
+  }
+  async function sendChat(){
+    const input=$('#chat-input');const text=input.value.trim();
+    if(!text||!chatPeer)return;
+    input.value='';
+    try{
+      const {error}=await sb.from('direct_messages').insert({sender_id:clientUser.id,recipient_id:chatPeer,content:text});
+      if(error)throw error;
+      await renderChat();
+    }catch(err){input.value=text;toast('发送失败：'+friendlyError(err));}
   }
   async function fetchCloud(){
     if(!sb)return false;
@@ -467,6 +545,9 @@
   });
   $('#cloud-profile-form').addEventListener('submit',saveProfile);
   layer.addEventListener('click',e=>{if(e.target===layer)closeAuth();});
+  document.addEventListener('keydown',e=>{
+    if(e.target?.id==='chat-input'&&e.key==='Enter'){e.preventDefault();sendChat();}
+  });
   document.addEventListener('click',async e=>{
     const target=e.target instanceof Element?e.target:null;if(!target)return;
     if(target.closest('#cloud-account')){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
@@ -541,6 +622,10 @@
       toast('已切换到'+(titles[feedMode]||'广场'));
       return;}
     if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
+    if(target.closest('#dm-entry')){e.preventDefault();e.stopImmediatePropagation();await openDmList();return;}
+    if(target.closest('[data-dm-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('profile');return;}
+    if(target.closest('[data-chat-back]')){e.preventDefault();e.stopImmediatePropagation();clearInterval(chatTimer);$('#chat-input-row').hidden=true;await openDmList();return;}
+    if(target.closest('#chat-send')){e.preventDefault();e.stopImmediatePropagation();await sendChat();return;}
     const authorBtn=target.closest('[data-author-id]');
     if(authorBtn&&authorBtn.dataset.authorId){e.preventDefault();e.stopImmediatePropagation();await openUserProfile(authorBtn.dataset.authorId);return;}
     if(target.closest('[data-user-back]')){e.preventDefault();e.stopImmediatePropagation();viewingUser=null;document.querySelector('[data-page="home"]')?.click();return;}

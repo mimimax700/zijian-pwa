@@ -354,6 +354,25 @@
   
     .avatar-btn{border:0;cursor:pointer;padding:0;font:inherit;transition:transform .15s ease}
     .avatar-btn:active{transform:scale(.92)}
+  
+    .dm-badge{background:#c94f6d;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:1px 7px;margin-left:auto}
+    .dm-badge[hidden]{display:none}
+    .settings-entry .dm-badge + .settings-entry-arrow{margin-left:8px}
+    .chat-thread{display:flex;flex-direction:column;gap:8px;padding:6px 2px 96px}
+    .chat-bubble{max-width:76%;padding:10px 14px;border-radius:18px;line-height:1.55;font-size:15px;white-space:pre-wrap;word-break:break-word}
+    .chat-bubble.me{align-self:flex-end;background:linear-gradient(145deg,#27836c,#1a6350);color:#fff;border-bottom-right-radius:6px}
+    .chat-bubble.them{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:6px}
+    .chat-time{align-self:center;color:var(--muted);font-size:11.5px;margin:4px 0}
+    .chat-input-row{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100vw - 28px));display:flex;gap:8px;z-index:35;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 16px 40px rgba(33,29,24,.14)}
+    .chat-input-row input{flex:1;border:0;background:none;font:inherit;padding:8px 14px;outline:none;color:var(--ink)}
+    .chat-input-row button{border:0;border-radius:999px;background:linear-gradient(145deg,#27836c,#1a6350);color:#fff;font-weight:700;padding:9px 18px;cursor:pointer}
+    .dm-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;font:inherit;cursor:pointer;padding:12px 6px;color:var(--ink)}
+    .dm-row + .dm-row{border-top:1px solid var(--line)}
+    .dm-row-main{flex:1;min-width:0}
+    .dm-row-name{font-weight:700}
+    .dm-row-preview{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dm-unread{background:#c94f6d;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:1px 7px}
+    .msg-btn{border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-weight:700;padding:8px 16px;cursor:pointer;margin-left:8px}
   </style>
 </head>
 <body>
@@ -436,7 +455,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v66 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v67 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -448,6 +467,7 @@
             <div class="profile-tabs"><button type="button" data-profile-tab="posts" style="border:0;background:none;font:inherit;cursor:pointer;padding:0">动态</button><button type="button" data-profile-tab="bookmarks" style="border:0;background:none;font:inherit;cursor:pointer;padding:0;color:#89939c;font-weight:500">收藏</button></div>
             <div class="posts" id="my-posts" style="padding:12px"></div>
           </div>
+          <button type="button" class="settings-entry" id="dm-entry"><span class="settings-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px;display:block"><path d="M20.5 11.8a7.8 7.8 0 0 1-7.8 7.8c-1.4 0-2.8-.4-4-1.1L4 20l1.6-4.4a7.8 7.8 0 1 1 14.9-3.8Z"/></svg></span><span>私信</span><span class="dm-badge" id="dm-badge" hidden>0</span><span class="settings-entry-arrow">›</span></button>
           <button type="button" class="settings-entry" data-page="settings"><span class="settings-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px;display:block"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.72.87 1.3 1.6 1.51.62.18 1.3.05 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.72.87 1.3 1.51 1.6H21a2 2 0 1 1 0 4h-.09c-.72.24-1.3.87-1.51 1.6Z"/></svg></span><span style="flex:1;text-align:left">设置</span><span class="settings-entry-arrow">›</span></button>
           
         </section>
@@ -592,6 +612,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=66" defer></script>
+<script src="./cloud.js?v=67" defer></script>
 </body>
 </html>
