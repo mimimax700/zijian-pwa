@@ -783,6 +783,7 @@
       toast('已切换到'+(titles[feedMode]||'广场'));
       return;}
     if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
+    if(target.closest('[data-settings-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('profile');render();return;}
     if(target.closest('[data-edit-back]')){e.preventDefault();e.stopImmediatePropagation();showPage('profile');render();return;}
     if(target.closest('#edit-name-save')){e.preventDefault();e.stopImmediatePropagation();
       const name=$('#edit-display-name')?.value.trim();
