@@ -424,7 +424,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v60 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v61 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -521,7 +521,7 @@
   function closeComposer() { modal.classList.remove('open'); replyTo = null; }
   function updateCount() {
     const length = [...input.value].length;
-    $('#char-count').textContent = String(length); const ring=$('#char-ring-fg'); if(ring){const c=97.4; ring.style.strokeDashoffset=String(c*(1-Math.min(length,2800)/2800)); ring.style.stroke=length>260?'#c94f6d':'';}
+    $('#char-count').textContent = String(length); const ring=$('#char-ring-fg'); if(ring){const c=97.4; ring.style.strokeDashoffset=String(c*(1-Math.min(length,2800)/2800)); ring.style.stroke=length>2600?'#c94f6d':'';}
     submit.disabled = !input.value.trim() || length > 2800;
   }
   function addPost(text, parent) {
@@ -580,6 +580,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=60" defer></script>
+<script src="./cloud.js?v=61" defer></script>
 </body>
 </html>
