@@ -122,7 +122,7 @@
     $('#detail-comments').innerHTML=comments.length?comments.map(cm=>`<div class="detail-comment"><div class="post-head"><button type="button" class="avatar avatar-btn ${esc(cm.avatarClass)}" data-author-id="${esc(cm.author_id||'')}" aria-label="查看主页">${avatarInner(cm)}</button><div class="post-author"><div class="author-line"><button type="button" class="author-link" data-author-id="${esc(cm.author_id||'')}"><span class="author-name">${esc(cm.name)}</span> <span class="handle">${esc(cm.handle)}</span></button><span class="time">· ${esc(cm.time)}</span></div><div class="post-body" style="margin:6px 0 0">${esc(cm.text)}</div></div></div></div>`).join(''):'<div class="empty"><strong>还没有回复</strong>来说第一句吧。</div>';
     const av=$('#detail-avatar');if(av)av.textContent=profile?initials(profile.display_name):'访';
     document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-post'));
-    window.scrollTo({top:0,behavior:'smooth'});
+    window.scrollTo({top:0,behavior:'instant'});
   }
   async function openFollowList(kind,userId){
     if(!sb||!userId)return;
@@ -430,7 +430,7 @@
     }
     if(!keep){
       document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-user'));
-      window.scrollTo({top:0,behavior:'smooth'});
+      window.scrollTo({top:0,behavior:'instant'});
     }
   }
   const dmScreen=document.createElement('section');
@@ -700,7 +700,7 @@
       return;}
     if(target.closest('#new-posts-pill')){e.preventDefault();e.stopImmediatePropagation();
       $('#new-posts-pill').classList.remove('show');
-      await fetchCloud();window.scrollTo({top:0,behavior:'smooth'});
+      await fetchCloud();window.scrollTo({top:0,behavior:'instant'});
       return;}
     if(target.closest('#brand-menu-btn')){e.preventDefault();e.stopImmediatePropagation();
       const menu=$('#brand-menu'),btn=$('#brand-menu-btn');
@@ -717,7 +717,7 @@
       if(typeof showPage==='function')showPage('home');
       const titles={recommend:'广场',latest:'最新动态',following:'我关注的'};
       const ft=document.querySelector('.feed-title');if(ft)ft.textContent=titles[feedMode]||'广场';
-      render();window.scrollTo({top:0,behavior:'smooth'});
+      render();window.scrollTo({top:0,behavior:'instant'});
       toast('已切换到'+(titles[feedMode]||'广场'));
       return;}
     if(!target.closest('#brand-menu')){const menu=$('#brand-menu');if(menu&&!menu.hidden){menu.hidden=true;$('#brand-menu-btn')?.classList.remove('open');}}
