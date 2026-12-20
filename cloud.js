@@ -52,11 +52,20 @@
   };
   function applyCover(){
     const el=document.querySelector('#screen-profile .profile-cover');
-    if(el&&profile?.cover&&COVERS[profile.cover])el.style.background=COVERS[profile.cover];
+    if(!el)return;
+    if(profile?.cover&&/^https?:/.test(profile.cover)){
+      el.style.background=`url("${profile.cover}") center/cover no-repeat`;
+      el.classList.add('has-image');
+    }else{
+      el.classList.remove('has-image');
+      el.style.background=(profile?.cover&&COVERS[profile.cover])?COVERS[profile.cover]:'';
+    }
   }
   function renderCoverRow(){
     const box=$('#cover-row');if(!box)return;
-    box.innerHTML=Object.entries(COVERS).map(([key,bg])=>`<button type="button" class="cover-swatch ${(profile?.cover||'mint')===key?'active':''}" data-cover="${key}" style="background:${bg}" aria-label="封面 ${key}"></button>`).join('');
+    box.innerHTML=Object.entries(COVERS).map(([key,bg])=>`<button type="button" class="cover-swatch ${(profile?.cover||'mint')===key?'active':''}" data-cover="${key}" style="background:${bg}" aria-label="封面 ${key}"></button>`).join('')
+      +`<button type="button" class="cover-upload" id="cover-upload-btn">📷 上传图片</button>`
+      +(profile?.cover&&/^https?:/.test(profile.cover)?`<button type="button" class="cover-upload" id="cover-reset-btn">恢复默认「字」</button>`:'');
   }
   function syncSettingsAccount(){
     const name=$('#settings-account-name'),desc=$('#settings-account-desc'),btn=$('#settings-account-btn'),bioBlock=$('#settings-bio-block');
@@ -390,7 +399,7 @@
     try{const {data}=await sb.from('profiles').select('id,handle,display_name,bio,cover,avatar_url').eq('id',userId).maybeSingle();who=data;}catch(_){}
     if(!who){const p=rows.find(x=>x.author_id===userId);who={id:userId,display_name:p?.name||'字间用户',handle:(p?.handle||'@user').slice(1),bio:''};}
     $('#user-avatar').innerHTML=who.avatar_url?`<img src="${esc(who.avatar_url)}" alt="">`:esc(initials(who.display_name));
-    const ucover=document.querySelector('#screen-user .profile-cover');if(ucover)ucover.style.background=(who.cover&&COVERS[who.cover])?COVERS[who.cover]:'';
+    const ucover=document.querySelector('#screen-user .profile-cover');if(ucover)ucover.style.background=(who.cover&&/^https?:/.test(who.cover))?`url("${who.cover}") center/cover no-repeat`:((who.cover&&COVERS[who.cover])?COVERS[who.cover]:'');
     $('#user-name').textContent=who.display_name||'字间用户';
     $('#user-handle').textContent='@'+(who.handle||'user');
     $('#user-bio').textContent=who.bio||'这个人还没有写简介。';
@@ -635,6 +644,33 @@
     if(mention){e.preventDefault();e.stopImmediatePropagation();
       try{const {data}=await sb.from('profiles').select('id').eq('handle',mention.dataset.mention).maybeSingle();
         if(data)await openUserProfile(data.id);else toast('没有找到这个用户');}catch(_){toast('没有找到这个用户');}
+      return;}
+    if(target.closest('#cover-upload-btn')){e.preventDefault();e.stopImmediatePropagation();
+      if(!clientUser){openAuth();return;}
+      const input=document.createElement('input');input.type='file';input.accept='image/*';
+      input.onchange=async()=>{
+        const file=input.files?.[0];if(!file)return;
+        toast('正在上传背景…');
+        try{
+          const img=await createImageBitmap(file);
+          const scale=Math.min(1,1600/img.width);
+          const canvas=document.createElement('canvas');
+          canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+          canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+          const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.85));
+          const path=`${clientUser.id}/cover-${Date.now()}.jpg`;
+          const up=await sb.storage.from('covers').upload(path,blob,{contentType:'image/jpeg',upsert:true});
+          if(up.error)throw up.error;
+          const url=sb.storage.from('covers').getPublicUrl(path).data.publicUrl;
+          const {error}=await sb.from('profiles').update({cover:url}).eq('id',clientUser.id);
+          if(error)throw error;
+          profile.cover=url;applyCover();renderCoverRow();toast('主页背景已更新');
+        }catch(err){toast('上传失败：'+friendlyError(err));}
+      };
+      input.click();return;}
+    if(target.closest('#cover-reset-btn')){e.preventDefault();e.stopImmediatePropagation();
+      try{const {error}=await sb.from('profiles').update({cover:'mint'}).eq('id',clientUser.id);if(error)throw error;profile.cover='mint';applyCover();renderCoverRow();toast('已恢复默认背景');}
+      catch(err){toast('操作失败：'+friendlyError(err));}
       return;}
     const swatch=target.closest('[data-cover]');
     if(swatch){e.preventDefault();e.stopImmediatePropagation();

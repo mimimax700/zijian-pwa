@@ -419,6 +419,10 @@
     .profile-sheet .profile-tabs button.active{color:var(--ink);font-weight:800}
     .profile-sheet .profile-tabs button.active::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:99px;background:var(--accent)}
     .profile-sheet .posts{padding-top:12px}
+  
+    .profile-hero .profile-cover.has-image::after{display:none}
+    .cover-upload{border:1px dashed var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13.5px;font-weight:700;padding:9px 16px;cursor:pointer}
+    .cover-upload:active{transform:scale(.96)}
   </style>
 </head>
 <body>
@@ -501,7 +505,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v73 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v74 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -669,6 +673,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=73" defer></script>
+<script src="./cloud.js?v=74" defer></script>
 </body>
 </html>
