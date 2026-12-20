@@ -514,6 +514,15 @@
     .mobile-nav{height:auto!important;min-height:64px}
     .mobile-nav button .nav-label{display:block!important}
     .nav-indicator{transition:transform .5s cubic-bezier(.2,1.6,.3,1),opacity .2s;will-change:transform}
+  
+    /* 横屏保持手机布局：隐藏左侧栏，保留底栏，可上下滑动 */
+    @media (orientation:landscape) and (max-height:540px){
+      .left-rail{display:none!important}
+      .shell{display:block!important;max-width:720px;margin:0 auto;padding:0 0 calc(96px + var(--safe-bottom))!important}
+      .mobile-top{display:flex!important}
+      .mobile-nav{display:grid!important}
+      body{overflow-y:auto!important}
+    }
   </style>
 </head>
 <body>
@@ -522,10 +531,10 @@
     <aside class="left-rail" aria-label="主导航">
       <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M10 11.5C10 9.3 12 7.5 14.5 7.5h9.3c5.6 0 8.1 6.2 3.6 9.5L13 25c-4.5 2.7-2.6 9.5 2.6 9.5H27" fill="none" stroke="#f6f1e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="28.5" r="2.7" fill="#ff896d"/></svg></div><div><div class="brand-name">字间</div><span class="brand-tag">让想法有回声</span></div></div>
       <nav class="side-nav">
-        <button class="nav-btn active" data-page="home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/><path d="M9.8 21v-5.6h4.4V21"/></svg></span><span class="nav-label">首页</span><span class="nav-label">广场</span></button>
-        <button class="nav-btn" data-page="discover"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m15.8 8.2-1.9 5.7-5.7 1.9 1.9-5.7z"/></svg></span><span class="nav-label">发现</span><span class="nav-label">发现</span></button>
-        <button class="nav-btn" data-page="notifications"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6.2-2.6 7.4-2.6 7.4h17.2S18 15.2 18 9"/><path d="M10.2 20.4a2 2 0 0 0 3.6 0"/></svg></span><span class="nav-label">通知</span><span class="nav-label">通知</span></button>
-        <button class="nav-btn" data-page="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/></svg></span><span class="nav-label">我的</span><span class="nav-label">我的</span></button>
+        <button class="nav-btn active" data-page="home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/><path d="M9.8 21v-5.6h4.4V21"/></svg></span><span class="nav-label">首页</span></button>
+        <button class="nav-btn" data-page="discover"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m15.8 8.2-1.9 5.7-5.7 1.9 1.9-5.7z"/></svg></span></button>
+        <button class="nav-btn" data-page="notifications"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6.2-2.6 7.4-2.6 7.4h17.2S18 15.2 18 9"/><path d="M10.2 20.4a2 2 0 0 0 3.6 0"/></svg></span></button>
+        <button class="nav-btn" data-page="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/></svg></span></button>
       </nav>
       <button class="rail-compose" data-compose>写一条</button>
       <button class="nav-btn" data-theme-toggle style="margin-top:10px"><span class="nav-icon">◐</span><span class="nav-label">深色模式</span></button>
@@ -593,7 +602,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v101 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v102 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -656,11 +665,11 @@
     </aside>
   </div>
   <nav class="mobile-nav" aria-label="底部导航"><span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
-    <button class="active" data-page="home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/><path d="M9.8 21v-5.6h4.4V21"/></svg></span></button>
-    <button data-page="discover"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m15.8 8.2-1.9 5.7-5.7 1.9 1.9-5.7z"/></svg></span></button>
+    <button class="active" data-page="home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/><path d="M9.8 21v-5.6h4.4V21"/></svg></span><span class="nav-label">广场</span></button>
+    <button data-page="discover"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m15.8 8.2-1.9 5.7-5.7 1.9 1.9-5.7z"/></svg></span><span class="nav-label">发现</span></button>
     <button class="compose-nav" data-compose aria-label="写一条"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span></button>
-    <button data-page="notifications"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6.2-2.6 7.4-2.6 7.4h17.2S18 15.2 18 9"/><path d="M10.2 20.4a2 2 0 0 0 3.6 0"/></svg></span></button>
-    <button data-page="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/></svg></span></button>
+    <button data-page="notifications"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6.2-2.6 7.4-2.6 7.4h17.2S18 15.2 18 9"/><path d="M10.2 20.4a2 2 0 0 0 3.6 0"/></svg></span><span class="nav-label">通知</span></button>
+    <button data-page="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/></svg></span><span class="nav-label">我的</span></button>
   </nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -790,6 +799,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=101" defer></script>
+<script src="./cloud.js?v=102" defer></script>
 </body>
 </html>
