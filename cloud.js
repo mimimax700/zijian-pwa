@@ -760,6 +760,20 @@
       if(!error&&count>0){const pill=$('#new-posts-pill');if(pill){pill.textContent=`↑ ${count} 条新动态`;pill.classList.add('show');}}
     }catch(_){}
   },45000);
+  function moveNavIndicator(){
+    const nav=document.querySelector('.mobile-nav'),ind=$('#nav-indicator');
+    if(!nav||!ind)return;
+    const active=nav.querySelector('button.active:not(.compose-nav)');
+    if(!active){ind.style.opacity='0';return;}
+    const nr=nav.getBoundingClientRect(),br=active.getBoundingClientRect();
+    ind.style.opacity='1';
+    ind.style.transform=`translate(${br.left-nr.left+br.width/2-28}px,-50%)`;
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('.mobile-nav [data-page]'))setTimeout(moveNavIndicator,30);
+  });
+  window.addEventListener('resize',moveNavIndicator);
+  setTimeout(moveNavIndicator,300);setTimeout(moveNavIndicator,1200);
   applySettings();
   document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
