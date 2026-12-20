@@ -510,6 +510,10 @@
     .mobile-nav button.drag-over{color:var(--accent);transform:scale(1.08)}
     .mobile-nav button{transition:transform .18s ease,color .18s ease}
     .nav-indicator{transition:transform .45s cubic-bezier(.34,1.35,.4,1),opacity .2s}
+  
+    .mobile-nav{height:auto!important;min-height:64px}
+    .mobile-nav button .nav-label{display:block!important}
+    .nav-indicator{transition:transform .5s cubic-bezier(.2,1.6,.3,1),opacity .2s;will-change:transform}
   </style>
 </head>
 <body>
@@ -589,7 +593,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v100 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v101 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -786,6 +790,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=100" defer></script>
+<script src="./cloud.js?v=101" defer></script>
 </body>
 </html>

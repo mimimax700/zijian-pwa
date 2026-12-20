@@ -1112,6 +1112,7 @@
   function swipeInner(){return document.querySelector('.main-inner');}
   function canSwipeBack(){const a=document.querySelector('.screen.active')?.id;return pageStack.length>1||['screen-user','screen-post','screen-edit','screen-settings','screen-chat','screen-dm'].includes(a);}
   document.addEventListener('touchstart',e=>{
+    if(e.target instanceof Element&&e.target.closest('.mobile-nav')){swipeStart=null;return;}
     if(document.querySelector('.modal-backdrop.open,.auth-layer.open')||!canSwipeBack()){swipeStart=null;return;}
     const t=e.touches[0];
     swipeStart={x:t.clientX,y:t.clientY,time:Date.now()};
@@ -1227,7 +1228,7 @@
   (function navDrag(){
     const nav=document.querySelector('.mobile-nav'),ind=$('#nav-indicator');
     if(!nav||!ind)return;
-    let dragging=false,moved=false,startX=0;
+    let dragging=false,moved=false,startX=0,lastX=0,lastT=0;
     function buttons(){return [...nav.querySelectorAll('button')];}
     function nearest(x){
       let best=null,bd=1e9;
@@ -1242,24 +1243,31 @@
       ind.style.transform=`translate(${cx-nr.left-w/2}px,-50%) scale(${scale})`;
     }
     nav.addEventListener('touchstart',e=>{
-      const t=e.touches[0];startX=t.clientX;dragging=true;moved=false;
+      e.stopPropagation();
+      const t=e.touches[0];startX=t.clientX;lastX=t.clientX;lastT=Date.now();dragging=true;moved=false;
     },{passive:true});
     nav.addEventListener('touchmove',e=>{
       if(!dragging)return;
       const t=e.touches[0];
       if(Math.abs(t.clientX-startX)>8)moved=true;
       if(!moved)return;
-      e.preventDefault();
+      e.preventDefault();e.stopPropagation();
       ind.style.transition='none';
-      place(t.clientX,1.18);
+      const now=Date.now(),vel=Math.abs(t.clientX-lastX)/Math.max(1,now-lastT);
+      lastX=t.clientX;lastT=now;
+      const stretch=1+Math.min(.38,vel*.55);
+      const nr=nav.getBoundingClientRect(),w=ind.offsetWidth||64;
+      const cx=Math.max(nr.left+w/2+2,Math.min(nr.right-w/2-2,t.clientX));
+      ind.style.opacity='1';
+      ind.style.transform=`translate(${cx-nr.left-w/2}px,-50%) scale(${stretch},${2-stretch>0.82?2-stretch:0.82})`;
       const b=nearest(t.clientX);
       buttons().forEach(x=>x.classList.toggle('drag-over',x===b));
     },{passive:false});
     nav.addEventListener('touchend',e=>{
       if(!dragging)return;dragging=false;
       buttons().forEach(x=>x.classList.remove('drag-over'));
-      ind.style.transition='';
-      if(!moved)return;
+      ind.style.transition='transform .5s cubic-bezier(.2,1.6,.3,1),opacity .2s';
+      if(!moved){setTimeout(moveNavIndicator,10);return;}
       const t=e.changedTouches[0];
       const b=nearest(t.clientX);
       if(b)b.click();
