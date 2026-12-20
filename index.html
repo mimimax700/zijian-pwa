@@ -462,6 +462,13 @@
     .friend-handle{color:var(--muted);font-size:13px}
   
     .profile-hero .profile-cover::after{right:20px;top:14px;font-size:148px}
+  
+    [data-detail-back],[data-user-back],[data-dm-back],[data-chat-back],[data-edit-back]{
+      font-size:16.5px!important;font-weight:800!important;color:var(--accent)!important;
+      background:var(--paper);border:1px solid var(--line);border-radius:999px;
+      padding:9px 18px 9px 14px;box-shadow:0 6px 18px rgba(64,52,32,.10);
+      display:inline-flex;align-items:center;gap:2px;cursor:pointer;flex:none}
+    [data-detail-back]:active,[data-user-back]:active,[data-dm-back]:active,[data-chat-back]:active,[data-edit-back]:active{transform:scale(.94)}
   </style>
 </head>
 <body>
@@ -541,7 +548,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v90 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v91 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -738,6 +745,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=90" defer></script>
+<script src="./cloud.js?v=91" defer></script>
 </body>
 </html>
