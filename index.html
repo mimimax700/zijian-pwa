@@ -475,6 +475,26 @@
   
     .group-sender{font-size:12px;color:var(--muted);margin:10px 0 3px 4px;font-weight:600}
     .notice-type.group{background:#2e7d6b}
+  
+    /* GitHub 式毛玻璃：底栏 + 左上 logo 同一材质 */
+    .mobile-nav{
+      background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,253,249,.38))!important;
+      backdrop-filter:blur(26px) saturate(1.9);-webkit-backdrop-filter:blur(26px) saturate(1.9);
+      border:1px solid rgba(255,255,255,.68)!important;
+      box-shadow:0 18px 42px rgba(64,52,32,.18),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 20px rgba(255,255,255,.28)!important}
+    .mobile-brand .brand-mark{
+      background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,253,249,.38))!important;
+      backdrop-filter:blur(26px) saturate(1.9);-webkit-backdrop-filter:blur(26px) saturate(1.9);
+      border:1px solid rgba(255,255,255,.68)!important;
+      box-shadow:0 14px 32px rgba(64,52,32,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 16px rgba(255,255,255,.28)!important}
+    [data-theme="dark"] .mobile-nav{
+      background:linear-gradient(145deg,rgba(52,47,40,.55),rgba(36,32,27,.38))!important;
+      border-color:rgba(255,255,255,.20)!important;
+      box-shadow:0 18px 42px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -10px 20px rgba(255,255,255,.06)!important}
+    [data-theme="dark"] .mobile-brand .brand-mark{
+      background:linear-gradient(145deg,rgba(52,47,40,.55),rgba(36,32,27,.38))!important;
+      border-color:rgba(255,255,255,.20)!important;
+      box-shadow:0 14px 32px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -8px 16px rgba(255,255,255,.06)!important}
   </style>
 </head>
 <body>
@@ -554,7 +574,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v97 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v98 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -751,6 +771,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=97" defer></script>
+<script src="./cloud.js?v=98" defer></script>
 </body>
 </html>
