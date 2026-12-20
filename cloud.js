@@ -1080,8 +1080,8 @@
     requestAnimationFrame(()=>{
       const nav=document.querySelector('.mobile-nav');
       const y=window.scrollY,delta=y-lastScrollY;
-      if(nav&&Math.abs(delta)>6){
-        if(delta>0&&y>140)nav.classList.add('nav-hidden');
+      if(nav&&Math.abs(delta)>4){
+        if(delta>0&&y>60)nav.classList.add('nav-hidden');
         else if(delta<0)nav.classList.remove('nav-hidden');
         lastScrollY=y;
       }
