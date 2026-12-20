@@ -544,6 +544,11 @@
     }
     body.landscape-lock.rot90 .app{transform:translate(-50%,-50%) rotate(-90deg)}
     body.landscape-lock.rot270 .app{transform:translate(-50%,-50%) rotate(90deg)}
+  
+    body.landscape-lock.rot90 .app{transform:translate(-50%,-50%) rotate(90deg)}
+    body.landscape-lock.rot270 .app{transform:translate(-50%,-50%) rotate(-90deg)}
+    body.landscape-lock .mobile-nav{left:12px!important;right:auto!important;width:calc(100dvh - 24px)}
+    body.landscape-lock .mobile-top{width:100%}
   </style>
 </head>
 <body>
@@ -623,7 +628,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v104 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v105 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -820,6 +825,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=104" defer></script>
+<script src="./cloud.js?v=105" defer></script>
 </body>
 </html>
