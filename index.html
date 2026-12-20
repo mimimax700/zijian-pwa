@@ -454,6 +454,12 @@
     #screen-chat .chat-thread{transition:filter .15s ease}
   
     body.chat-open{overflow:hidden;height:100dvh;position:fixed;width:100%}
+  
+    .friend-row{display:flex;align-items:center;gap:12px;padding:12px 4px}
+    .friend-row + .friend-row{border-top:1px solid var(--line)}
+    .friend-main{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;padding:0;color:var(--ink)}
+    .friend-name{font-weight:700}
+    .friend-handle{color:var(--muted);font-size:13px}
   </style>
 </head>
 <body>
@@ -533,7 +539,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v88 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v89 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -574,7 +580,7 @@
             </div>
           </div>
           <div class="profile-sheet">
-            <div class="profile-tabs"><button type="button" data-profile-tab="posts" class="active">动态</button><button type="button" data-profile-tab="bookmarks">收藏</button></div>
+            <div class="profile-tabs"><button type="button" data-profile-tab="posts" class="active">动态</button><button type="button" data-profile-tab="bookmarks">收藏</button><button type="button" data-profile-tab="friends">好友</button></div>
             <div class="my-search">
               <input id="my-search-input" type="search" placeholder="搜索我的动态…" aria-label="搜索我的动态">
               <div class="my-search-times" id="my-search-times">
@@ -730,6 +736,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=88" defer></script>
+<script src="./cloud.js?v=89" defer></script>
 </body>
 </html>

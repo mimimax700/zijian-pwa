@@ -243,7 +243,8 @@
     let list=rows.filter(p=>p.mine||(!blockedSet.has(p.author_id)&&!hiddenPosts.has(p.id)&&!hiddenAuthors.has(p.author_id))); if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend'){const boost=p=>settings.interests.some(t=>p.text.includes('#'+t))?1000:0;list.sort((a,b)=>(boost(b)+b.likes+b.replies+b.reposts*2)-(boost(a)+a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));}else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
     feed.innerHTML=list.length?list.map(postMarkup).join(''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
     const own=rows.filter(p=>p.mine).sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
-    if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>在帖子 ··· 菜单里点「收藏」就能存到这里。</div>';}
+    if(profileTab==='friends'){renderFriends(mine);}
+    else if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>在帖子 ··· 菜单里点「收藏」就能存到这里。</div>';}
     else if(!own.length)mine.innerHTML='<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
     else{
       let filtered=own;
@@ -289,6 +290,24 @@
     mention:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v2.2a2.8 2.8 0 0 0 5.6 0V12a9.2 9.2 0 1 0-3.4 7.2"/></svg>',
     dm:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11.8a7.8 7.8 0 0 1-7.8 7.8c-1.4 0-2.8-.4-4-1.1L4 20l1.6-4.4a7.8 7.8 0 1 1 14.9-3.8Z"/></svg>'
   };
+  async function renderFriends(box){
+    if(!clientUser){box.innerHTML='<div class="empty"><strong>登录后查看好友</strong></div>';return;}
+    const mutual=[...followingSet].filter(id=>followerSet.has(id));
+    if(!mutual.length){box.innerHTML='<div class="empty"><strong>还没有好友</strong>和朋友互相关注后，会出现在这里，还能直接私信聊天。</div>';return;}
+    box.innerHTML='<div class="empty">加载中…</div>';
+    try{
+      const {data}=await sb.from('profiles').select('id,display_name,handle,avatar_url,bio').in('id',mutual);
+      const list=data||[];
+      box.innerHTML=list.map(u=>`<div class="friend-row">
+        <button type="button" class="avatar avatar-btn" data-author-id="${esc(u.id)}">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="">`:esc(initials(u.display_name))}</button>
+        <button type="button" class="friend-main" data-author-id="${esc(u.id)}"><span class="friend-name">${esc(u.display_name)}</span><div class="friend-handle">@${esc(u.handle)}${u.bio?' · '+esc(u.bio):''}</div></button>
+        <button type="button" class="msg-btn" data-friend-chat="${esc(u.id)}">发私信</button>
+      </div>`).join('');
+      box.querySelectorAll('[data-friend-chat]').forEach(b=>b.addEventListener('click',()=>{
+        const u=list.find(x=>x.id===b.dataset.friendChat);openChat(b.dataset.friendChat,u);
+      }));
+    }catch(err){box.innerHTML='<div class="empty"><strong>加载失败</strong>'+esc(friendlyError(err))+'</div>';}
+  }
   async function renderNotices(own){
     const box=$('#notice-list');if(!box)return;
     if(!clientUser){box.innerHTML='<div class="empty"><strong>登录后查看通知</strong>私信、回复和关注都会出现在这里。</div>';return;}
