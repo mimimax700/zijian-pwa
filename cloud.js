@@ -227,14 +227,14 @@
     let list=rows.filter(p=>p.mine||(!blockedSet.has(p.author_id)&&!hiddenPosts.has(p.id)&&!hiddenAuthors.has(p.author_id))); if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend'){const boost=p=>settings.interests.some(t=>p.text.includes('#'+t))?1000:0;list.sort((a,b)=>(boost(b)+b.likes+b.replies+b.reposts*2)-(boost(a)+a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));}else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
     feed.innerHTML=list.length?list.map(postMarkup).join(''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
     const own=rows.filter(p=>p.mine).sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
-    if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>点帖子下面的 ☆ 就能收藏到这里。</div>';}
+    if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>在帖子 ··· 菜单里点「收藏」就能存到这里。</div>';}
     else mine.innerHTML=own.length?own.map(postMarkup).join(''):'<div class="empty"><strong>还没有动态</strong>写下你的第一条文字吧。</div>';
-    document.querySelectorAll('[data-profile-tab]').forEach(b=>{const on=b.dataset.profileTab===profileTab;b.style.color=on?'var(--accent)':'#89939c';b.style.fontWeight=on?'700':'500';b.style.borderBottom=on?'2px solid var(--accent)':'0';b.style.paddingBottom=on?'8px':'0';b.style.marginBottom=on?'-11px':'0';});
+    document.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.profileTab===profileTab));
     const count=$('#my-post-count');if(count)count.textContent=String(own.filter(p=>!p.parent_id).length);
     const lc=$('#my-like-count');if(lc)lc.textContent=String(own.reduce((s,p)=>s+(p.likes||0),0));
     const rc=$('#my-reply-count');if(rc)rc.textContent=String(own.reduce((s,p)=>s+(p.comments||[]).filter(x=>!x.mine).length,0));
     renderNotices(own);renderTrends();syncSettingsAccount();applyCover();renderCoverRow();
-    const n=$('.profile-meta .profile-name'),h=$('.profile-meta .handle'),bio=$('.profile-meta .profile-bio'),av=$('.profile-header .avatar');if(n)n.textContent=profile?.display_name||(clientUser?'完善资料后开始':'浏览者');if(h)h.textContent=profile?'@'+profile.handle:(clientUser?'@new-user':'@访客');if(bio)bio.textContent=profile?.bio||'登录后发布你的想法，与大家交流。';const tav=$('#top-avatar');if(tav)tav.innerHTML=profile?.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:(profile?esc(initials(profile.display_name)):'访');
+    const n=$('#screen-profile .profile-name'),h=$('#screen-profile .handle'),bio=$('#screen-profile .profile-bio'),av=$('#screen-profile .avatar');if(n)n.textContent=profile?.display_name||(clientUser?'完善资料后开始':'浏览者');if(h)h.textContent=profile?'@'+profile.handle:(clientUser?'@new-user':'@访客');if(bio)bio.textContent=profile?.bio||'登录后发布你的想法，与大家交流。';const tav=$('#top-avatar');if(tav)tav.innerHTML=profile?.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:(profile?esc(initials(profile.display_name)):'访');
     if(av)av.innerHTML=profile?.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:(profile?esc(initials(profile.display_name)):(clientUser?'字':'访'));
   }
   const NOTICE_ICONS={
