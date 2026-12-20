@@ -1298,6 +1298,7 @@
       const b=document.createElement('button');b.type='button';b.dataset.profileTab='friends';b.textContent='好友';tabs.appendChild(b);
     }
   })();
+  try{screen.orientation?.lock?.('portrait').catch(()=>{});}catch(_){}
   applySettings();
   document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
