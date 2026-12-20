@@ -255,7 +255,11 @@
   }
   function updateNoticeBadge(){
     const unread=notifications.filter(n=>!n.read_at).length;
-    document.querySelectorAll('[data-page="notifications"] .nav-label, .mobile-nav [data-page="notifications"] span:last-child').forEach(el=>{el.textContent=unread?`通知 (${unread})`:'通知';});
+    document.querySelectorAll('[data-page="notifications"] .nav-label').forEach(el=>{el.textContent=unread?`通知 (${unread})`:'通知';});
+    document.querySelectorAll('.mobile-nav [data-page="notifications"]').forEach(btn=>{
+      btn.querySelector('.nav-badge')?.remove();
+      if(unread){const b=document.createElement('span');b.className='nav-badge';b.textContent=unread>99?'99+':unread;btn.appendChild(b);}
+    });
   }
   async function markNoticesRead(){
     if(!socialReady||!clientUser||!notifications.some(n=>!n.read_at))return;
