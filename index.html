@@ -532,10 +532,21 @@
       #portrait-lock span{color:var(--muted);font-size:14px}
       @keyframes pl-tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(-24deg)}}
     }
+  
+    #portrait-lock{display:none!important}
+    /* 横屏时整页反向旋转，保持竖屏显示 */
+    body.landscape-lock{overflow:hidden}
+    body.landscape-lock .app{
+      position:fixed;top:50%;left:50%;
+      width:100dvh;height:100dvw;
+      overflow-y:auto;-webkit-overflow-scrolling:touch;
+      transform-origin:center center;
+    }
+    body.landscape-lock.rot90 .app{transform:translate(-50%,-50%) rotate(-90deg)}
+    body.landscape-lock.rot270 .app{transform:translate(-50%,-50%) rotate(90deg)}
   </style>
 </head>
 <body>
-<div id="portrait-lock" aria-hidden="true"><div class="pl-icon">📱</div><strong>请竖屏使用字间</strong><span>把手机转回来，文字还是竖着读最舒服</span></div>
 <div class="app">
   <div class="shell">
     <aside class="left-rail" aria-label="主导航">
@@ -612,7 +623,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v103 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v104 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -809,6 +820,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=103" defer></script>
+<script src="./cloud.js?v=104" defer></script>
 </body>
 </html>

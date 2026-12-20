@@ -1299,6 +1299,19 @@
     }
   })();
   try{screen.orientation?.lock?.('portrait').catch(()=>{});}catch(_){}
+  (function portraitLock(){
+    function apply(){
+      const landscape=window.innerWidth>window.innerHeight&&window.innerHeight<540;
+      const angle=(screen.orientation&&screen.orientation.angle)||0;
+      document.body.classList.toggle('landscape-lock',landscape);
+      document.body.classList.toggle('rot90',landscape&&angle!==270);
+      document.body.classList.toggle('rot270',landscape&&angle===270);
+    }
+    window.addEventListener('resize',apply);
+    window.addEventListener('orientationchange',()=>setTimeout(apply,60));
+    try{screen.orientation?.addEventListener?.('change',apply);}catch(_){}
+    apply();
+  })();
   applySettings();
   document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
