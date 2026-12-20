@@ -351,6 +351,9 @@
     .post-body.collapsible{max-height:9.5em;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 98%);mask-image:linear-gradient(180deg,#000 62%,transparent 98%)}
     .post-body.collapsible.expanded{max-height:none;-webkit-mask-image:none;mask-image:none}
     .expand-btn{display:block;margin:2px 0 4px auto;border:0;background:none;color:var(--accent);font-weight:700;font-size:13.5px;cursor:pointer;padding:4px 2px}
+  
+    .avatar-btn{border:0;cursor:pointer;padding:0;font:inherit;transition:transform .15s ease}
+    .avatar-btn:active{transform:scale(.92)}
   </style>
 </head>
 <body>
@@ -433,7 +436,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v65 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v66 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -589,6 +592,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=65" defer></script>
+<script src="./cloud.js?v=66" defer></script>
 </body>
 </html>
