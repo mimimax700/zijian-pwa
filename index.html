@@ -333,6 +333,10 @@
   
     .post-badge.expiry{background:#fdf0e2;color:#a05c1c}
     [data-theme="dark"] .post-badge.expiry{background:#3d2f1c;color:#e8b878}
+  
+    .mobile-nav button[data-page="discover"].active .nav-icon svg{fill:none;stroke:var(--accent)}
+    .mobile-nav button[data-page="discover"].active .nav-icon svg circle{fill:none;stroke:var(--accent)}
+    .mobile-nav button[data-page="discover"].active .nav-icon svg path{fill:var(--accent);stroke:var(--accent)}
   </style>
 </head>
 <body>
@@ -415,7 +419,7 @@
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v54 · 纯文字社交 PWA</p>
+            <p class="about-copy" style="margin-top:8px">版本 v55 · 纯文字社交 PWA</p>
           </div>
         </section>
         <section class="screen" id="screen-profile" aria-label="个人主页">
@@ -571,6 +575,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=54" defer></script>
+<script src="./cloud.js?v=55" defer></script>
 </body>
 </html>
