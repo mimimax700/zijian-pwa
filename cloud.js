@@ -55,7 +55,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
   let hiddenPosts=new Set(JSON.parse(localStorage.getItem('zijian-hidden-posts')||'[]')), hiddenAuthors=new Set(JSON.parse(localStorage.getItem('zijian-hidden-authors')||'[]'));
-  let clientUser=null, profile=null, rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
+  let clientUser=null, profile=(()=>{try{return JSON.parse(localStorage.getItem('zijian-profile-cache')||'null');}catch(_){return null;}})(), rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
   let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, chatMode='dm', chatGroup=null, groupMembersCache=new Map(), chatExpiry=0, mySearchQuery='', myTimeRange='all', bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
   const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
   let settings={...DEFAULT_SETTINGS};
@@ -712,7 +712,7 @@
     if(ids.length){const r=await sb.from('posts').select('id,author_id,parent_id,content,created_at,likes_count,replies_count,reposts_count,visibility,pinned,expires_at').in('parent_id',ids).order('created_at',{ascending:true});if(r.error)throw r.error;replies=r.data||[];}
     const all=[...top,...replies], authorIds=[...new Set(all.map(p=>p.author_id))];let profRows=[];
     if(authorIds.length){const p=await sb.from('profiles').select('id,handle,display_name,bio,cover,avatar_url').in('id',authorIds);if(p.error)throw p.error;profRows=p.data||[];}
-    const profMap=new Map(profRows.map(p=>[p.id,p])); profile=clientUser?(profMap.get(clientUser.id)||profile):null;
+    const profMap=new Map(profRows.map(p=>[p.id,p])); profile=clientUser?(profMap.get(clientUser.id)||profile):null;try{if(profile)localStorage.setItem('zijian-profile-cache',JSON.stringify(profile));else localStorage.removeItem('zijian-profile-cache');}catch(_){}
     let likeSet=new Set(),repostSet=new Set();
     if(clientUser&&ids.length){
       const [l,r]=await Promise.all([sb.from('post_likes').select('post_id').eq('user_id',clientUser.id).in('post_id',ids),sb.from('post_reposts').select('post_id').eq('user_id',clientUser.id).in('post_id',ids)]);
@@ -728,7 +728,7 @@
     if(!clientUser||!sb)return false;
     const {data,error}=await sb.from('profiles').select('id,handle,display_name,bio,cover,avatar_url').eq('id',clientUser.id).maybeSingle();
     if(error)throw error;
-    if(data){profile=data;return true;}
+    if(data){profile=data;try{localStorage.setItem('zijian-profile-cache',JSON.stringify(profile));}catch(_){}return true;}
     profile=null;openAuth();$('#cloud-profile-form').hidden=false;
     const meta=clientUser.user_metadata||{};
     
