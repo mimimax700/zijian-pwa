@@ -18,13 +18,14 @@ Deno.serve(async(req)=>{
   if(!providers.length)return json(origin,503,{error:"not_configured"});
   let body:any;try{body=await req.json();}catch{return json(origin,400,{error:"bad_json"});}
   const post=String(body.post||"").slice(0,500);
-  if(!post)return json(origin,400,{error:"empty"});
+  const ambientMode=body.mode==="ambient";
+  if(!post&&!ambientMode)return json(origin,400,{error:"empty"});
   const residents=Array.isArray(body.residents)?body.residents.slice(0,6):[];
   const prompt=`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 玩家：${String(body.player?.name||"玩家").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应）：${residents.map((r:any)=>`${r.name}（${r.role}，${r.trait}${r.news?"，小报/爆料号":""}）`).join("；")}
 最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
-玩家刚发了一条帖子：「${post}」
+${ambientMode?'玩家没有发帖，这是小镇日常时刻：请让一位居民主动发一条自己的动态（生活日常、心情、镇上小事，可顺带提到玩家），其他居民在下面留言互动，小报可报道。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'玩家刚发了一条帖子：「'+post+'」'}
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要重复，不要说教，不要提及你是AI。其中小报/爆料号必须发一条带标题感的报道帖，放在最后。
 同时根据帖子质量和话题性给出声望变化 repDelta（-8到+8整数）和关注者变化 fansDelta（-50到+300整数）。
 另外生成：ambient 一条居民主动发的、谈论玩家的帖子（不是回复，是他们自己账号发的动态，带话题标签）；dm 一条某位居民私下发给玩家的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。

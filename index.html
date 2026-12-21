@@ -639,7 +639,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v118 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v119 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -836,7 +836,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=118" defer></script>
+<script src="./cloud.js?v=119" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1027,7 +1027,7 @@ d.className='card post'+(p.news?' news':'');if(p.kind==='dm'){d.style.background
 d.innerHTML=`<div class="p-head"><div class="av" style="background:${p.color}">${esc(p.name[0])}</div>
 <div><div class="p-name">${esc(p.name)}${p.news?' 🗞':''}</div><div class="p-role">${esc(p.role)}</div></div></div>
 <div class="p-body">${esc(p.text)}</div>${p.kind==='dm'?'<div style="font-size:11.5px;color:var(--teal);font-weight:700">💌 私信 · 只有你能看见</div>':''}${p.kind==='choice'&&!p.done?`<div class="row"><button class="btn" style="flex:1" onclick="chooseEvent(${p.id},'a')">${esc(p.choice.a)}</button><button class="btn ghost" style="flex:1" onclick="chooseEvent(${p.id},'b')">${esc(p.choice.b)}</button></div>`:''}${p.kind==='choice'&&p.done?`<div style="font-size:13px;color:var(--muted)">你选择了「${esc(p.done==='a'?p.choice.a:p.choice.b)}」——${esc(p.done==='a'?p.choice.aResult:p.choice.bResult)}</div>`:''}
-<div class="p-meta"><span>♥ ${p.likes||0}</span>${p.delta?`<span class="delta ${p.delta>0?'up':'down'}">${p.delta>0?'声望 +':'声望 '}${p.delta}</span>`:''}${p.fansDelta?`<span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span>`:''}</div>`;
+<div class="p-meta"><button onclick="actResident(${p.id||0},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:0">♥ ${p.likes||0}</button><button onclick="actResident(${p.id||0},'comment')" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:0">💬 留言 ${(p.comments||[]).length}</button>${p.delta?`<span class="delta ${p.delta>0?'up':'down'}">${p.delta>0?'声望 +':'声望 '}${p.delta}</span>`:''}${p.fansDelta?`<span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span>`:''}</div>${(p.comments||[]).map(c=>`<div style="display:flex;gap:8px;padding:8px 0 0 44px"><div style="flex:1;font-size:13.5px;line-height:1.6"><b>${esc(c.name)}</b> ${esc(c.text)} <span style="color:var(--muted);font-size:11.5px">♥ ${c.likes||0}</span></div></div>`).join('')}`;
 return d;
 }
 function renderFeed(){
@@ -1172,6 +1172,14 @@ $('#typing').classList.add('hidden');
 $('#post-btn').disabled=false;
 save();renderStats();renderFeed();
 };
+window.actResident=function(id,act){
+const p=S.posts.find(x=>x.id===id);if(!p)return;
+if(act==='like'){p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);}
+if(act==='comment'){const t=prompt('回复 '+p.name+'：');if(!t)return;
+(p.comments=p.comments||[]).push({name:S.name,text:t.slice(0,200),likes:0});
+S.history.push(S.name+' 回复'+p.name+'：'+t.slice(0,60));S.aura=(S.aura||0)+3;}
+save();renderStats();renderFeed();
+};
 window.actPost=function(id,act){
 const p=S.posts.find(x=>x.id===id);if(!p)return;
 if(act==='like'){p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);}
@@ -1191,6 +1199,41 @@ S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));
 save();renderStats();renderFeed();
 toast(which==='a'?c.aResult:c.bResult);
 };
+let ambientBusy=false;
+async function ambientTick(){
+if(!S||!S.world||ambientBusy||document.hidden)return;
+if(location.hash!=='#parallel'&&!location.pathname.endsWith('parallel.html'))return;
+ambientBusy=true;
+try{
+const w=world();
+const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),35000);
+const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
+headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
+body:JSON.stringify({mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona},
+residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
+post:'',history:S.history.slice(-6),rep:S.rep,fans:S.fans})});
+clearTimeout(timer);
+if(!res.ok)throw new Error('ai');
+const data=await res.json();
+if(data.ambient&&data.ambient.text){
+const r=w.residents.find(x=>x.name===data.ambient.name)||w.residents[0];
+const post={id:Date.now(),name:r.name,role:r.role,color:r.color,news:!!r.news,
+text:String(data.ambient.text).slice(0,300),likes:5+Math.floor(Math.random()*60),comments:[]};
+(data.reactions||[]).slice(0,4).forEach(c=>{
+const cr=w.residents.find(x=>x.name===c.name)||{name:c.name,color:'#8a8175'};
+post.comments.push({name:cr.name,text:String(c.text||'').slice(0,200),likes:Number(c.likes)||0});
+});
+S.posts.push(post);
+S.history.push(r.name+' 发动态：'+post.text.slice(0,60));
+if(Array.isArray(data.trending)&&data.trending.length)S.trending=data.trending.slice(0,4);
+save();renderStats();renderFeed();
+toast(r.name+' 发了一条新动态');
+}
+}catch(e){}
+ambientBusy=false;
+}
+setTimeout(ambientTick,25000);
+setInterval(()=>{if(Math.random()<0.75)ambientTick();},70000);
 if(S&&S.world)enterGame();
 
 </script>
