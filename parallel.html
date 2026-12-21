@@ -226,8 +226,7 @@ if(p.news){
 d.className='card post';
 d.style.cssText='background:#fdf8ec;border:1px solid #d8c9a3;border-radius:6px;box-shadow:0 4px 16px rgba(90,70,20,.12);font-family:serif';
 const seed=p.id||String(p.text).length*13;
-const headline=String(p.text).split(/[。！？
-]/)[0];
+const headline=String(p.text).split(/[。！？]/)[0];
 d.innerHTML=`<div style="text-align:center;border-bottom:3px double #8a6d1f;padding-bottom:8px">
 <div style="font-size:26px;font-weight:900;letter-spacing:.35em;color:#5c4a12">${esc(p.name)}</div>
 <div style="font-size:11px;color:#8a6d1f;letter-spacing:.2em;margin-top:2px">${esc(p.role)} · 号外 · 本报讯</div></div>
