@@ -1110,11 +1110,12 @@
   }
   let swipeStart=null,swipeArmed=false;
   function swipeInner(){return document.querySelector('.main-inner');}
-  function canSwipeBack(){const a=document.querySelector('.screen.active')?.id;return pageStack.length>1||['screen-user','screen-post','screen-edit','screen-settings','screen-chat','screen-dm'].includes(a);}
+  function canSwipeBack(){const a=document.querySelector('.screen.active')?.id;return ['screen-user','screen-post','screen-edit','screen-settings','screen-chat','screen-dm'].includes(a);}
   document.addEventListener('touchstart',e=>{
     if(e.target instanceof Element&&e.target.closest('.mobile-nav')){swipeStart=null;return;}
     if(document.querySelector('.modal-backdrop.open,.auth-layer.open')||!canSwipeBack()){swipeStart=null;return;}
     const t=e.touches[0];
+    if(t.clientX>28){swipeStart=null;return;}
     swipeStart={x:t.clientX,y:t.clientY,time:Date.now()};
     swipeArmed=false;
   },{passive:true});
@@ -1161,6 +1162,11 @@
       inner.style.transform='';inner.style.opacity='';inner.style.boxShadow='';inner.style.borderRadius='';
       setTimeout(()=>{inner.style.transition='';},300);
     }
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{
+    swipeStart=null;
+    const inner=swipeInner();
+    if(inner){inner.style.transition='transform .28s cubic-bezier(.25,.9,.3,1.15),opacity .24s ease';inner.style.transform='';inner.style.opacity='';inner.style.boxShadow='';inner.style.borderRadius='';setTimeout(()=>{inner.style.transition='';},300);}
   },{passive:true});
   // 下拉刷新
   const ptr=document.createElement('div');
