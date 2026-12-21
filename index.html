@@ -639,7 +639,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v124 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v125 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -836,7 +836,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=124" defer></script>
+<script src="./cloud.js?v=125" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -946,6 +946,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 
 <script>
 function maybeShow(){if(location.hash==='#parallel'){document.getElementById('parallel-app').style.display='block';}}
+document.querySelectorAll('a[href="#parallel"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();history.replaceState(null,'','#parallel');document.getElementById('parallel-app').style.display='block';const m=document.getElementById('brand-menu');if(m)m.hidden=true;}));
 window.addEventListener('hashchange',maybeShow);maybeShow();
 
 const FN_URL='https://qajucspmxnbitsfvnpzy.supabase.co/functions/v1/zijian-parallel';
