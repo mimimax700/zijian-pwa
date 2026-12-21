@@ -223,7 +223,7 @@ toast('欢迎来到'+w.name);
 };
 $('#reset-btn').onclick=()=>{
 if(!confirm('换个世界？当前进度会清空。'))return;
-localStorage.removeItem('parallel-zijian');location.reload();
+localStorage.removeItem('parallel-zijian');localStorage.removeItem('parallel-zijian-backup');location.reload();
 };
 
 const FALLBACK=[
