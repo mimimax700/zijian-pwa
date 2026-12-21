@@ -639,7 +639,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v136 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v137 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -836,7 +836,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=136" defer></script>
+<script src="./cloud.js?v=137" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -958,8 +958,8 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <b id="p-chat-title" style="font-family:serif;font-size:17px">好友</b></div>
 <div id="p-chat-body" style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px"></div>
 <div id="p-p-chat-input-row" class="hidden" style="position:sticky;bottom:0;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fffdf8">
-<input type="text" id="p-chat-input" placeholder="发消息…" style="flex:1">
-<button class="btn" id="p-chat-send">发送</button></div>
+<input type="text" id="p-chat-input" placeholder="发消息…" style="flex:1;font-size:16px;height:40px;border:0;border-radius:8px;background:#fff;padding:0 12px;box-shadow:none">
+<button class="btn" id="p-chat-send" style="padding:9px 18px;border-radius:8px;box-shadow:none">发送</button></div>
 </div>
 <div id="world-confirm" class="hidden" style="position:fixed;inset:0;background:rgba(33,29,24,.45);z-index:80;display:grid;place-items:center;padding:24px">
 <div style="background:#fffdf8;border-radius:22px;padding:24px;max-width:360px;width:100%;text-align:center">
@@ -1397,13 +1397,21 @@ if(!S.groupMsgs.length){const news=world().residents.find(r=>r.news);
 S.groupMsgs.push({from:news.name,text:'欢迎 '+S.name+' 加入'+world().name+'大群！镇上大小事都在这儿聊。'});save();}
 renderChat();
 };
+async function aiChat(peer,history,text){
+const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),35000);
+const res=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},signal:ctrl.signal,
+body:JSON.stringify({mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,rep:S.rep,fans:S.fans})});
+if(!res.ok)throw new Error('ai');
+return res.json();
+}
 async function sendChat(){
 const input=$('#p-chat-input');const text=input.value.trim();if(!text)return;input.value='';
 if(chatMode==='dm'){
 (S.dms[chatPeer]=S.dms[chatPeer]||[]).push({from:S.name,text});
 save();renderChat();
 try{
-const data=await aiReact('（私聊中，我对'+chatPeer+'说：「'+text+'」）请只让'+chatPeer+'一个人回复我，像微信私聊一样自然亲近。');
+const hist=(S.dms[chatPeer]||[]).slice(-10).map(m=>m.from+'：'+m.text);
+const data=await aiChat(chatPeer,hist,text);
 const r=(data.reactions||[]).find(x=>x.name===chatPeer)||(data.reactions||[])[0];
 if(r&&r.text)S.dms[chatPeer].push({from:chatPeer,text:String(r.text).slice(0,300)});
 }catch(e){S.dms[chatPeer].push({from:chatPeer,text:'嗯嗯，我在听呢。'});}
@@ -1411,7 +1419,8 @@ save();if(chatMode==='dm')renderChat();
 }else if(chatMode==='group'){
 S.groupMsgs.push({from:S.name,text});save();renderChat();
 try{
-const data=await aiReact('（在'+world().name+'大群里，我说：「'+text+'」）请让3-4位居民在群里接话，像微信群聊一样热闹，有人@我，有人岔开话题。');
+const hist=S.groupMsgs.slice(-10).map(m=>m.from+'：'+m.text);
+const data=await aiChat('',hist,text);
 for(const r of (data.reactions||[]).slice(0,4)){
 await new Promise(res=>setTimeout(res,600+Math.random()*600));
 S.groupMsgs.push({from:r.name,text:String(r.text||'').slice(0,300)});

@@ -19,9 +19,16 @@ Deno.serve(async(req)=>{
   let body:any;try{body=await req.json();}catch{return json(origin,400,{error:"bad_json"});}
   const post=String(body.post||"").slice(0,500);
   const ambientMode=body.mode==="ambient";
-  if(!post&&!ambientMode)return json(origin,400,{error:"empty"});
+  const chatMode=body.mode==="chat";
+  if(!post&&!ambientMode&&!chatMode)return json(origin,400,{error:"empty"});
   const residents=Array.isArray(body.residents)?body.residents.slice(0,16):[];
-  const prompt=`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
+  const chatPrompt=chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
+居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（职业：${r.role}，性格：${r.trait}）`).join("；")}
+聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).join("\n").slice(0,1500)}
+玩家刚说：「${post}」
+要求：${body.peer?`只让${String(body.peer).slice(0,20)}一个人回复`:"让3-4位居民在群里接话"}。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧。像真人微信聊天：口语、短句、可带语气词和表情符号、会反问、会岔话题、记得上文，不要客服腔，不要重复套话，不要说教，不要提及AI。每条10-70字。
+只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`:null;
+  const prompt=chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 玩家：${String(body.player?.name||"玩家").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应）：${residents.map((r:any)=>`${r.name}（${r.role}，${r.trait}${r.news?"，小报/爆料号":""}）`).join("；")}
 最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
