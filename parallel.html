@@ -196,16 +196,51 @@ localStorage.removeItem('parallel-zijian');location.reload();
 const FALLBACK=[
 '这句话有点意思，我先收藏了。','说得好！我顶你。','嗯…我持保留意见。','哈哈，你这人真有意思。','这话我不同意，但我尊重你。','记下来了，以后要考的。'
 ];
-async function aiReact(text){
-const w=world();
-const res=await fetch(FN_URL,{method:'POST',
-headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
-body:JSON.stringify({world:w.name,player:{name:S.name,persona:S.persona},
-residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
-post:text,history:S.history.slice(-6),rep:S.rep,fans:S.fans})});
-if(!res.ok)throw new Error('ai '+res.status);
-return res.json();
+
+// 本地居民引擎：不用任何密钥，靠性格模板+话题识别生成回应
+const BANKS={
+ sad:['这句话我看了三遍。没事，镇上的人都在。','难过的时候就来我这儿坐坐，不说话也行。','谁还没个低谷呢，熬过去就是故事了。','抱抱。明天太阳照常升起，我陪你等。','你愿意说出来，就已经比昨天强了。'],
+ happy:['哈哈哈这股劲儿，隔着屏幕都感受到啦！','好事！今晚必须庆祝一下。','你开心我就开心，这条我顶了。','状态拉满啊，继续保持！','这才是生活该有的样子。'],
+ question:['这个问题问得好，我想了半天。','我的答案是：先做了再说。','镇上人各有各的看法，我站你这边。','问得好，评论区吵起来了。','这题我会——答案在你心里。'],
+ food:['说到吃我可就不困了！','这口我馋了好久了，带我一个。','吃饱了才有力气想别的，支持。','我家那口锅，随时为你留着。','民以食为天，你这话说到点子上了。'],
+ dream:['梦想这东西，晚一点也没关系，别丢就行。','我年轻时也这么想过，现在还在路上。','你这话，戳中我了。','慢慢来，镇上没人催你。','热爱会迟到，但不会缺席。'],
+ work:['打工人打工魂，这句我懂。','累了就歇歇，活儿是干不完的。','你这状态，我太熟了。','钱难赚，话好听，先听句好听的：你辛苦了。','下班了就别想了，来喝茶。'],
+ love:['哎哟，有情况？','感情这事，急不得。','我看好你，真的。','说这话的时候，你眼睛里有光。','镇上最不缺的就是故事，你这章我追了。'],
+ money:['谈钱不伤感情，没钱才伤。','这话实在，我喜欢。','开源节流，我的经验就四个字。','你这算盘打得，我在镇口都听见了。','有钱没钱，日子都得过出滋味。'],
+ generic:['这句话有点意思，我先收藏了。','说得好，我顶你。','嗯…我持保留意见，但尊重。','哈哈，你这人真有意思。','记下来了，以后要考的。','这话我不同意，咱们辩一辩？','有道理，继续说，我听着呢。','你总是能说出我心里的话。','这条值得被更多人看见。','话糙理不糙。']
+};
+const NEWS_TITLES=['【{w}快讯】{n}一句话引爆全镇，居民连夜热议','【独家】{n}深夜发声，{w}居民纷纷表态','【{w}小报】{n}最新动态：这句话你怎么看？','【热议】{n}又上热搜，{w}今夜不眠'];
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function localReact(text){
+  const w=world();
+  const t=text;
+  let topic='generic';
+  if(/难过|悲哀|孤独|想哭|累了|失望|绝望|没意思|空虚|迷茫/.test(t))topic='sad';
+  else if(/开心|哈哈|太好了|幸福|成功|赢了|庆祝|爽/.test(t))topic='happy';
+  else if(/吃|饺子|汤圆|火锅|饭|饿|美食|喝酒|茶/.test(t))topic='food';
+  else if(/梦想|热爱|喜欢什么|理想|未来|人生/.test(t))topic='dream';
+  else if(/工作|上班|加班|老板|辞职|打工/.test(t))topic='work';
+  else if(/爱|喜欢你|想你|分手|结婚|对象/.test(t))topic='love';
+  else if(/钱|穷|富|工资|房贷/.test(t))topic='money';
+  else if(/[？?]/.test(t))topic='question';
+  const pool=w.residents.filter(r=>!r.news);
+  const shuffled=[...pool].sort(()=>Math.random()-.5).slice(0,3+Math.floor(Math.random()*2));
+  const used=new Set();
+  const reactions=shuffled.map(r=>{
+    let line=pick(BANKS[topic]);
+    let guard=0;while(used.has(line)&&guard++<8)line=pick(BANKS[Math.random()<.6?topic:'generic']);
+    used.add(line);
+    return {name:r.name,text:line,likes:3+Math.floor(Math.random()*80)};
+  });
+  const news=w.residents.find(r=>r.news);
+  reactions.push({name:news.name,text:pick(NEWS_TITLES).replace('{w}',w.name).replace('{n}',S.name)+'「'+t.slice(0,24)+(t.length>24?'…':'')+'」',likes:20+Math.floor(Math.random()*120)});
+  const quality=Math.min(1,t.length/60)+(topic!=='generic'?.3:0);
+  const repDelta=Math.round((Math.random()*4+quality*5)-2);
+  const fansDelta=Math.round(quality*120+Math.random()*80-20);
+  return {reactions,repDelta,fansDelta,event:repDelta>=5?'你的声望在'+w.name+'传开了':''};
 }
+async function aiReact(text){return localReact(text);}
+
 $('#post-btn').onclick=async()=>{
 const input=$('#post-input');const text=input.value.trim();
 if(!text){toast('先写一句话');return;}
