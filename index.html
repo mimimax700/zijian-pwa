@@ -639,7 +639,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v119 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v120 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -836,7 +836,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=119" defer></script>
+<script src="./cloud.js?v=120" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -981,7 +981,17 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let selWorld='town';
 let S=null;
 try{S=JSON.parse(localStorage.getItem('parallel-zijian')||'null');}catch(_){}
-function save(){try{localStorage.setItem('parallel-zijian',JSON.stringify(S));}catch(_){}}
+if(!S||!S.world){try{S=JSON.parse(localStorage.getItem('parallel-zijian-backup')||'null');}catch(_){}}
+function migrate(){
+if(!S)return;
+S.fans=S.fans??128;S.rep=S.rep??50;S.day=S.day??1;S.energy=S.energy??8;
+S.aura=S.aura||0;S.trending=S.trending||[];S.posts=S.posts||[];S.history=S.history||[];
+S.posts.forEach((p,i)=>{if(!p.id)p.id=1700000000000+i;if(p.mine&&!p.comments)p.comments=[];});
+}
+migrate();
+function save(){try{const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);localStorage.setItem('parallel-zijian-backup',j);}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});
+window.addEventListener('pagehide',()=>{if(S)save();});
 function toast(t){const n=$('#p-toast');n.textContent=t;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2400);}
 
 const worldsEl=$('#worlds');
