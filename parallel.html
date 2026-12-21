@@ -95,7 +95,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 </div>
 
 <div class="composer hidden" id="composer">
-<textarea id="post-input" maxlength="500" placeholder="说一句话，镇上的人都看着呢…"></textarea>
+<textarea id="p-post-input" maxlength="500" placeholder="说一句话，镇上的人都看着呢…"></textarea>
 <div class="row" style="margin-top:2px">
 <span class="energy" id="energy"></span>
 <div class="sp"></div>
@@ -103,7 +103,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <button class="btn" id="post-btn" style="padding:9px 22px">发布</button>
 </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="p-toast"></div>
 
 <script>
 const FN_URL='https://qajucspmxnbitsfvnpzy.supabase.co/functions/v1/zijian-parallel';
@@ -140,7 +140,7 @@ let selWorld='town';
 let S=null;
 try{S=JSON.parse(localStorage.getItem('parallel-zijian')||'null');}catch(_){}
 function save(){try{localStorage.setItem('parallel-zijian',JSON.stringify(S));}catch(_){}}
-function toast(t){const n=$('#toast');n.textContent=t;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2400);}
+function toast(t){const n=$('#p-toast');n.textContent=t;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2400);}
 
 const worldsEl=$('#worlds');
 WORLDS.forEach(w=>{
@@ -242,7 +242,7 @@ function localReact(text){
 async function aiReact(text){return localReact(text);}
 
 $('#post-btn').onclick=async()=>{
-const input=$('#post-input');const text=input.value.trim();
+const input=$('#p-post-input');const text=input.value.trim();
 if(!text){toast('先写一句话');return;}
 if(S.energy<=0){toast('今天精力用完了，明天再来（点发布可进入下一天）');S.day++;S.energy=8;save();renderStats();return;}
 input.value='';S.energy--;
