@@ -639,7 +639,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v125 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v126 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -836,7 +836,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=125" defer></script>
+<script src="./cloud.js?v=126" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1079,7 +1079,7 @@ return d;
 }
 if(p.mine){
 d.className='card post';
-const comments=(p.comments||[]).map(c=>`<div style="display:flex;gap:8px;padding:10px 0;border-top:1px solid var(--line)"><div class="av" style="background:${c.color};width:32px;height:32px;font-size:13px">${esc(c.name[0])}</div><div style="flex:1"><span style="font-weight:700;font-size:13.5px">${esc(c.name)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(c.role)}${c.news?' 🗞':''}</span><div style="font-size:14.5px;line-height:1.65;margin-top:2px">${esc(c.text)}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">♥ ${c.likes||0}</div></div></div>`).join('');
+const comments=(p.comments||[]).map((c,ci)=>`<div style="display:flex;gap:8px;padding:10px 0;border-top:1px solid var(--line)"><div class="av" style="background:${c.color};width:32px;height:32px;font-size:13px">${esc(c.name[0])}</div><div style="flex:1"><span style="font-weight:700;font-size:13.5px">${esc(c.name)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(c.role||'')} ${c.news?'🗞':''}</span><div style="font-size:14.5px;line-height:1.65;margin-top:2px">${esc(c.text)}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">♥ ${c.likes||0} <button onclick="replyComment(${p.id},${ci})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:0 0 0 12px">回复</button></div>${(c.replies||[]).map(r=>`<div style="display:flex;gap:7px;margin-top:8px;padding-left:6px;border-left:2px solid var(--line)"><div class="av" style="background:${r.color||'#1f6f5c'};width:26px;height:26px;font-size:11px">${esc(r.name[0])}</div><div style="flex:1;font-size:13.5px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' 回复 <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)}</div></div>`).join('')}</div></div>`).join('');
 d.innerHTML=`<div class="p-head"><div class="av" style="background:#1f6f5c">${esc(p.name[0])}</div><div><div class="p-name">${esc(p.name)}</div><div class="p-role">${esc(p.role)}</div></div></div>
 <div class="p-body">${esc(p.text)}</div>
 <div style="display:flex;justify-content:space-between;padding:10px 2px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">
@@ -1239,6 +1239,21 @@ toast('镇上信号不好，居民简单回了几句');
 $('#typing').classList.add('hidden');
 $('#post-btn').disabled=false;
 save();renderStats();renderFeed();
+};
+window.replyComment=async function(postId,ci){
+const p=S.posts.find(x=>x.id===postId);if(!p||!p.comments||!p.comments[ci])return;
+const c=p.comments[ci];
+const t=prompt('回复 '+c.name+'：');if(!t)return;
+(c.replies=c.replies||[]).push({name:S.name,color:'#1f6f5c',to:c.name,text:t.slice(0,200)});
+S.history.push(S.name+' 回复'+c.name+'：'+t.slice(0,60));
+save();renderFeed();
+toast(c.name+' 正在回你…');
+try{
+const data=await aiReact('（在帖子「'+p.text.slice(0,60)+'」的留言区，'+c.name+'说「'+c.text.slice(0,60)+'」，我回复他：「'+t.slice(0,120)+'」）请只让'+c.name+'一个人接着回复我，像真实聊天一样。');
+const r=(data.reactions||[]).find(x=>x.name===c.name)||(data.reactions||[])[0];
+if(r&&r.text)c.replies.push({name:c.name,color:c.color,to:S.name,text:String(r.text).slice(0,200)});
+}catch(e){}
+save();renderFeed();
 };
 window.actResident=function(id,act){
 const p=S.posts.find(x=>x.id===id);if(!p)return;
