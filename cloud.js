@@ -4,9 +4,52 @@
   const PROJECT_URL = 'https://qajucspmxnbitsfvnpzy.supabase.co';
   const PUBLISHABLE_KEY = 'sb_publishable_94eigiWWnZ0ss6lYA5vuPQ_o2Dmgsrf';
   const CACHE_KEY = 'zijiang.cloud-cache.v1';
-  const sb = window.supabase && window.supabase.createClient
-    ? window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY)
-    : null;
+  // 登录态双保险：localStorage + IndexedDB 镜像，iOS 清掉一处还能恢复
+  const AUTH_KEY='sb-qajucspmxnbitsfvnpzy-auth-token';
+  function idbAuth(mode,value){
+    return new Promise(resolve=>{
+      try{
+        const req=indexedDB.open('zijian-auth-db',1);
+        req.onupgradeneeded=()=>{req.result.createObjectStore('kv');};
+        req.onerror=()=>resolve(null);
+        req.onsuccess=()=>{
+          const db=req.result;
+          try{
+            const tx=db.transaction('kv',mode==='get'?'readonly':'readwrite');
+            const store=tx.objectStore('kv');
+            let r;
+            if(mode==='get')r=store.get(AUTH_KEY);
+            else if(mode==='set')r=store.put(value,AUTH_KEY);
+            else r=store.delete(AUTH_KEY);
+            r.onsuccess=()=>resolve(mode==='get'?(r.result||null):true);
+            r.onerror=()=>resolve(null);
+          }catch(_){resolve(null);}
+        };
+      }catch(_){resolve(null);}
+    });
+  }
+  const dualStorage={
+    getItem:k=>{try{return localStorage.getItem(k);}catch(_){return null;}},
+    setItem:(k,v)=>{try{localStorage.setItem(k,v);}catch(_){} if(k===AUTH_KEY)idbAuth('set',v);},
+    removeItem:k=>{try{localStorage.removeItem(k);}catch(_){} if(k===AUTH_KEY)idbAuth('del');}
+  };
+  let sb=null;
+  async function initSb(){
+    if(sb)return sb;
+    try{
+      if(!localStorage.getItem(AUTH_KEY)){
+        const backup=await idbAuth('get');
+        if(backup)localStorage.setItem(AUTH_KEY,backup);
+      }else{
+        idbAuth('set',localStorage.getItem(AUTH_KEY));
+      }
+    }catch(_){}
+    try{navigator.storage?.persist?.().catch(()=>{});}catch(_){}
+    sb=window.supabase&&window.supabase.createClient
+      ?window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:AUTH_KEY,storage:dualStorage}})
+      :null;
+    return sb;
+  }
   const $ = s => document.querySelector(s);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
@@ -1070,6 +1113,7 @@
   document.addEventListener('input',e=>{if(e.target?.id==='search-input'){e.stopImmediatePropagation();searchCloud(e.target.value);}},true);
 
   async function start(){
+    await initSb();
     if(!sb){if(loadCache()){render();setStatus('离线模式 · 显示本机云端缓存',false);}else setStatus('登录组件暂不可用，请连接网络刷新',false);return;}
     const {data:{subscription}}=sb.auth.onAuthStateChange((event,session)=>{clientUser=session?.user||null;
       if(event==='PASSWORD_RECOVERY'){openAuth();$('#cloud-login-form').hidden=true;$('#cloud-account-pane').hidden=true;$('#cloud-recovery-form').hidden=false;return;}
@@ -1321,5 +1365,7 @@
   applySettings();
   document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb)sb.auth.getSession().catch(()=>{});});
+  window.addEventListener('online',()=>{if(sb)sb.auth.getSession().catch(()=>{});});
   start();
 })();
