@@ -20,7 +20,7 @@ Deno.serve(async(req)=>{
   const post=String(body.post||"").slice(0,500);
   const ambientMode=body.mode==="ambient";
   if(!post&&!ambientMode)return json(origin,400,{error:"empty"});
-  const residents=Array.isArray(body.residents)?body.residents.slice(0,6):[];
+  const residents=Array.isArray(body.residents)?body.residents.slice(0,16):[];
   const prompt=`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 玩家：${String(body.player?.name||"玩家").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应）：${residents.map((r:any)=>`${r.name}（${r.role}，${r.trait}${r.news?"，小报/爆料号":""}）`).join("；")}
