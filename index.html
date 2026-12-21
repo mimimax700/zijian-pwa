@@ -1078,7 +1078,22 @@ function localReact(text){
   const fansDelta=Math.round(quality*120+Math.random()*80-20);
   return {reactions,repDelta,fansDelta,event:repDelta>=5?'你的声望在'+w.name+'传开了':''};
 }
-async function aiReact(text){return localReact(text);}
+async function aiReact(text){
+  try{
+    const w=world();
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),20000);
+    const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
+      body:JSON.stringify({world:w.name,player:{name:S.name,persona:S.persona},
+        residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
+        post:text,history:S.history.slice(-6),rep:S.rep,fans:S.fans})});
+    clearTimeout(timer);
+    if(!res.ok)throw new Error('ai '+res.status);
+    const data=await res.json();
+    if(!data.reactions||!data.reactions.length)throw new Error('empty');
+    return data;
+  }catch(e){return localReact(text);}
+}
 
 $('#post-btn').onclick=async()=>{
 const input=$('#p-post-input');const text=input.value.trim();
