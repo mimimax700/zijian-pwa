@@ -639,7 +639,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v122 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v123 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -836,7 +836,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=122" defer></script>
+<script src="./cloud.js?v=123" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1043,8 +1043,40 @@ $('#aura-fill').style.width=Math.min(100,Math.round((aura-cur)/(next-cur)*100))+
 const tr=$('#trending');tr.innerHTML='';
 (S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});
 }
+function newsImage(seed){
+const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');
+let sd=seed||7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
+const skies=[['#f7d9a0','#e8734a'],['#bcd8cc','#1f6f5c'],['#f6e3c5','#c99a2e'],['#dbe7f3','#5b6b8c'],['#f3d9d7','#c2557a']];
+const sky=skies[Math.floor(rnd()*skies.length)];
+const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,sky[0]);g.addColorStop(1,'#fffdf8');
+x.fillStyle=g;x.fillRect(0,0,640,360);
+x.fillStyle=sky[1];x.beginPath();x.arc(90+rnd()*460,60+rnd()*60,34+rnd()*22,0,7);x.fill();
+for(let i=0;i<9;i++){const w=50+rnd()*80,h=90+rnd()*170,bx=i*72+rnd()*20;
+x.fillStyle='rgba(33,29,24,'+(0.55+rnd()*0.4)+')';x.fillRect(bx,360-h,w,h);
+x.beginPath();x.moveTo(bx-6,360-h);x.lineTo(bx+w/2,360-h-26-rnd()*20);x.lineTo(bx+w+6,360-h);x.fill();
+x.fillStyle='rgba(255,220,130,.9)';
+for(let wy=0;wy<Math.floor(h/34);wy++)for(let wx=0;wx<Math.floor(w/24);wx++)if(rnd()>.45)x.fillRect(bx+8+wx*24,360-h+14+wy*34,10,13);}
+x.fillStyle='rgba(33,29,24,.85)';x.fillRect(0,344,640,16);
+return c.toDataURL('image/png');
+}
 function postCard(p){
 const d=document.createElement('div');
+if(p.news){
+d.className='card post';
+d.style.cssText='background:#fdf8ec;border:1px solid #d8c9a3;border-radius:6px;box-shadow:0 4px 16px rgba(90,70,20,.12);font-family:serif';
+const seed=p.id||String(p.text).length*13;
+const headline=String(p.text).split(/[。！？
+]/)[0];
+d.innerHTML=`<div style="text-align:center;border-bottom:3px double #8a6d1f;padding-bottom:8px">
+<div style="font-size:26px;font-weight:900;letter-spacing:.35em;color:#5c4a12">${esc(p.name)}</div>
+<div style="font-size:11px;color:#8a6d1f;letter-spacing:.2em;margin-top:2px">${esc(p.role)} · 号外 · 本报讯</div></div>
+<div style="font-size:19px;font-weight:900;line-height:1.45;margin:12px 0 8px;color:#211d18">${esc(headline)}</div>
+<img src="${newsImage(seed)}" style="width:100%;border-radius:4px;border:1px solid #d8c9a3;display:block" alt="新闻配图">
+<div style="font-size:11.5px;color:#8a8175;text-align:center;margin:5px 0 8px">▲ 本报记者现场绘制</div>
+<div style="font-size:14.5px;line-height:1.8;column-count:1">${esc(p.text)}</div>
+<div class="p-meta"><span>♥ ${p.likes||0}</span><span>🗞 今日头条</span></div>`;
+return d;
+}
 if(p.mine){
 d.className='card post';
 const comments=(p.comments||[]).map(c=>`<div style="display:flex;gap:8px;padding:10px 0;border-top:1px solid var(--line)"><div class="av" style="background:${c.color};width:32px;height:32px;font-size:13px">${esc(c.name[0])}</div><div style="flex:1"><span style="font-weight:700;font-size:13.5px">${esc(c.name)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(c.role)}${c.news?' 🗞':''}</span><div style="font-size:14.5px;line-height:1.65;margin-top:2px">${esc(c.text)}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">♥ ${c.likes||0}</div></div></div>`).join('');
