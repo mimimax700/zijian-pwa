@@ -580,6 +580,7 @@ body,.main,.main-inner{touch-action:pan-y}
       <div class="brand-menu" id="brand-menu" hidden>
         <button type="button" data-feed-choice="recommend"><span class="brand-menu-icon">✦</span><span><strong>为你推荐</strong><small>广场里值得一读的文字</small></span><span class="brand-menu-check" data-check="recommend">✓</span></button>
         <button type="button" data-feed-choice="latest"><span class="brand-menu-icon">◷</span><span><strong>最新动态</strong><small>按时间顺序看广场</small></span><span class="brand-menu-check" data-check="latest">✓</span></button>
+        <a href="#parallel" style="display:flex;gap:12px;align-items:center;padding:12px 14px;text-decoration:none;color:inherit"><span class="brand-menu-icon">⌂</span><span><strong>平行字间</strong><small>去文字小镇，和 AI 居民生活</small></span></a>
         <button type="button" data-feed-choice="following"><span class="brand-menu-icon">♡</span><span><strong>我关注的</strong><small>只看你关注的人</small></span><span class="brand-menu-check" data-check="following">✓</span></button>
       </div>
       <div class="main-inner">
@@ -591,6 +592,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="page-heading"><h1>发现</h1><span class="subtle">看看大家在聊什么</span></div>
           <input class="search-box" id="search-input" type="search" placeholder="搜索帖子或话题" aria-label="搜索帖子或话题">
           <div id="discover-results"></div>
+          <a href="#parallel" style="display:block;margin:14px 0;padding:16px;border-radius:16px;background:linear-gradient(135deg,#1f6f5c,#2a8a72);color:#fff;text-decoration:none"><strong style="font-size:17px">✦ 平行字间</strong><div style="opacity:.85;font-size:13px;margin-top:4px">搬进文字小镇，发帖看 AI 居民如何回应你 →</div></a>
           <div class="result-label">正在升温的话题</div>
           <div id="topic-list"></div>
         </section>
@@ -637,7 +639,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v115 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v116 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -834,7 +836,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=115" defer></script>
+<script src="./cloud.js?v=116" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
