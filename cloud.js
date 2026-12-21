@@ -31,13 +31,14 @@
   const dualStorage={
     getItem:k=>{try{return localStorage.getItem(k);}catch(_){return null;}},
     setItem:(k,v)=>{try{localStorage.setItem(k,v);}catch(_){} if(k===AUTH_KEY)idbAuth('set',v);},
-    removeItem:k=>{try{localStorage.removeItem(k);}catch(_){} if(k===AUTH_KEY)idbAuth('del');}
+    removeItem:k=>{try{localStorage.removeItem(k);}catch(_){} /* 不删IndexedDB备份：刷新失败时supabase会清localStorage，备份留着恢复；主动退出走markSignedOut */}
   };
   let sb=null;
   async function initSb(){
     if(sb)return sb;
     try{
-      if(!localStorage.getItem(AUTH_KEY)){
+      if(localStorage.getItem('zijian-signed-out')){/* 主动退出过，不恢复 */}
+      else if(!localStorage.getItem(AUTH_KEY)){
         const backup=await idbAuth('get');
         if(backup)localStorage.setItem(AUTH_KEY,backup);
       }else{
@@ -768,10 +769,10 @@
     try{
       if(mode==='signup'){
         const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:currentBaseUrl(),data:{display_name:name,handle}}});if(error)throw error;
-        if(data.session&&data.user){clientUser=data.user;closeAuth();await syncAuth();toast('账号创建成功，欢迎来到字间');}
+        if(data.session&&data.user){clientUser=data.user;try{localStorage.removeItem('zijian-signed-out');}catch(_){}closeAuth();await syncAuth();toast('账号创建成功，欢迎来到字间');}
         else{box.style.color='#267b68';box.textContent='注册请求已提交。当前账号仍需邮箱验证才能登录，请查看邮箱并点击确认链接；若希望完全免邮箱确认，需要管理员在 Supabase 关闭 Confirm email，这会降低防滥用能力。';}
       }else{
-        const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;clientUser=data.user;closeAuth();await syncAuth();toast('登录成功');
+        const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;clientUser=data.user;try{localStorage.removeItem('zijian-signed-out');}catch(_){}closeAuth();await syncAuth();toast('登录成功');
       }
     }catch(err){box.style.color='';box.textContent=friendlyError(err);}
     finally{authBusy=false;btn.disabled=false;btn.textContent=mode==='signup'?'创建账号':'登录';}
@@ -826,7 +827,7 @@
     const target=e.target instanceof Element?e.target:null;if(!target)return;
     if(target.closest('#cloud-account')){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}
     if(target.closest('#cloud-auth-close')){e.preventDefault();e.stopImmediatePropagation();closeAuth();return;}
-    if(target.closest('#cloud-signout')){e.preventDefault();e.stopImmediatePropagation();if(sb)await sb.auth.signOut();closeAuth();return;}
+    if(target.closest('#cloud-signout')){e.preventDefault();e.stopImmediatePropagation();if(sb){try{localStorage.setItem('zijian-signed-out','1');}catch(_){}idbAuth('del');await sb.auth.signOut();}closeAuth();return;}
     if(target.closest('#edit-profile')){e.preventDefault();e.stopImmediatePropagation();if(!clientUser){openAuth();return;}const dn=$('#edit-display-name');if(dn)dn.value=profile?.display_name||'';showScreen('screen-edit');return;}
     if(target.closest('[data-open-search]')){e.preventDefault();e.stopImmediatePropagation();document.querySelector('.side-nav [data-page="discover"]')?.click()||document.querySelector('[data-page="discover"]')?.click();setTimeout(()=>$('#search-input')?.focus(),80);return;}
     const seg=target.closest('[data-setting] [data-value]');
@@ -837,10 +838,10 @@
     if(chip){e.preventDefault();e.stopImmediatePropagation();const t=chip.dataset.interest;settings.interests=settings.interests.includes(t)?settings.interests.filter(x=>x!==t):[...settings.interests,t];saveSettings();applySettings();render();return;}
     if(target.closest('#interest-add-btn')){e.preventDefault();e.stopImmediatePropagation();const input=$('#interest-input');const t=input.value.trim().replace(/^#/,'');if(t&&!settings.interests.includes(t)){settings.interests=[...settings.interests,t];saveSettings();applySettings();render();}input.value='';return;}
     if(target.closest('#settings-account-btn')){e.preventDefault();e.stopImmediatePropagation();if(!clientUser)openAuth();return;}
-    if(target.closest('#settings-signout-btn')){e.preventDefault();e.stopImmediatePropagation();if(sb)await sb.auth.signOut();toast('已退出登录');return;}
+    if(target.closest('#settings-signout-btn')){e.preventDefault();e.stopImmediatePropagation();if(sb){try{localStorage.setItem('zijian-signed-out','1');}catch(_){}idbAuth('del');await sb.auth.signOut();}toast('已退出登录');return;}
     if(target.closest('#settings-delete-btn')){e.preventDefault();e.stopImmediatePropagation();
       openSheet('注销账号',[{label:'确认注销，永久删除全部数据',danger:true,run:async()=>{
-        try{const {error}=await sb.rpc('delete_my_account');if(error)throw error;await sb.auth.signOut();toast('账号已注销');showPage('home');}
+        try{const {error}=await sb.rpc('delete_my_account');if(error)throw error;try{localStorage.setItem('zijian-signed-out','1');}catch(_){}idbAuth('del');await sb.auth.signOut();toast('账号已注销');showPage('home');}
         catch(err){toast('注销失败：'+friendlyError(err));}
       }}]);
       return;}
@@ -1118,7 +1119,21 @@
     const {data:{subscription}}=sb.auth.onAuthStateChange((event,session)=>{clientUser=session?.user||null;
       if(event==='PASSWORD_RECOVERY'){openAuth();$('#cloud-login-form').hidden=true;$('#cloud-account-pane').hidden=true;$('#cloud-recovery-form').hidden=false;return;}
       setTimeout(()=>{syncAuth();updateAccountButton();},0);});
-    try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;clientUser=session?.user||null;}catch(e){setStatus('账号状态读取失败',false);}
+    try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;clientUser=session?.user||null;}catch(e){}
+    if(!clientUser&&!localStorage.getItem('zijian-signed-out')){
+      try{
+        const backup=await idbAuth('get');
+        if(backup){
+          const parsed=JSON.parse(backup);
+          const rt=parsed?.refresh_token||parsed?.currentSession?.refresh_token;
+          const at=parsed?.access_token||parsed?.currentSession?.access_token;
+          if(rt){
+            const {data,error}=await sb.auth.setSession({access_token:at||'',refresh_token:rt});
+            if(!error&&data?.session)clientUser=data.session.user;
+          }
+        }
+      }catch(_){}
+    }
     await syncAuth();updateAccountButton();
   }
   // 右滑返回上一页
@@ -1365,7 +1380,7 @@
   applySettings();
   document.querySelectorAll('[data-feed]').forEach(b=>{const on=b.dataset.feed===feedMode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb)sb.auth.getSession().catch(()=>{});});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){try{const v=localStorage.getItem(AUTH_KEY);if(v)idbAuth('set',v);}catch(_){}}else if(sb)sb.auth.getSession().catch(()=>{});});
   window.addEventListener('online',()=>{if(sb)sb.auth.getSession().catch(()=>{});});
   start();
 })();
