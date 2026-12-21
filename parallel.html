@@ -102,11 +102,23 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <div class="row" style="margin-top:2px">
 <span class="energy" id="energy"></span>
 <div class="sp"></div>
-<button class="btn ghost" id="reset-btn" style="padding:9px 16px">换个世界</button>
-<button class="btn" id="post-btn" style="padding:9px 22px">发布</button>
+<div style="position:relative">
+<div id="plus-menu" class="hidden" style="position:absolute;right:0;bottom:58px;background:#fffdf8;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 36px rgba(33,29,24,.18);overflow:hidden;min-width:170px">
+<button id="menu-post" style="display:block;width:100%;text-align:left;border:0;background:none;font:inherit;padding:14px 18px;cursor:pointer;font-weight:700">✎ 发内容</button>
+<button id="menu-world" style="display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;font:inherit;padding:14px 18px;cursor:pointer;color:#c0392b;font-weight:700">⇄ 换个世界</button>
+</div>
+<button id="plus-btn" aria-label="更多" style="width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(135deg,#237a63,#185a4a);color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 8px 20px rgba(31,111,92,.35)">+</button>
+</div>
+<button class="btn hidden" id="post-btn" style="padding:9px 22px">发布</button>
 </div>
 </div>
 <div class="toast" id="p-toast"></div>
+<div id="world-confirm" class="hidden" style="position:fixed;inset:0;background:rgba(33,29,24,.45);z-index:80;display:grid;place-items:center;padding:24px">
+<div style="background:#fffdf8;border-radius:22px;padding:24px;max-width:360px;width:100%;text-align:center">
+<div style="font-family:serif;font-size:19px;font-weight:900;margin-bottom:10px">你是否确定更换世界？</div>
+<p style="color:var(--muted);line-height:1.7;font-size:14.5px;margin:0 0 20px">更换世界后，在这个世界所有的一切都会清零，另一个世界重新开始。</p>
+<div class="row"><button class="btn ghost" id="world-cancel" style="flex:1">再想想</button><button class="btn" id="world-ok" style="flex:1;background:linear-gradient(135deg,#c0392b,#96281b)">确定更换</button></div>
+</div></div>
 
 <script>
 const FN_URL='https://qajucspmxnbitsfvnpzy.supabase.co/functions/v1/zijian-parallel';
@@ -278,10 +290,12 @@ text:`新居民 ${name}（${persona}）今日抵达！是骡子是马，拉出�
 save();enterGame();
 toast('欢迎来到'+w.name);
 };
-$('#reset-btn').onclick=()=>{
-if(!confirm('换个世界？当前进度会清空。'))return;
-localStorage.removeItem('parallel-zijian');localStorage.removeItem('parallel-zijian-backup');location.reload();
-};
+$('#plus-btn').onclick=e=>{e.stopPropagation();$('#plus-menu').classList.toggle('hidden');};
+document.addEventListener('click',e=>{if(!e.target.closest('#plus-menu')&&!e.target.closest('#plus-btn'))$('#plus-menu')?.classList.add('hidden');});
+$('#menu-post').onclick=()=>{$('#plus-menu').classList.add('hidden');$('#post-btn').classList.remove('hidden');$('#p-post-input').focus();};
+$('#menu-world').onclick=()=>{$('#plus-menu').classList.add('hidden');$('#world-confirm').classList.remove('hidden');};
+$('#world-cancel').onclick=()=>$('#world-confirm').classList.add('hidden');
+$('#world-ok').onclick=()=>{localStorage.removeItem('parallel-zijian');localStorage.removeItem('parallel-zijian-backup');location.reload();};
 
 const FALLBACK=[
 '这句话有点意思，我先收藏了。','说得好！我顶你。','嗯…我持保留意见。','哈哈，你这人真有意思。','这话我不同意，但我尊重你。','记下来了，以后要考的。'
