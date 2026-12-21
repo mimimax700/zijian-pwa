@@ -88,7 +88,10 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <div class="stat"><b id="st-fans">0</b><span>关注者</span></div>
 <div class="stat"><b id="st-rep">50</b><span>声望</span></div>
 <div class="stat"><b id="st-day">第 1 天</b><span id="st-world">小镇</span></div>
+<div class="stat"><b id="st-aura">Lv.1</b><span>气场 Aura</span></div>
 </div>
+<div id="aura-bar" style="height:8px;background:#e7dfd2;border-radius:99px;overflow:hidden;margin:-6px 0 12px"><div id="aura-fill" style="height:100%;width:10%;background:linear-gradient(90deg,#c99a2e,#e8734a);border-radius:99px;transition:.5s"></div></div>
+<div id="trending" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
 <div id="feed"></div>
 <div class="typing hidden" id="typing"><i></i><i></i><i></i><span id="typing-text">镇上的人正在看你这句话…</span></div>
 </section>
@@ -158,13 +161,19 @@ $('#st-day').textContent='第 '+S.day+' 天';
 $('#st-world').textContent=world().name;
 $('#head-sub').textContent=S.name+' · '+S.persona+' · 住在'+world().name;
 $('#energy').textContent='今日精力 '+S.energy+'/8';
+const aura=S.aura||0;const lv=Math.floor(Math.sqrt(aura/50))+1;
+$('#st-aura').textContent='Lv.'+lv;
+const cur=(lv-1)*(lv-1)*50,next=lv*lv*50;
+$('#aura-fill').style.width=Math.min(100,Math.round((aura-cur)/(next-cur)*100))+'%';
+const tr=$('#trending');tr.innerHTML='';
+(S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});
 }
 function postCard(p){
 const d=document.createElement('div');
-d.className='card post'+(p.news?' news':'');
+d.className='card post'+(p.news?' news':'');if(p.kind==='dm'){d.style.background='#eef6f2';d.style.borderColor='#bcd8cc';}if(p.kind==='choice'){d.style.background='linear-gradient(135deg,#fdf0ec,#fbe3da)';d.style.borderColor='#f0c4b2';}
 d.innerHTML=`<div class="p-head"><div class="av" style="background:${p.color}">${esc(p.name[0])}</div>
 <div><div class="p-name">${esc(p.name)}${p.news?' 🗞':''}</div><div class="p-role">${esc(p.role)}</div></div></div>
-<div class="p-body">${esc(p.text)}</div>
+<div class="p-body">${esc(p.text)}</div>${p.kind==='dm'?'<div style="font-size:11.5px;color:var(--teal);font-weight:700">💌 私信 · 只有你能看见</div>':''}${p.kind==='choice'&&!p.done?`<div class="row"><button class="btn" style="flex:1" onclick="chooseEvent(${p.id},'a')">${esc(p.choice.a)}</button><button class="btn ghost" style="flex:1" onclick="chooseEvent(${p.id},'b')">${esc(p.choice.b)}</button></div>`:''}${p.kind==='choice'&&p.done?`<div style="font-size:13px;color:var(--muted)">你选择了「${esc(p.done==='a'?p.choice.a:p.choice.b)}」——${esc(p.done==='a'?p.choice.aResult:p.choice.bResult)}</div>`:''}
 <div class="p-meta"><span>♥ ${p.likes||0}</span>${p.delta?`<span class="delta ${p.delta>0?'up':'down'}">${p.delta>0?'声望 +':'声望 '}${p.delta}</span>`:''}${p.fansDelta?`<span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span>`:''}</div>`;
 return d;
 }
@@ -181,7 +190,7 @@ renderStats();renderFeed();
 $('#start-btn').onclick=()=>{
 const name=$('#my-name').value.trim()||'刘声';
 const persona=$('#my-persona').value.trim()||'新来的居民';
-S={name,persona,world:selWorld,fans:128,rep:50,day:1,energy:8,posts:[],history:[]};
+S={name,persona,world:selWorld,fans:128,rep:50,day:1,energy:8,aura:0,trending:[],posts:[],history:[]};
 const w=world();
 S.posts.push({name:w.residents.find(r=>r.news).name,role:w.residents.find(r=>r.news).role,color:'#c99a2e',news:true,
 text:`新居民 ${name}（${persona}）今日抵达！是骡子是马，拉出来说句话看看。`,likes:36});
@@ -286,6 +295,13 @@ renderFeed();
 myPost.likes=totalLikes;
 S.rep=Math.max(0,Math.min(100,S.rep+(Number(data.repDelta)||0)));
 S.fans=Math.max(0,S.fans+(Number(data.fansDelta)||0));
+S.aura=(S.aura||0)+10+Math.max(0,Number(data.repDelta)||0)*3;
+if(Array.isArray(data.trending)&&data.trending.length)S.trending=data.trending.slice(0,4);
+if(data.ambient&&data.ambient.text){const r=world().residents.find(x=>x.name===data.ambient.name)||world().residents[0];
+S.posts.push({name:r.name,role:r.role,color:r.color,news:!!r.news,text:String(data.ambient.text).slice(0,300),likes:10+Math.floor(Math.random()*90)});}
+if(data.dm&&data.dm.text){const r=world().residents.find(x=>x.name===data.dm.name)||world().residents[1];
+S.posts.push({kind:'dm',name:r.name,role:r.role,color:r.color,text:String(data.dm.text).slice(0,300),likes:0});}
+if(data.choice&&data.choice.title){S.posts.push({kind:'choice',id:Date.now(),name:'小镇事件',role:'命运的十字路口',color:'#e8734a',text:data.choice.title+'\n'+(data.choice.desc||''),choice:data.choice,likes:0});}
 if(data.event)toast(data.event);
 }catch(e){
 // AI 不通时本地居民兜底，保证能玩
@@ -303,6 +319,17 @@ toast('镇上信号不好，居民简单回了几句');
 $('#typing').classList.add('hidden');
 $('#post-btn').disabled=false;
 save();renderStats();renderFeed();
+};
+window.chooseEvent=function(id,which){
+const p=S.posts.find(x=>x.id===id);if(!p||p.done)return;
+p.done=which;const c=p.choice;
+const rep=which==='a'?c.aRep:c.bRep,fans=which==='a'?c.aFans:c.bFans;
+S.rep=Math.max(0,Math.min(100,S.rep+(Number(rep)||0)));
+S.fans=Math.max(0,S.fans+(Number(fans)||0));
+S.aura=(S.aura||0)+15;
+S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));
+save();renderStats();renderFeed();
+toast(which==='a'?c.aResult:c.bResult);
 };
 if(S&&S.world)enterGame();
 </script>

@@ -11,8 +11,11 @@ Deno.serve(async(req)=>{
   const now=Date.now();const arr=(buckets.get(ip)||[]).filter(t=>now-t<3600_000);
   if(arr.length>=120)return json(origin,429,{error:"rate"});
   arr.push(now);buckets.set(ip,arr);
-  const key=(Deno.env.get("LIGHTNING_API_KEY")||"").trim();
-  if(!key)return json(origin,503,{error:"not_configured"});
+  const providers=[
+    {name:"gemini",key:(Deno.env.get("GEMINI_API_KEY")||"").trim(),url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:Deno.env.get("GEMINI_MODEL")||"gemini-3.5-flash-lite"},
+    ...["google/gemma-4-26b-a4b-it:free","liquid/lfm-3-1.7b:free","z-ai/glm-5.3:free"].map(m=>({name:"openrouter",key:(Deno.env.get("OPENROUTER_API_KEY")||"").trim(),url:"https://openrouter.ai/api/v1/chat/completions",model:m})),
+  ].filter(p=>p.key);
+  if(!providers.length)return json(origin,503,{error:"not_configured"});
   let body:any;try{body=await req.json();}catch{return json(origin,400,{error:"bad_json"});}
   const post=String(body.post||"").slice(0,500);
   if(!post)return json(origin,400,{error:"empty"});
@@ -24,19 +27,22 @@ Deno.serve(async(req)=>{
 玩家刚发了一条帖子：「${post}」
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要重复，不要说教，不要提及你是AI。其中小报/爆料号必须发一条带标题感的报道帖，放在最后。
 同时根据帖子质量和话题性给出声望变化 repDelta（-8到+8整数）和关注者变化 fansDelta（-50到+300整数）。
-只输出 JSON，不要代码块：{"reactions":[{"name":"居民名","text":"回应","likes":数字}],"repDelta":数字,"fansDelta":数字,"event":"一句话事件提示或空字符串"}`;
-  const model=Deno.env.get("LIGHTNING_MODEL")||"deepseek-v4.1-flash";
-  try{
-    const res=await fetch("https://lightning.ai/api/v1/chat/completions",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-      body:JSON.stringify({model,messages:[{role:"user",content:prompt}],temperature:1.0,max_tokens:900})
-    });
-    if(!res.ok)return json(origin,502,{error:"lightning_"+res.status});
-    const data=await res.json();
-    const text=data?.choices?.[0]?.message?.content||"";
-    const parsed=JSON.parse(text.replace(/```json|```/g,"").trim());
-    if(!Array.isArray(parsed.reactions)||!parsed.reactions.length)return json(origin,502,{error:"bad_ai"});
-    return json(origin,200,parsed);
-  }catch(e){return json(origin,502,{error:"ai_fail"});}
+另外生成：ambient 一条居民主动发的、谈论玩家的帖子（不是回复，是他们自己账号发的动态，带话题标签）；dm 一条某位居民私下发给玩家的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。
+只输出 JSON，不要代码块：{"reactions":[{"name":"居民名","text":"回应","likes":数字}],"repDelta":数字,"fansDelta":数字,"event":"一句话事件提示或空字符串","ambient":{"name":"居民名","text":"动态"},"dm":{"name":"居民名","text":"私信"},"trending":["#词条"],"choice":null}`;
+  const errs:string[]=[];
+  for(const p of providers){
+    try{
+      const res=await fetch(p.url,{method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key},
+        body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:1.0,max_tokens:1400}),
+        signal:AbortSignal.timeout(15000)});
+      if(!res.ok){errs.push(p.name+"_"+res.status);continue;}
+      const data=await res.json();
+      const text=data?.choices?.[0]?.message?.content||"";
+      const parsed=JSON.parse(text.replace(/```json|```/g,"").trim());
+      if(!Array.isArray(parsed.reactions)||!parsed.reactions.length){errs.push(p.name+"_bad");continue;}
+      return json(origin,200,parsed);
+    }catch(e){errs.push(p.name+"_fail");}
+  }
+  return json(origin,502,{error:errs.join("|")||"ai_fail"});
 });
