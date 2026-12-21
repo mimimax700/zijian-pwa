@@ -170,6 +170,20 @@ const tr=$('#trending');tr.innerHTML='';
 }
 function postCard(p){
 const d=document.createElement('div');
+if(p.mine){
+d.className='card post';
+const comments=(p.comments||[]).map(c=>`<div style="display:flex;gap:8px;padding:10px 0;border-top:1px solid var(--line)"><div class="av" style="background:${c.color};width:32px;height:32px;font-size:13px">${esc(c.name[0])}</div><div style="flex:1"><span style="font-weight:700;font-size:13.5px">${esc(c.name)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(c.role)}${c.news?' 🗞':''}</span><div style="font-size:14.5px;line-height:1.65;margin-top:2px">${esc(c.text)}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">♥ ${c.likes||0}</div></div></div>`).join('');
+d.innerHTML=`<div class="p-head"><div class="av" style="background:#1f6f5c">${esc(p.name[0])}</div><div><div class="p-name">${esc(p.name)}</div><div class="p-role">${esc(p.role)}</div></div></div>
+<div class="p-body">${esc(p.text)}</div>
+<div style="display:flex;justify-content:space-between;padding:10px 2px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">
+<button onclick="actPost(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer">♥ 点赞 ${p.likes||0}</button>
+<button onclick="actPost(${p.id},'bookmark')" style="border:0;background:none;font:inherit;color:${p.bookmarked?'#c99a2e':'var(--muted)'};cursor:pointer">★ 收藏</button>
+<span>💬 留言 ${(p.comments||[]).length}</span>
+<button onclick="actPost(${p.id},'repost')" style="border:0;background:none;font:inherit;color:${p.reposted?'#1f6f5c':'var(--muted)'};cursor:pointer">↻ 转发 ${p.reposts||0}</button>
+<button onclick="actPost(${p.id},'recommend')" style="border:0;background:none;font:inherit;color:${p.recommended?'#1f6f5c':'var(--muted)'};cursor:pointer">✦ 推荐</button>
+</div>${comments?`<div style="margin-top:6px">${comments}</div>`:''}${p.delta?`<div class="p-meta"><span class="delta ${p.delta>0?'up':'down'}">声望 ${p.delta>0?'+':''}${p.delta}</span><span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span></div>`:''}`;
+return d;
+}
 d.className='card post'+(p.news?' news':'');if(p.kind==='dm'){d.style.background='#eef6f2';d.style.borderColor='#bcd8cc';}if(p.kind==='choice'){d.style.background='linear-gradient(135deg,#fdf0ec,#fbe3da)';d.style.borderColor='#f0c4b2';}
 d.innerHTML=`<div class="p-head"><div class="av" style="background:${p.color}">${esc(p.name[0])}</div>
 <div><div class="p-name">${esc(p.name)}${p.news?' 🗞':''}</div><div class="p-role">${esc(p.role)}</div></div></div>
@@ -270,7 +284,7 @@ const input=$('#p-post-input');const text=input.value.trim();
 if(!text){toast('先写一句话');return;}
 if(S.energy<=0){toast('今天精力用完了，明天再来（点发布可进入下一天）');S.day++;S.energy=8;save();renderStats();return;}
 input.value='';S.energy--;
-S.posts.push({name:S.name,role:S.persona,color:'#1f6f5c',text,likes:0});
+S.posts.push({id:Date.now(),mine:true,name:S.name,role:S.persona,color:'#1f6f5c',text,likes:0,comments:[]});
 S.history.push(S.name+'：'+text);
 save();renderStats();renderFeed();
 window.scrollTo({top:0,behavior:'smooth'});
@@ -285,10 +299,9 @@ for(const r of reactions){
 await new Promise(res=>setTimeout(res,700+Math.random()*700));
 const resident=world().residents.find(x=>x.name===r.name)||{name:r.name||'居民',role:'居民',color:'#8a8175'};
 totalLikes+=Number(r.likes)||0;
-S.posts.push({name:resident.name,role:resident.role,color:resident.color,news:!!resident.news,
-text:String(r.text||'').slice(0,300),likes:Number(r.likes)||0,
-delta:resident.news?(Number(data.repDelta)||0):0,
-fansDelta:resident.news?(Number(data.fansDelta)||0):0});
+(myPost.comments=myPost.comments||[]).push({name:resident.name,role:resident.role,color:resident.color,news:!!resident.news,
+text:String(r.text||'').slice(0,300),likes:Number(r.likes)||0});
+if(resident.news){myPost.delta=Number(data.repDelta)||0;myPost.fansDelta=Number(data.fansDelta)||0;}
 S.history.push(resident.name+'：'+String(r.text||'').slice(0,80));
 renderFeed();
 }
@@ -309,7 +322,7 @@ const pool=world().residents.filter(r=>!r.news);
 for(let i=0;i<3;i++){
 await new Promise(res=>setTimeout(res,600));
 const r=pool[Math.floor(Math.random()*pool.length)];
-S.posts.push({name:r.name,role:r.role,color:r.color,text:FALLBACK[Math.floor(Math.random()*FALLBACK.length)],likes:Math.floor(Math.random()*40)+3});
+(myPost.comments=myPost.comments||[]).push({name:r.name,role:r.role,color:r.color,text:FALLBACK[Math.floor(Math.random()*FALLBACK.length)],likes:Math.floor(Math.random()*40)+3});
 renderFeed();
 }
 myPost.likes=18+Math.floor(Math.random()*60);
@@ -318,6 +331,14 @@ toast('镇上信号不好，居民简单回了几句');
 }
 $('#typing').classList.add('hidden');
 $('#post-btn').disabled=false;
+save();renderStats();renderFeed();
+};
+window.actPost=function(id,act){
+const p=S.posts.find(x=>x.id===id);if(!p)return;
+if(act==='like'){p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);}
+if(act==='bookmark'){p.bookmarked=!p.bookmarked;toast(p.bookmarked?'已收藏':'取消收藏');}
+if(act==='repost'){if(!p.reposted){p.reposted=true;p.reposts=(p.reposts||0)+1;S.fans+=3;toast('已转发，关注者 +3');}}
+if(act==='recommend'){if(!p.recommended){p.recommended=true;S.aura=(S.aura||0)+5;toast('已推荐到小镇广场，气场 +5');}}
 save();renderStats();renderFeed();
 };
 window.chooseEvent=function(id,which){
