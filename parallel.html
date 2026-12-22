@@ -595,9 +595,10 @@ const msgs=chatMode==='group'?S.groupMsgs:(S.dms[chatPeer]||[]);
 body.innerHTML=msgs.map(bubble).join('')||'<div style="text-align:center;color:var(--muted);padding:30px">还没有消息，打个招呼吧</div>';
 body.scrollTop=body.scrollHeight;
 }
-$('#friends-btn').onclick=()=>{if(S)showFriends();};
+function needWorld(){const en=(window.__zijianLang||localStorage.getItem('zijian-lang'))==='en';toast(en?'Pick a world first, then Friends and Group chat open':'先选一个世界住进去，好友和群聊就开了');const el=$('#setup');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});const n=$('#my-name');if(n)setTimeout(()=>n.focus(),350);}
+$('#friends-btn').onclick=()=>{if(S)showFriends();else needWorld();};
 $('#group-btn').onclick=()=>{
-if(!S)return;chatMode='group';chatPeer=null;openPanel(world().name+'大群 ('+(world().residents.length+1)+')');
+if(!S){needWorld();return;}chatMode='group';chatPeer=null;openPanel(world().name+'大群 ('+(world().residents.length+1)+')');
 $('#p-p-chat-input-row').classList.remove('hidden');$('#p-p-chat-input-row').style.display='flex';
 if(!S.groupMsgs.length){const news=world().residents.find(r=>r.news);
 S.groupMsgs.push({from:news.name,text:'欢迎 '+S.name+' 加入'+world().name+'大群！镇上大小事都在这儿聊。'});save();}
