@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zijian.duckdns.org/sitemap.xml

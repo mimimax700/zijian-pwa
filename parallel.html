@@ -55,6 +55,24 @@ textarea{resize:none;min-height:84px;line-height:1.65}
 .toast.show{opacity:1}
 label.lab{display:block;font-size:13px;font-weight:700;margin:16px 0 8px}
 a.back{color:var(--teal);font-size:13px;text-decoration:none}
+
+#town-weather{font-size:12.5px;color:var(--muted);margin:-2px 2px 8px}
+#risk-wrap{margin:0 2px 12px;font-size:12px;color:var(--muted)}
+#risk-bar{height:6px;background:#e7dfd2;border-radius:99px;overflow:hidden;margin-top:4px}
+#risk-fill{height:100%;width:10%;background:#1f6f5c;border-radius:99px;transition:.5s}
+#ai-status{font-size:11.5px;color:var(--muted);text-align:right;margin:-8px 2px 10px;opacity:.85}
+@media(min-width:900px){
+.wrap{max-width:720px;padding:28px 24px 130px}
+header{padding:10px 2px 18px}h1{font-size:26px}.logo{width:48px;height:48px;font-size:24px}
+.card{padding:20px 22px;border-radius:22px;margin-bottom:14px}
+.card:hover{box-shadow:0 10px 28px rgba(33,29,24,.08)}
+.p-body{font-size:16px}
+.composer{width:min(720px,calc(100vw - 32px))}
+#p-chat-panel{left:50%!important;right:auto!important;width:min(760px,100vw);transform:translateX(-50%);border-left:1px solid var(--line);border-right:1px solid var(--line);box-shadow:0 0 60px rgba(33,29,24,.18)}
+.news-body{column-count:2;column-gap:28px}
+.stats{gap:12px}.stat{padding:12px}
+.world{padding:18px}.world:hover{border-color:var(--teal)}
+}
 </style>
 </head>
 <body>
@@ -94,6 +112,9 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 </div>
 <div id="aura-bar" style="height:8px;background:#e7dfd2;border-radius:99px;overflow:hidden;margin:-6px 0 12px"><div id="aura-fill" style="height:100%;width:10%;background:linear-gradient(90deg,#c99a2e,#e8734a);border-radius:99px;transition:.5s"></div></div>
 <div class="energy" id="energy" style="margin:-4px 2px 10px"></div>
+<div id="town-weather"></div>
+<div id="ai-status"></div>
+<div id="risk-wrap">塌房风险 <b id="risk-label">低</b><div id="risk-bar"><div id="risk-fill"></div></div></div>
 <div id="trending" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
 <div id="feed"></div>
 <div class="typing hidden" id="typing"><i></i><i></i><i></i><span id="typing-text">镇上的人正在看你这句话…</span></div>
@@ -121,6 +142,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <button id="p-chat-back" style="border:0;background:none;font:inherit;font-size:17px;font-weight:700;color:var(--teal);cursor:pointer">‹ 返回</button>
 <b id="p-chat-title" style="font-family:serif;font-size:17px">好友</b><span id="p-typing" class="hidden" style="color:var(--muted);font-size:12.5px">对方正在输入…</span></div>
 <div id="p-chat-body" style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px"></div>
+<div id="p-emoji-panel" class="hidden" style="padding:10px 14px;border-top:1px solid var(--line);background:#fffdf8;display:grid;grid-template-columns:repeat(8,1fr);gap:2px"></div>
 <div id="p-p-chat-input-row" class="hidden" style="position:sticky;bottom:0;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fffdf8">
 <button id="p-emoji-btn" style="border:0;background:none;font-size:24px;cursor:pointer;padding:0 2px">😊</button>
 <input type="text" id="p-chat-input" placeholder="发消息…" style="flex:1;font-size:16px;height:40px;border:0;border-radius:8px;background:#fff;padding:0 12px;box-shadow:none">
@@ -197,11 +219,14 @@ if(!S||!S.world){try{S=JSON.parse(localStorage.getItem('parallel-zijian-backup')
 function migrate(){
 if(!S)return;
 S.fans=S.fans??128;S.rep=S.rep??50;S.day=S.day??1;S.energy=S.energy??8;
-S.aura=S.aura||0;S.trending=S.trending||[];S.posts=S.posts||[];S.history=S.history||[];
+S.aura=S.aura||0;S.trending=S.trending||[];S.posts=S.posts||[];S.history=S.history||[];S.memory=S.memory||S.history.slice(-12);S.risk=S.risk??10;S.aiOnline=S.aiOnline??null;S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];
 S.posts.forEach((p,i)=>{if(!p.id)p.id=1700000000000+i;if(p.mine&&!p.comments)p.comments=[];});
 }
 migrate();
 function save(){try{const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);localStorage.setItem('parallel-zijian-backup',j);}catch(_){}}
+function townWeather(){const list=['☀️ 晴，微风，适合出门走走','🌤️ 多云，云层很低','🌧️ 小雨，屋檐滴水','🌙 夜里凉，记得加衣','🍂 风大，落叶满街','☁️ 阴天，适合写字','🌸 空气里有花香'];const d=new Date();const md=(d.getMonth()+1)+'-'+d.getDate();const fest={'1-1':'🎆 元旦，小镇放了烟花','2-14':'💌 情人节，花店排队','5-1':'🌿 五一假期，镇上人多了','10-1':'🇨🇳 国庆，街上挂了红旗','12-21':'🥟 冬至前夜，家家包饺子','12-22':'🥟 冬至，吃饺子不冻耳朵','12-25':'🎄 圣诞，茶馆挂了彩灯'}[md];return fest||list[((S?S.day:1)+d.getDate())%list.length];}
+function remember(t){if(!t)return;S.memory=S.memory||[];S.memory.push(String(t).slice(0,100));if(S.memory.length>30)S.memory=S.memory.slice(-30);}
+function updateRisk(delta){const base=Math.round((100-(S.rep??50))*0.45);S.risk=Math.max(0,Math.min(100,base+((delta||0)<0?Math.abs(delta)*3:-(delta||0)*2)));return S.risk;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});
 window.addEventListener('pagehide',()=>{if(S)save();});
 function toast(t){const n=$('#p-toast');n.textContent=t;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2400);}
@@ -226,6 +251,11 @@ const aura=S.aura||0;const lv=Math.floor(Math.sqrt(aura/50))+1;
 $('#st-aura').textContent='Lv.'+lv;
 const cur=(lv-1)*(lv-1)*50,next=lv*lv*50;
 $('#aura-fill').style.width=Math.min(100,Math.round((aura-cur)/(next-cur)*100))+'%';
+const tw=$('#town-weather');if(tw)tw.textContent=townWeather()+' · 第'+S.day+'天';
+const aiEl=$('#ai-status');if(aiEl)aiEl.textContent=S.aiOnline===null?'':(S.aiOnline?'✦ 居民 AI 在线':'○ 本地居民陪聊中');
+updateRisk(0);const rl=$('#risk-label'),rf=$('#risk-fill');
+if(rl)rl.textContent=(S.risk<30?'低':S.risk<60?'中':'高')+' · '+S.risk+'%';
+if(rf){rf.style.width=S.risk+'%';rf.style.background=S.risk<30?'#1f6f5c':S.risk<60?'#c99a2e':'#c0392b';}
 const tr=$('#trending');tr.innerHTML='';
 (S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});
 }
@@ -258,7 +288,7 @@ d.innerHTML=`<div style="text-align:center;border-bottom:3px double #8a6d1f;padd
 <div style="font-size:19px;font-weight:900;line-height:1.45;margin:12px 0 8px;color:#211d18">${esc(headline)}</div>
 <img src="${newsImage(seed)}" style="width:100%;border-radius:4px;border:1px solid #d8c9a3;display:block" alt="新闻配图">
 <div style="font-size:11.5px;color:#8a8175;text-align:center;margin:5px 0 8px">▲ 本报记者现场绘制</div>
-<div style="font-size:14.5px;line-height:1.8;column-count:1">${esc(p.text)}</div>
+<div style="font-size:14.5px;line-height:1.8;" class="news-body">${esc(p.text)}</div>
 <div class="p-meta"><span>♥ ${p.likes||0}</span><span>🗞 今日头条</span></div>`;
 return d;
 }
@@ -364,13 +394,13 @@ async function aiReact(text){
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
       body:JSON.stringify({world:w.name,player:{name:S.name,persona:S.persona},
         residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
-        post:text,history:S.history.slice(-6),rep:S.rep,fans:S.fans})});
+        post:text,history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
     clearTimeout(timer);
     if(!res.ok)throw new Error('ai '+res.status);
     const data=await res.json();
     if(!data.reactions||!data.reactions.length)throw new Error('empty');
-    return data;
-  }catch(e){return localReact(text);}
+    data._ai=true;S.aiOnline=true;return data;
+  }catch(e){S.aiOnline=false;const d=localReact(text);d._ai=false;return d;}
 }
 
 $('#post-btn').onclick=async()=>{
@@ -379,7 +409,7 @@ if(!text){toast('先写一句话');return;}
 if(S.energy<=0){toast('今天精力用完了，明天再来（点发布可进入下一天）');S.day++;S.energy=8;save();renderStats();return;}
 input.value='';S.energy--;
 S.posts.push({id:Date.now(),mine:true,name:S.name,role:S.persona,color:'#1f6f5c',text,likes:0,comments:[]});
-S.history.push(S.name+'：'+text);
+S.history.push(S.name+'：'+text);remember('第'+S.day+'天 '+S.name+'发帖：'+text.slice(0,60));
 save();renderStats();renderFeed();
 window.scrollTo({top:0,behavior:'smooth'});
 $('#typing').classList.remove('hidden');
@@ -402,7 +432,7 @@ renderFeed();
 myPost.likes=totalLikes;
 S.rep=Math.max(0,Math.min(100,S.rep+(Number(data.repDelta)||0)));
 S.fans=Math.max(0,S.fans+(Number(data.fansDelta)||0));
-S.aura=(S.aura||0)+10+Math.max(0,Number(data.repDelta)||0)*3;
+S.aura=(S.aura||0)+10+Math.max(0,Number(data.repDelta)||0)*3;updateRisk(Number(data.repDelta)||0);remember('居民对这条帖子的反应：声望'+(Number(data.repDelta)||0)+'，'+(data.event||''));
 if(Array.isArray(data.trending)&&data.trending.length)S.trending=data.trending.slice(0,4);
 if(data.ambient&&data.ambient.text){const r=world().residents.find(x=>x.name===data.ambient.name)||world().residents[0];
 S.posts.push({name:r.name,role:r.role,color:r.color,news:!!r.news,text:String(data.ambient.text).slice(0,300),likes:10+Math.floor(Math.random()*90)});}
@@ -436,10 +466,12 @@ S.history.push(S.name+' 回复'+c.name+'：'+t.slice(0,60));
 save();renderFeed();
 toast(c.name+' 正在回你…');
 try{
-const data=await aiReact('（在帖子「'+p.text.slice(0,60)+'」的留言区，'+c.name+'说「'+c.text.slice(0,60)+'」，我回复他：「'+t.slice(0,120)+'」）请只让'+c.name+'一个人接着回复我，像真实聊天一样。');
+const hist=['帖子：'+p.text.slice(0,80),c.name+'留言：'+c.text.slice(0,80),S.name+'回复：'+t.slice(0,120)];
+const data=await aiChat(c.name,hist,t);
+S.aiOnline=true;
 const r=(data.reactions||[]).find(x=>x.name===c.name)||(data.reactions||[])[0];
-if(r&&r.text)c.replies.push({name:c.name,color:c.color,to:S.name,text:String(r.text).slice(0,200)});
-}catch(e){}
+if(r&&r.text){c.replies.push({name:c.name,color:c.color,to:S.name,text:String(r.text).slice(0,200)});remember(c.name+'在留言区回复了'+S.name);}
+}catch(e){S.aiOnline=false;c.replies.push({name:c.name,color:c.color,to:S.name,text:pick(BANKS.generic)});}
 save();renderFeed();
 };
 window.actResident=function(id,act){
@@ -465,7 +497,7 @@ const rep=which==='a'?c.aRep:c.bRep,fans=which==='a'?c.aFans:c.bFans;
 S.rep=Math.max(0,Math.min(100,S.rep+(Number(rep)||0)));
 S.fans=Math.max(0,S.fans+(Number(fans)||0));
 S.aura=(S.aura||0)+15;
-S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));
+S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));remember('事件「'+c.title+'」选择了'+(which==='a'?c.a:c.b));updateRisk(Number(rep)||0);
 save();renderStats();renderFeed();
 toast(which==='a'?c.aResult:c.bResult);
 };
@@ -481,10 +513,10 @@ const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
 body:JSON.stringify({mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona},
 residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
-post:'',history:S.history.slice(-6),rep:S.rep,fans:S.fans})});
+post:'',history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
 clearTimeout(timer);
 if(!res.ok)throw new Error('ai');
-const data=await res.json();
+const data=await res.json();S.aiOnline=true;
 if(data.ambient&&data.ambient.text){
 const r=w.residents.find(x=>x.name===data.ambient.name)||w.residents[0];
 const post={id:Date.now(),name:r.name,role:r.role,color:r.color,news:!!r.news,
@@ -561,7 +593,7 @@ renderChat();
 async function aiChat(peer,history,text){
 const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),35000);
 const res=await fetch(FN_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},signal:ctrl.signal,
-body:JSON.stringify({mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,rep:S.rep,fans:S.fans})});
+body:JSON.stringify({mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
 if(!res.ok)throw new Error('ai');
 return res.json();
 }
