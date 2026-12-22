@@ -684,6 +684,32 @@ html[data-theme="dark"] .trend:hover{background:rgba(76,183,155,.12)!important}
 .contact-copy:hover{background:#dff0e7!important;color:#185a4a!important}
 html[data-theme="dark"] .contact-copy{background:#22352c!important;color:#7fd3ba!important;border-color:#33584a!important}
 </style>
+<style id="fix-v153">
+/* v153: dark secondary text readable (v146 hardcoded #26211b had no dark override) */
+html[data-theme="dark"]{--ink:#f0e9da;--muted:#c4b8a3;--line:#3a342b}
+html[data-theme="dark"] body{color:#f0e9da}
+html[data-theme="dark"] .brand-name,html[data-theme="dark"] .feed-title,html[data-theme="dark"] .page-heading h1,html[data-theme="dark"] .panel-title,html[data-theme="dark"] .trend-name,html[data-theme="dark"] .contact-title{color:#f5efe2!important}
+html[data-theme="dark"] .brand-tag,html[data-theme="dark"] .rail-note,html[data-theme="dark"] .about-copy,html[data-theme="dark"] .rule-list,html[data-theme="dark"] .subtle,html[data-theme="dark"] .setting-desc,html[data-theme="dark"] .notice-copy,html[data-theme="dark"] .profile-bio,html[data-theme="dark"] .topic-card p,html[data-theme="dark"] .reply-text{color:#d8cdb8!important}
+html[data-theme="dark"] .nav-btn{color:#d8cdb8!important}
+html[data-theme="dark"] .nav-btn .nav-label,html[data-theme="dark"] .nav-btn .nav-icon{color:#d8cdb8!important}
+html[data-theme="dark"] .nav-btn:hover{background:#2a2620!important;color:#f5efe2!important}
+html[data-theme="dark"] .nav-btn:hover .nav-label,html[data-theme="dark"] .nav-btn:hover .nav-icon{color:#f5efe2!important}
+html[data-theme="dark"] .side-nav .nav-btn.active,html[data-theme="dark"] .side-nav .nav-btn.active .nav-label,html[data-theme="dark"] .side-nav .nav-btn.active .nav-icon{color:#fff!important}
+html[data-theme="dark"] .trend-count,html[data-theme="dark"] .trend-sub,html[data-theme="dark"] .handle,html[data-theme="dark"] .time,html[data-theme="dark"] .hint,html[data-theme="dark"] .char-count,html[data-theme="dark"] .notice-time,html[data-theme="dark"] .result-label,html[data-theme="dark"] .screen-note{color:#b8ab98!important}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .right-rail,html[data-theme="dark"] .left-rail{color:#f0e9da}
+html[data-theme="dark"] .rail-parallel{color:#f5efe2!important}
+html[data-theme="dark"] .rail-parallel small{color:#c4b8a3!important}
+html[data-theme="dark"] .post-actions,html[data-theme="dark"] .action,html[data-theme="dark"] .post-menu{color:#c4b8a3!important}
+html[data-theme="dark"] .action:hover{color:#f5efe2!important}
+html[data-theme="dark"] .empty,html[data-theme="dark"] .empty strong{color:#d8cdb8!important}
+html[data-theme="dark"] .profile-stats,html[data-theme="dark"] .friend-handle,html[data-theme="dark"] .dm-row-preview,html[data-theme="dark"] .notice-preview,html[data-theme="dark"] .notice-side,html[data-theme="dark"] .group-sender,html[data-theme="dark"] .chat-time{color:#c4b8a3!important}
+html[data-theme="dark"] .profile-stats strong,html[data-theme="dark"] .notice-copy strong,html[data-theme="dark"] .profile-name{color:#f5efe2!important}
+html[data-theme="dark"] .composer-prompt{color:#c4b8a3!important}
+html[data-theme="dark"] .feed-tab{color:#c4b8a3!important}
+html[data-theme="dark"] .feed-tab.active{color:#f5efe2!important}
+html[data-theme="dark"] .mobile-nav button{color:#c4b8a3}
+html[data-theme="dark"] .mobile-nav button.active{color:#7fd3ba}
+</style>
 </head>
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:24px;font-family:serif;line-height:1.8"><h1>字间 · 让想法有回声</h1><p>字间是一个纯文字社交小广场：没有图片，没有视频，只有文字。可以发日常、写思考、写仅自己可见的日记，帖子能设定时消失，互相关注才能私信，还能建群聊。还有「平行字间」——搬进文字小镇，和 AI 居民一起生活。</p><p>联系我们 / 反馈问题：<a href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a>。请开启 JavaScript 后访问 <a href="https://zijian.duckdns.org/">zijian.duckdns.org</a>。</p></div></noscript>
@@ -767,7 +793,7 @@ html[data-theme="dark"] .contact-copy{background:#22352c!important;color:#7fd3ba
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v152 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v153 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -964,7 +990,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=152" defer></script>
+<script src="./cloud.js?v=153" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
