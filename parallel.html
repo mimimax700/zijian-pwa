@@ -553,7 +553,7 @@ S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];
 let chatMode=null,chatPeer=null;
 function openPanel(title){$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;}
 function closePanel(){$('#p-chat-panel').classList.add('hidden');chatMode=null;chatPeer=null;save();}
-$('#p-chat-back').onclick=()=>{if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
+$('#p-chat-back').onclick=()=>{$('#p-emoji-panel').classList.add('hidden');if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
 function bubble(m){
 const mine=m.from===S.name;
 const r=world().residents.find(x=>x.name===m.from);
