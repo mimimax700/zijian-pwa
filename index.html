@@ -617,6 +617,27 @@ body,.main,.main-inner{touch-action:pan-y}
 }
 @media(min-width:1440px){.shell{max-width:1220px;grid-template-columns:240px minmax(0,660px) 284px}}
 </style>
+<style id="font-clarity-v146">
+/* v146 desktop font clarity: clearer serif, darker ink, heavier weight */
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+.post-body{font-family:Georgia,Charter,"Times New Roman","Songti SC","STSong","SimSun",serif!important;font-weight:500!important;color:#1f1b16!important;letter-spacing:.01em}
+html[lang="zh-CN"] .post-body,html:not([lang="en"]) .post-body{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",Georgia,serif!important}
+html[lang="en"] .post-body{font-family:Georgia,Charter,"Iowan Old Style","Times New Roman",serif!important}
+.author-name{font-weight:800!important;color:#1f1b16}
+.handle,.time{color:#6f675a!important;font-weight:500}
+.about-copy,.trend-name,.panel-title,.nav-label,.feed-title,.page-heading h1{color:#26211b}
+[data-theme="dark"] .post-body{color:#f0e9da!important}
+[data-theme="dark"] .author-name{color:#f0e9da}
+@media(min-width:641px){
+ .post-body{font-size:17px!important;line-height:1.75!important}
+ .author-name{font-size:15px}
+ .handle,.time{font-size:12.5px}
+ .about-copy{font-size:13.5px;line-height:1.7}
+}
+@media(max-width:640px){
+ .post-body{font-size:16px!important;line-height:1.75!important}
+}
+</style>
 </head>
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:24px;font-family:serif;line-height:1.8"><h1>字间 · 让想法有回声</h1><p>字间是一个纯文字社交小广场：没有图片，没有视频，只有文字。可以发日常、写思考、写仅自己可见的日记，帖子能设定时消失，互相关注才能私信，还能建群聊。还有「平行字间」——搬进文字小镇，和 AI 居民一起生活。</p><p>请开启 JavaScript 后访问 <a href="https://zijian.duckdns.org/">zijian.duckdns.org</a>。</p></div></noscript>
@@ -700,7 +721,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v145 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v146 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -897,7 +918,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=145" defer></script>
+<script src="./cloud.js?v=146" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
