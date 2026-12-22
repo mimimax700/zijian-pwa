@@ -392,7 +392,7 @@ async function aiReact(text){
     const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),20000);
     const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
-      body:JSON.stringify({world:w.name,player:{name:S.name,persona:S.persona},
+      body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),world:w.name,player:{name:S.name,persona:S.persona},
         residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
         post:text,history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
     clearTimeout(timer);
@@ -511,7 +511,7 @@ const w=world();
 const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),35000);
 const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
-body:JSON.stringify({mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona},
+body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona},
 residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
 post:'',history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
 clearTimeout(timer);
@@ -593,7 +593,7 @@ renderChat();
 async function aiChat(peer,history,text){
 const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),35000);
 const res=await fetch(FN_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},signal:ctrl.signal,
-body:JSON.stringify({mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
+body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
 if(!res.ok)throw new Error('ai');
 return res.json();
 }
