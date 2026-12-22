@@ -655,6 +655,30 @@ html[lang="en"] .post-body{font-family:Georgia,Charter,"Iowan Old Style","Times 
 body.parallel-open{overflow:hidden!important;height:100dvh}
 html.parallel-open{overflow:hidden!important}
 </style>
+<style id="fix-v152">
+/* v152: dark-system + light vars clash fix, explicit ink both themes */
+html:not([data-theme="dark"]) .post-body{color:#211d18!important;opacity:1!important}
+html:not([data-theme="dark"]) .author-name{color:#1a1712!important;opacity:1!important}
+html:not([data-theme="dark"]) .handle,html:not([data-theme="dark"]) .time{color:#6b6255!important}
+html:not([data-theme="dark"]) .reply-text{color:#2c2721!important}
+html[data-theme="dark"] .post-body{color:#f0e9da!important;opacity:1!important}
+html[data-theme="dark"] .author-name{color:#f5efe2!important}
+html[data-theme="dark"] .handle,html[data-theme="dark"] .time{color:#b3a893!important}
+.post,.posts{opacity:1!important}
+/* left nav selected: dark green pill, white text+icon */
+.side-nav .nav-btn.active{background:#1f6f5c!important;color:#fff!important;box-shadow:0 8px 20px rgba(31,111,92,.28)}
+.side-nav .nav-btn.active .nav-label,.side-nav .nav-btn.active .nav-icon{color:#fff!important}
+.side-nav .nav-btn.active svg{stroke:#fff!important;color:#fff!important}
+/* trending: clean list, no borders/boxes */
+.trend{border:0!important;border-top:0!important;background:transparent;box-shadow:none!important;padding:9px 10px;border-radius:12px}
+.trend:hover{background:rgba(31,111,92,.07)!important}
+html[data-theme="dark"] .trend:hover{background:rgba(76,183,155,.12)!important}
+.trend-name{color:inherit}
+/* copy button: light pill, green text */
+.contact-copy{background:#eef6f2!important;color:#1f6f5c!important;border:1px solid #cfe4da!important;padding:5px 14px}
+.contact-copy:hover{background:#dff0e7!important;color:#185a4a!important}
+html[data-theme="dark"] .contact-copy{background:#22352c!important;color:#7fd3ba!important;border-color:#33584a!important}
+</style>
 </head>
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:24px;font-family:serif;line-height:1.8"><h1>字间 · 让想法有回声</h1><p>字间是一个纯文字社交小广场：没有图片，没有视频，只有文字。可以发日常、写思考、写仅自己可见的日记，帖子能设定时消失，互相关注才能私信，还能建群聊。还有「平行字间」——搬进文字小镇，和 AI 居民一起生活。</p><p>联系我们 / 反馈问题：<a href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a>。请开启 JavaScript 后访问 <a href="https://zijian.duckdns.org/">zijian.duckdns.org</a>。</p></div></noscript>
@@ -738,7 +762,7 @@ html.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v151 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v152 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -889,7 +913,7 @@ html.parallel-open{overflow:hidden!important}
   }
   function getPostFrom(target) { return posts.find(p => p.id === target.closest('[data-post-id]')?.dataset.postId); }
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-theme-toggle]')) { const dark = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dark ? 'dark' : ''; try { localStorage.setItem('zijian-theme', dark ? 'dark' : 'light'); } catch (err) {} return; }
+    if (e.target.closest('[data-theme-toggle]')) { const dark = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dark ? 'dark' : ''; try { localStorage.setItem('zijian-theme', dark ? 'dark' : 'light'); var _st=JSON.parse(localStorage.getItem('zijian-settings')||'{}'); _st.theme=dark?'dark':'light'; localStorage.setItem('zijian-settings',JSON.stringify(_st)); } catch (err) {} return; }
     const nav = e.target.closest('[data-page]'); if (nav) { showPage(nav.dataset.page); return; }
     if (e.target.closest('[data-compose]')) { openComposer(); return; }
     const feedTab = e.target.closest('[data-feed]');
@@ -935,11 +959,11 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=151" defer></script>
+<script src="./cloud.js?v=152" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
-:root{--bg:#f6f3ec;--paper:#fffdf8;--ink:#211d18;--muted:#8a8175;--line:#e7dfd2;--teal:#1f6f5c;--coral:#e8734a;--gold:#c99a2e}
+#parallel-app{--bg:#f6f3ec;--paper:#fffdf8;--ink:#211d18;--muted:#8a8175;--line:#e7dfd2;--teal:#1f6f5c;--coral:#e8734a;--gold:#c99a2e;color:#211d18;background:#f6f3ec}
 *{box-sizing:border-box}html,body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 body{touch-action:pan-y}
 .wrap{max-width:560px;margin:0 auto;padding:18px 16px 120px}

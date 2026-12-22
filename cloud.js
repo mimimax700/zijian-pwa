@@ -59,7 +59,7 @@
   let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, chatMode='dm', chatGroup=null, groupMembersCache=new Map(), chatExpiry=0, mySearchQuery='', myTimeRange='all', bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
   const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
   let settings={...DEFAULT_SETTINGS};
-  try{const saved=JSON.parse(localStorage.getItem('zijian-settings')||'null');if(saved&&typeof saved==='object')settings={...DEFAULT_SETTINGS,...saved};}catch(_){}
+  try{const saved=JSON.parse(localStorage.getItem('zijian-settings')||'null');if(saved&&typeof saved==='object')settings={...DEFAULT_SETTINGS,...saved};const zt=localStorage.getItem('zijian-theme');if(zt==='light'||zt==='dark')settings.theme=zt;}catch(_){}
   feedMode=settings.defaultFeed||'recommend';
   function saveSettings(){try{localStorage.setItem('zijian-settings',JSON.stringify(settings));}catch(_){}}
   function applySettings(){
