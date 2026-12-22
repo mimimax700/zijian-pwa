@@ -571,7 +571,7 @@ const isF=S.friends.includes(r.name);
 const last=(S.dms[r.name]||[]).slice(-1)[0];
 return `<div style="display:flex;gap:12px;align-items:center;background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px">
 <div class="av" style="background:${r.color}">${esc(r.name[0])}</div>
-<div style="flex:1;min-width:0"><b>${esc(r.name)}</b> <span style="color:var(--muted);font-size:12px">${esc(r.role)}</span>
+<div style="flex:1;min-width:0"><b>${esc(r.name)}</b> <span style="color:var(--muted);font-size:12px">· ${esc(r.role)}</span>
 <div style="color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${last?esc(last.text):esc(r.trait)}</div></div>
 ${isF?`<button class="btn" style="padding:8px 16px" onclick="openDM('${r.name}')">聊天</button>`
 :`<button class="btn ghost" style="padding:8px 14px" onclick="addFriend('${r.name}')">加好友</button>`}
