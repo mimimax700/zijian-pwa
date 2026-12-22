@@ -21,8 +21,8 @@ jobs:
       - name: Prepare site from plain source files
         run: |
           mkdir -p public/icons
-          cp index.html cloud.js sw.js manifest.webmanifest .nojekyll public/
-          cp icons/*.svg public/icons/
+          cp index.html cloud.js sw.js manifest.webmanifest .nojekyll robots.txt sitemap.xml public/
+          if [ -d en ]; then cp -r en public/; fi; cp icons/*.svg public/icons/
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin
           rsvg-convert --width 180 --height 180 --output public/icons/apple-touch-icon.png public/icons/apple-touch-icon.svg
