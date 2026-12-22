@@ -128,7 +128,7 @@
   document.head.appendChild(style);
   const layer=document.createElement('div');
   layer.className='auth-layer'; layer.id='cloud-auth-layer'; layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true');
-  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-password">密码</label><input id="cloud-password" type="password" autocomplete="current-password" required placeholder="至少 8 位"><div id="cloud-signup-fields" hidden><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" autocomplete="username" maxlength="32" placeholder="例如 liusheng 或 字间用户"><p class="auth-help">用户名 1–32 位，支持中文、英文字母、数字和下划线，只能用一次，不要输入 @。</p></div><p class="auth-help" id="cloud-auth-hint">已有账号？直接输入邮箱和密码登录。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-submit-auth" type="submit">登录</button><button class="action auth-full" id="cloud-auth-mode-toggle" type="button">没有账号？创建账号</button><button class="action auth-full" id="cloud-forgot" type="button">忘记密码？发送重置邮件</button></form><form id="cloud-recovery-form" hidden><p class="auth-help">设置一个新密码（至少 8 位）。</p><label for="cloud-new-password">新密码</label><input id="cloud-new-password" type="password" autocomplete="new-password" required placeholder="至少 8 位"><p class="auth-error" id="cloud-recovery-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存新密码</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div></section>';
+  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-password">密码</label><input id="cloud-password" type="password" autocomplete="current-password" required placeholder="至少 8 位"><div id="cloud-signup-fields" hidden><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" autocomplete="username" maxlength="32" placeholder="例如 liusheng 或 字间用户"><p class="auth-help">用户名 1–32 位，支持中文、英文字母、数字和下划线，只能用一次，不要输入 @。</p></div><p class="auth-help" id="cloud-auth-hint">已有账号？直接输入邮箱和密码登录。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-submit-auth" type="submit">登录</button><button class="action auth-full" id="cloud-google" type="button" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid var(--line,#eae3d6)"><span aria-hidden="true" style="font-weight:900;font-size:17px"><span style="color:#4285f4">G</span></span>使用 Google 登录</button><button class="action auth-full" id="cloud-auth-mode-toggle" type="button">没有账号？创建账号</button><button class="action auth-full" id="cloud-forgot" type="button">忘记密码？发送重置邮件</button></form><form id="cloud-recovery-form" hidden><p class="auth-help">设置一个新密码（至少 8 位）。</p><label for="cloud-new-password">新密码</label><input id="cloud-new-password" type="password" autocomplete="new-password" required placeholder="至少 8 位"><p class="auth-error" id="cloud-recovery-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存新密码</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div></section>';
 
   document.body.appendChild(layer);
   const userScreen=document.createElement('section');
@@ -270,6 +270,24 @@
     $('#cloud-auth-error').textContent='';$('#cloud-auth-error').style.color='';
   }
   function closeAuth(){layer.classList.remove('open');}
+  function zijianLang(){try{return window.__zijianLang||localStorage.getItem('zijian-lang')||'zh';}catch(_){return 'zh';}}
+  async function googleLogin(){
+    const errBox=$('#cloud-auth-error'),en=zijianLang()==='en';
+    if(!sb){errBox.textContent=en?'Sign-in is still loading. Check your connection and refresh.':'登录组件尚未加载，请检查网络后刷新。';return;}
+    const btn=$('#cloud-google');btn.disabled=true;
+    try{
+      const redirectTo=location.origin+location.pathname+'?lang='+(en?'en':'zh');
+      const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
+      if(error)throw error;
+    }catch(err){
+      btn.disabled=false;
+      const m=String(err?.message||err||'');
+      errBox.textContent=/provider|not enabled|unsupported|disabled/i.test(m)
+        ?(en?'Google sign-in is not enabled yet. Please use email for now.':'Google 登录还没开通，先用邮箱登录吧。')
+        :(en?'Google sign-in failed. Please try again or use email.':'Google 登录失败，请重试或先用邮箱登录。');
+    }
+  }
+
   function currentBaseUrl(){return new URL('./',location.href).href.split('#')[0];}
   function normalizeHandle(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase();}
   function isValidHandle(v){return /^[\p{Script=Han}a-z0-9_]+$/u.test(v);}
@@ -795,6 +813,7 @@
   }
 
   $('#cloud-login-form').addEventListener('submit',submitLogin);
+  $('#cloud-google').addEventListener('click',googleLogin);
   $('#cloud-auth-mode-toggle').addEventListener('click',()=>{setAuthMode(authMode==='signup'?'login':'signup');$('#cloud-password').value='';});
   $('#cloud-forgot').addEventListener('click',async()=>{
     const email=$('#cloud-email').value.trim(),box=$('#cloud-auth-error');
@@ -1115,6 +1134,18 @@
 
   async function start(){
     await initSb();
+    if(sb&&location.hash.includes('access_token=')){
+      try{const hp=new URLSearchParams(location.hash.slice(1));
+        const at=hp.get('access_token'),rt=hp.get('refresh_token');
+        if(at&&rt){await sb.auth.setSession({access_token:at,refresh_token:rt});try{localStorage.removeItem('zijian-signed-out');}catch(_){}}
+        history.replaceState(null,'',location.pathname+location.search);
+      }catch(_){}
+    }
+    if(sb&&(location.hash.includes('error=')||location.search.includes('error='))){
+      const en=zijianLang()==='en';openAuth();
+      $('#cloud-auth-error').textContent=en?'Google sign-in is not enabled yet. Please use email for now.':'Google 登录还没开通，先用邮箱登录吧。';
+      history.replaceState(null,'',location.pathname+'?lang='+(en?'en':'zh'));
+    }
     if(!sb){if(loadCache()){render();setStatus('离线模式 · 显示本机云端缓存',false);}else setStatus('登录组件暂不可用，请连接网络刷新',false);return;}
     const {data:{subscription}}=sb.auth.onAuthStateChange((event,session)=>{clientUser=session?.user||null;
       if(event==='PASSWORD_RECOVERY'){openAuth();$('#cloud-login-form').hidden=true;$('#cloud-account-pane').hidden=true;$('#cloud-recovery-form').hidden=false;return;}

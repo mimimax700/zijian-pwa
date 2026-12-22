@@ -16,6 +16,9 @@
   <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./icons/apple-touch-icon.png">
   <meta name="description" content="字间 · 让想法有回声。没有图片，没有视频，只有文字的纯文字社交：发日常、写思考、仅自己可见的日记、定时消失、互相关注私信与群聊，还有 AI 居民的平行字间。">
   <link rel="canonical" href="https://zijian.duckdns.org/">
+  <link rel="alternate" hreflang="zh-CN" href="https://zijian.duckdns.org/?lang=zh">
+  <link rel="alternate" hreflang="en" href="https://zijian.duckdns.org/?lang=en">
+  <link rel="alternate" hreflang="x-default" href="https://zijian.duckdns.org/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="字间">
   <meta property="og:title" content="字间 · 让想法有回声">
@@ -617,6 +620,7 @@ body,.main,.main-inner{touch-action:pan-y}
 </head>
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:24px;font-family:serif;line-height:1.8"><h1>字间 · 让想法有回声</h1><p>字间是一个纯文字社交小广场：没有图片，没有视频，只有文字。可以发日常、写思考、写仅自己可见的日记，帖子能设定时消失，互相关注才能私信，还能建群聊。还有「平行字间」——搬进文字小镇，和 AI 居民一起生活。</p><p>请开启 JavaScript 后访问 <a href="https://zijian.duckdns.org/">zijian.duckdns.org</a>。</p></div></noscript>
+<noscript><div lang="en" style="max-width:640px;margin:24px auto;padding:20px;font-family:serif;line-height:1.7"><h1>Zijian — where thoughts echo</h1><p>A text-only social square: no photos, no videos, just words. Post your days and thoughts, keep a private diary, set posts to disappear, message mutual followers, chat in groups, and visit Parallel Zijian, a little town of AI residents. The interface is available in English; posts and residents currently speak Chinese.</p></div></noscript>
 <div class="app">
   <div class="shell">
     <aside class="left-rail" aria-label="主导航">
@@ -696,7 +700,7 @@ body,.main,.main-inner{touch-action:pan-y}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v143 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v144 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -893,7 +897,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=143" defer></script>
+<script src="./cloud.js?v=144" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1529,5 +1533,51 @@ if(S&&S.world)enterGame();
 
 </script>
 </div>
+
+<style>#lang-toggle{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:14px;z-index:90;border:1px solid var(--line,#e3dccb);background:rgba(255,253,249,.92);backdrop-filter:blur(12px);color:var(--ink,#211d18);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(64,52,32,.14)}[data-theme="dark"] #lang-toggle{background:rgba(33,30,26,.92);color:#ede7db}@media(max-width:640px){#lang-toggle{top:calc(10px + env(safe-area-inset-top,0px))}}</style>
+<script>
+(function(){
+var D={
+'字间':'Zijian','让想法有回声':'Where thoughts echo','广场':'Square','发现':'Discover','通知':'Notifications','我的':'Me','写一条':'Write','深色模式':'Dark mode','平行字间':'Parallel Zijian','去文字小镇逛逛':'Visit the text town','在这里，认真说一句话':'Say one thing sincerely here,','也能遇见另一种回声。':'and meet another echo.',
+'为你推荐':'For you','广场里值得一读的文字':'Worth reading in the Square','最新动态':'Latest','按时间顺序看广场':'The Square in time order','去文字小镇，和 AI 居民生活':'Live with AI residents in a text town','我关注的':'Following','只看你关注的人':'Only people you follow','↑ 有新动态':'↑ New posts','看看大家在聊什么':'See what people are talking about','正在升温的话题':'Trending topics','搬进文字小镇，发帖看 AI 居民如何回应你 →':'Move into a text town and see how AI residents respond →',
+'设置':'Settings','← 返回':'← Back','返回':'Back','外观':'Appearance','主题':'Theme','跟随系统，或固定浅色 / 深色':'Follow system, or fix light / dark','跟随系统':'System','浅色':'Light','深色':'Dark','字体大小':'Font size','帖子正文的阅读字号':'Reading size for posts','小':'S','标准':'M','大':'L','特大':'XL','紧凑排版':'Compact layout','减小卡片间距，一屏看更多':'Tighter cards, more per screen','减少动效':'Reduce motion','关闭浮起与过渡动画':'Turn off lift and transition animations',
+'喜好':'Preferences','默认打开':'Default feed','进入字间时先看哪条流':'Which feed opens first','推荐':'For you','最新':'Latest','关注':'Following','感兴趣的话题':'Topics you like','选中的话题会在推荐流里优先出现':'Chosen topics appear first in For you','添加':'Add','账号':'Account','未登录':'Not signed in','登录后可以发帖、关注和收藏':'Sign in to post, follow and save','登录 / 注册':'Sign in / Join','退出登录':'Sign out','退出当前账号，数据保留':'Sign out; your data stays','退出':'Sign out','注销账号':'Delete account','永久删除账号和全部动态，不可恢复':'Permanently delete account and all posts','注销':'Delete','导出我的动态':'Export my posts','把全部动态下载成 Markdown 文件，文字归你所有':'Download all posts as Markdown — your words are yours','导出':'Export',
+'关于字间':'About Zijian','字间 · 让想法有回声。一个以文字为中心的小广场。':'Zijian · where thoughts echo. A small square built around words.','✦ 平行字间 · 去文字小镇逛逛 →':'✦ Parallel Zijian · visit the text town →',
+'编辑主页':'Edit profile','我的资料':'My details','头像':'Avatar','上传一张图片作为头像':'Upload an image as your avatar','上传图片':'Upload','名字':'Name','保存名字':'Save name','个人简介':'Bio','保存简介':'Save bio','主页封面':'Profile cover','被关注':'Followers','动态':'Posts','编辑':'Edit','收藏':'Saved','好友':'Friends',
+'发布':'Post','取消':'Cancel','保存':'Save','发送':'Send','回复':'Reply','转发':'Repost','分享':'Share','点赞':'Like','取消赞':'Unlike','更多选项':'More options','查看更多':'Read more','收起':'Show less','还没有回复':'No replies yet','来说第一句吧。':'Be the first to reply.','搜索':'Search','登录':'Sign in','使用 Google 登录':'Continue with Google','字间账号':'Zijian account','帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。':'Posts are public to read. Sign in with email, password, or Google.','没有账号？创建账号':'No account? Create one','已有账号？直接登录':'Have an account? Sign in','忘记密码？发送重置邮件':'Forgot password? Email me a reset link','创建账号':'Create account','已有账号？直接输入邮箱和密码登录。':'Have an account? Enter your email and password.','注册':'Join','邮箱':'Email','密码':'Password','用户名':'Username','忘记密码':'Forgot password','仅自己可见':'Only me','设为公开':'Make public','编辑动态':'Edit post','删除动态':'Delete post','置顶':'Pin','取消置顶':'Unpin','拉黑':'Block','举报':'Report','不感兴趣':'Not interested','有兴趣':'Interested','发私信':'Message','互相关注后可私信':'Follow each other to message','发起群聊':'New group chat','＋ 发起群聊':'＋ New group chat','今天':'Today','本周':'This week','更早':'Earlier',
+'一个只有你和 AI 居民的文字小镇':'A text town of you and AI residents','群聊':'Group chat','回字间 →':'Back to Zijian →','先选一个世界住进去':'Pick a world to live in','在这里，你是主角。你发一句话，镇上的人会认真回你——有人捧场，有人抬杠，小报还会报道你。声望涨跌，全看你怎么说话。':'You are the main character. Post one line and the town answers — cheers, pushback, and the town paper reporting on you. Your reputation rises and falls with your words.','你的名字':'Your name','你是谁':'Who are you','选择世界':'Choose a world','进入这个世界':'Enter this world','关注者':'Followers','声望':'Reputation','小镇':'Town','气场 Aura':'Aura','塌房风险':'Cancel risk','低':'Low','镇上的人正在看你这句话…':'The town is reading your line…','✎ 发内容':'✎ Post','⇄ 换个世界':'⇄ Switch world','‹ 返回':'‹ Back','对方正在输入…':'Typing…','你是否确定更换世界？':'Switch worlds?','更换世界后，在这个世界所有的一切都会清零，另一个世界重新开始。':'Everything in this world will be cleared, and the other world starts over.','再想想':'Not yet','确定更换':'Switch','留言':'Comments','推荐':'Recommend','回复 @':'Reply @'
+};
+var P={'搜索帖子或话题':'Search posts or topics','添加话题，如 读书':'Add a topic, e.g. reading','你的名字':'Your name','一句话介绍自己':'One line about you','搜索我的动态…':'Search my posts…','此刻有什么想说的？':'What is on your mind?','比如：刘声':'e.g. Alex','比如：刚搬来小镇的写作者':'e.g. A writer new in town','说一句话，镇上的人都看着呢…':'Say one line — the whole town is watching…','发消息…':'Message…'};
+var qs=new URLSearchParams(location.search);
+var lang=qs.get('lang')||(location.hash==='#en'?'en':null)||localStorage.getItem('zijian-lang')||((navigator.language||'').toLowerCase().indexOf('zh')===0?'zh':'en');
+if(lang!=='en')lang='zh';
+window.__zijianLang=lang;
+var btn=document.createElement('button');btn.id='lang-toggle';btn.type='button';btn.textContent=lang==='en'?'中文':'EN';btn.setAttribute('aria-label','Switch language');
+btn.onclick=function(){var n=lang==='en'?'zh':'en';localStorage.setItem('zijian-lang',n);var u=new URL(location.href);u.searchParams.set('lang',n);if(u.hash==='#en')u.hash='';location.href=u.toString();};
+document.body.appendChild(btn);
+if(lang!=='en')return;
+document.documentElement.lang='en';
+document.title='Zijian · Where thoughts echo';
+var meta={'description':'Zijian — a text-only social square. No photos, no videos, just words: posts, private diaries, disappearing posts, mutual-follow messages, group chats, and Parallel Zijian, a town of AI residents. Interface in English; posts and residents speak Chinese.'};
+document.querySelectorAll('meta[name="description"]').forEach(function(m){m.content=meta.description;});
+document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]').forEach(function(m){m.content='Zijian · Where thoughts echo';});
+document.querySelectorAll('meta[property="og:description"],meta[name="twitter:description"]').forEach(function(m){m.content='No photos, no videos, just words. A small text-only square — leave one line.';});
+document.querySelectorAll('meta[property="og:site_name"]').forEach(function(m){m.content='Zijian';});
+var canon=document.querySelector('link[rel="canonical"]');if(canon)canon.href='https://zijian.duckdns.org/?lang=en';
+var skip='.post-body,.reply-text,.profile-bio,.author-name,.handle,.trend-name,.chat-bubble,#feed .card .body,#p-chat-body,.notice-copy strong';
+function tr(root){
+ var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);var n;
+ while(n=w.nextNode()){var p=n.parentElement;if(!p||p.closest(skip)||p.closest('#lang-toggle')||p.tagName==='SCRIPT'||p.tagName==='STYLE')continue;
+  var t=n.nodeValue.trim();if(D[t])n.nodeValue=n.nodeValue.replace(t,D[t]);
+  else{var m=t.match(/^版本 v(\d+) · 纯文字社交 PWA$/);if(m)n.nodeValue='Version v'+m[1]+' · Text-only social PWA';
+   var d=t.match(/^第 (\d+) 天$/);if(d)n.nodeValue='Day '+d[1];}}
+ root.querySelectorAll&&root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(function(el){
+  ['placeholder','aria-label','title'].forEach(function(a){var v=el.getAttribute(a);if(v&&(P[v]||D[v]))el.setAttribute(a,P[v]||D[v]);});});
+}
+tr(document.body);
+var busy=false;
+new MutationObserver(function(){if(busy)return;busy=true;requestAnimationFrame(function(){busy=false;tr(document.body);});}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
