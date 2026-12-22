@@ -721,7 +721,7 @@ html[lang="en"] .post-body{font-family:Georgia,Charter,"Iowan Old Style","Times 
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v146 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v147 · 纯文字社交 PWA</p><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -918,7 +918,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=146" defer></script>
+<script src="./cloud.js?v=147" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -991,11 +991,24 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 .world{padding:18px}.world:hover{border-color:var(--teal)}
 }
 
+
+#parallel-app header{flex-wrap:wrap;row-gap:8px}
+#parallel-app .logo{flex:0 0 auto;overflow:hidden}
+#parallel-app header>div:nth-child(2){flex:1 1 180px;min-width:0}
+#parallel-app h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#parallel-app .sub{overflow-wrap:anywhere}
+#parallel-app #friends-btn,#parallel-app #group-btn,#parallel-app a.back{flex:0 0 auto;white-space:nowrap}
+#parallel-app .wrap{width:100%;box-sizing:border-box}
+#parallel-app .card{box-sizing:border-box;max-width:100%;overflow:hidden}
+#parallel-app .worlds{grid-template-columns:repeat(2,minmax(0,1fr))}
+#parallel-app .world{min-width:0;overflow-wrap:anywhere}
+#parallel-app input[type=text],#parallel-app textarea{box-sizing:border-box;max-width:100%}
+@media(max-width:640px){#parallel-app header{gap:8px}#parallel-app h1{font-size:20px}#parallel-app .worlds{grid-template-columns:1fr 1fr}}
 #parallel-app{position:fixed;inset:0;height:100dvh;overflow-y:scroll;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;background:var(--bg,#f6f3ec);z-index:60}</style>
 
 <div class="wrap">
 <header>
-<div class="logo">平</div>
+<div class="logo" aria-hidden="true">✦</div>
 <div>
 <h1>平行字间</h1>
 <div class="sub" id="head-sub">一个只有你和 AI 居民的文字小镇</div>

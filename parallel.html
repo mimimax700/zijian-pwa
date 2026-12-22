@@ -73,12 +73,25 @@ header{padding:10px 2px 18px}h1{font-size:26px}.logo{width:48px;height:48px;font
 .stats{gap:12px}.stat{padding:12px}
 .world{padding:18px}.world:hover{border-color:var(--teal)}
 }
+
+#parallel-app header{flex-wrap:wrap;row-gap:8px}
+#parallel-app .logo{flex:0 0 auto;overflow:hidden}
+#parallel-app header>div:nth-child(2){flex:1 1 180px;min-width:0}
+#parallel-app h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#parallel-app .sub{overflow-wrap:anywhere}
+#parallel-app #friends-btn,#parallel-app #group-btn,#parallel-app a.back{flex:0 0 auto;white-space:nowrap}
+#parallel-app .wrap{width:100%;box-sizing:border-box}
+#parallel-app .card{box-sizing:border-box;max-width:100%;overflow:hidden}
+#parallel-app .worlds{grid-template-columns:repeat(2,minmax(0,1fr))}
+#parallel-app .world{min-width:0;overflow-wrap:anywhere}
+#parallel-app input[type=text],#parallel-app textarea{box-sizing:border-box;max-width:100%}
+@media(max-width:640px){#parallel-app header{gap:8px}#parallel-app h1{font-size:20px}#parallel-app .worlds{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-<div class="logo">平</div>
+<div class="logo" aria-hidden="true">✦</div>
 <div>
 <h1>平行字间</h1>
 <div class="sub" id="head-sub">一个只有你和 AI 居民的文字小镇</div>
