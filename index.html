@@ -794,7 +794,7 @@ html[data-theme="dark"] .mobile-nav button.active{color:#7fd3ba}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v157 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v158 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -991,7 +991,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=157" defer></script>
+<script src="./cloud.js?v=158" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1355,7 +1355,7 @@ if(commentDraft.postId!==p.id)return '';
 const target=commentDraft.ci!=null&&p.comments&&p.comments[commentDraft.ci]?p.comments[commentDraft.ci].name:null;
 const ph=target?(isEn()?'Reply to '+target+'…':'回复 '+target+'…'):(isEn()?'Write a comment…':'写留言…');
 return `<div style="display:flex;gap:8px;margin-top:10px;align-items:center">
-<input type="text" id="p-comment-input" maxlength="200" value="${esc(commentDraft.text)}" placeholder="${esc(ph)}" oninput="commentDraft.text=this.value" onkeydown="if(event.key==='Enter')sendComment(${p.id})" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;background:#fff;color:var(--ink)">
+<input type="text" id="p-comment-input" maxlength="200" value="${esc(commentDraft.text)}" placeholder="${esc(ph)}" oninput="commentDraft.text=this.value" onkeydown="if(event.key==='Enter')sendComment(${p.id})" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:16px;background:#fff;color:var(--ink)">
 <button onclick="sendComment(${p.id})" style="border:0;border-radius:999px;background:linear-gradient(135deg,#237a63,#185a4a);color:#fff;font-weight:700;padding:9px 18px;cursor:pointer;font:inherit;flex:none">${isEn()?'Send':'发送'}</button></div>`;
 }
 function commentsHtml(p){
@@ -2196,6 +2196,18 @@ body.parallel-open .app,body.parallel-open .mobile-nav,body.parallel-open .mobil
 #parallel-app{overflow-y:auto!important;scrollbar-gutter:auto!important}
 .avatar,.av{overflow:hidden!important}
 html[lang="en"] .avatar,html[lang="en"] .av{font-size:15px!important;letter-spacing:0!important}
+</style>
+<style>
+/* v158 mobile right-edge clipping fix: iOS auto-zooms on <16px inputs, shifting page right */
+#parallel-app{overflow-x:clip!important;width:100%;max-width:100vw}
+#parallel-app .wrap{max-width:min(560px,100%)}
+@media(min-width:900px){#parallel-app .wrap{max-width:min(720px,100%)}}
+#parallel-app .card{max-width:100%;overflow:hidden}
+#parallel-app img{max-width:100%;height:auto}
+#parallel-app input,#parallel-app textarea{font-size:16px!important}
+#parallel-app .news-body,#parallel-app .p-body{overflow-wrap:anywhere}
+#parallel-app .p-meta{flex-wrap:wrap}
+#feed>div{max-width:100%}
 </style>
 </body>
 </html>
