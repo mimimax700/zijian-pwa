@@ -258,6 +258,8 @@ S.bonds=obj(S.bonds);Object.keys(S.bonds).forEach(k=>{S.bonds[k]=Math.max(0,Math
 S.chronicle=arr(S.chronicle).filter(c=>c&&typeof c==='object').map(c=>({day:Math.max(1,num(c.day,S.day)),t:String(c.t??'')})).filter(c=>c.t);
 S.story=obj(S.story);S.story.ch=Math.max(0,Math.min(4,Math.floor(num(S.story.ch,0))));S.story.done=arr(S.story.done).map(n=>num(n,-1)).filter(n=>n>=0);
 S.lastVisit=typeof S.lastVisit==='string'?S.lastVisit:'';S.streak=Math.max(0,Math.floor(num(S.streak,0)));S.ambientAt=num(S.ambientAt,0);
+S.eventLog=obj(S.eventLog);S.eventLog.day=Math.max(0,Math.floor(num(S.eventLog.day,0)));S.eventLog.count=Math.max(0,Math.floor(num(S.eventLog.count,0)));
+S.eventSeen=arr(S.eventSeen).map(String);S.eventQueue=arr(S.eventQueue).filter(q=>q&&typeof q==='object'&&q.tpl&&Array.isArray(q.tpl.opts)).map(q=>({dueDay:Math.max(1,num(q.dueDay,S.day+1)),tpl:q.tpl,a:str(q.a,'居民'),b:str(q.b,'居民')}));
 S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[]).length*2);});
 }
 function safe(fn){try{fn();}catch(e){console.warn('parallel render recovered',e);}}
@@ -286,6 +288,7 @@ function renderStory(){const el=document.querySelector('#p-story');if(!el)return
 const ch=(S.story&&S.story.ch)||0;const cur=CHAPTERS[ch];
 el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-family:serif;font-size:15px">📖 '+(cur?cur.title:'主线已完结 · 镇志留名')+'</b><span style="color:var(--muted);font-size:11.5px">'+(S.streak>1?'连续到访 '+S.streak+' 天':'')+'</span></div>'
 +(cur?'<div style="font-size:13px;color:var(--muted);margin-top:3px"><span>目标：</span><span>'+cur.goal+'</span><span>（'+cur.reward+'）</span></div>':'<div style="font-size:13px;color:var(--muted);margin-top:3px">你已经是镇上的一部分了，日子慢慢过。</div>')
++'<button onclick="walkTown()" style="margin-top:10px;border:1px solid #e3d3a8;background:#fffdf8;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#8a6d1f">🎲 '+(isEn()?'Stroll around town (1 energy) · random events':'出门逛逛（精力-1）· 随机事件')+'</button>'
 +((S.chronicle||[]).length?'<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--teal)">镇志 · 大事记（'+S.chronicle.length+'）</summary><div style="margin-top:6px;font-size:13px;line-height:1.9;font-family:serif">'+[...S.chronicle].reverse().slice(0,20).map(c=>'第'+c.day+'天 · '+esc(c.t)).join('<br>')+'</div></details>':'');}
 function dailyReturn(){migrate();const today=new Date().toDateString();if(!S||S.lastVisit===today)return;
 const yest=new Date(Date.now()-864e5).toDateString();const returning=!!S.lastVisit;
@@ -394,6 +397,15 @@ d.innerHTML=`<div class="p-head"><div class="av" style="background:#1f6f5c">${es
 </div>${comments?`<div style="margin-top:6px">${comments}</div>`:''}${commentBox(p)}${p.delta?`<div class="p-meta"><span class="delta ${p.delta>0?'up':'down'}">声望 ${p.delta>0?'+':''}${p.delta}</span><span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span></div>`:''}`;
 return d;
 }
+if(p.kind==='event'&&p.event){
+d.className='card post';d.style.cssText='background:linear-gradient(135deg,#fff8ec,#fdf0ec);border:1.5px solid #e8b04a;box-shadow:0 6px 20px rgba(180,120,20,.16)';
+d.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><div style="font-size:30px">${esc(p.event.icon||'🎲')}</div><div><div style="font-family:serif;font-size:17px;font-weight:900">${esc(p.event.title)}</div><div style="font-size:11.5px;color:#b45309;font-weight:700;letter-spacing:.08em">${p.event.follow?(isEn()?'FOLLOW-UP':'事件后续'):(isEn()?'RANDOM TOWN EVENT':'随机事件')} · ${esc(p.event.a)} / ${esc(p.event.b)}</div></div></div>
+<div class="p-body" style="margin-top:8px">${esc(p.event.desc)}</div>
+${p.done==null?p.event.opts.map((o,i)=>`<button onclick="chooseRandomEvent(${p.id},${i})" style="display:block;width:100%;text-align:left;margin-top:8px;border:1px solid #e3d3a8;background:#fffdf8;border-radius:14px;padding:11px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)">${esc(o.t)}<span style="display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px">${o.energy?(isEn()?'Energy -1 · ':'精力-1 · '):''}${isEn()?'Rep':'声望'} ${o.rep>=0?'+':''}${o.rep} · ${isEn()?'Fans':'关注者'} +${o.fans} · Aura +${o.aura}${o.bond?' · '+(isEn()?'Bond':'好感')+' +'+o.bond:''}</span></button>`).join('')
+:`<div style="margin-top:10px;background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:14px;line-height:1.7"><b>${isEn()?'You chose':'你选择了'}「${esc(p.doneText||'')}」</b><br>${esc(p.result||'')}</div>`}
+<div class="p-meta"><button onclick="actResident(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:0">♥ ${p.likes||0}</button><button onclick="openComment(${p.id})" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:0">💬 ${isEn()?'Comments':'留言'} ${(p.comments||[]).length}</button></div>${commentsHtml(p)}${commentBox(p)}`;
+return d;
+}
 d.className='card post'+(p.news?' news':'');if(p.kind==='dm'){d.style.background='#eef6f2';d.style.borderColor='#bcd8cc';}if(p.kind==='choice'){d.style.background='linear-gradient(135deg,#fdf0ec,#fbe3da)';d.style.borderColor='#f0c4b2';}
 d.innerHTML=`<div class="p-head"><div class="av" style="background:${p.color}">${esc(p.name[0])}</div>
 <div><div class="p-name">${esc(p.name)}${p.news?' 🗞':''}</div><div class="p-role">${esc(p.role)}</div></div></div>
@@ -409,6 +421,7 @@ $('#setup').classList.add('hidden');
 $('#game').classList.remove('hidden');
 $('#composer').classList.remove('hidden');
 migrate();safe(dailyReturn);safe(renderStats);safe(renderFeed);
+setTimeout(()=>maybeRandomEvent('enter'),1400);
 }
 $('#start-btn').onclick=()=>{
 const name=$('#my-name').value.trim()||'刘声';
@@ -544,6 +557,7 @@ toast('镇上信号不好，居民简单回了几句');
 $('#typing').classList.add('hidden');
 $('#post-btn').disabled=false;
 save();safe(renderStats);safe(renderFeed);
+setTimeout(()=>maybeRandomEvent('post'),900);
 }
 };
 function focusCommentInput(){const i=document.querySelector('#p-comment-input');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length);}catch(e){}}}
@@ -625,6 +639,165 @@ S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));remember
 save();renderStats();renderFeed();
 toast(which==='a'?c.aResult:c.bResult);
 };
+
+
+// ===== 随机事件系统：像游戏一样，镇上每天都有新鲜事 =====
+const EVENTS=[
+{id:'market',icon:'🧺',title:'集市开张了',desc:'{w}今天赶集，{a}的摊子前围满了人，{b}在一旁吆喝。空气里都是炒货和糖葫芦的味道。',opts:[
+{t:'挤进去逛逛，买点小东西',r:'你买了一兜炒栗子，分给周围的人，{a}笑着多塞了你一把。',rep:2,fans:15,aura:10,bond:4},
+{t:'帮{a}看会儿摊子',r:'你帮{a}招呼客人，忙得满头汗，{a}说下次赶集还找你。',rep:3,fans:20,aura:12,bond:7,energy:1},
+{t:'站远点看热闹',r:'你看着人来人往，{b}冲你招手，你摆摆手笑了。',rep:0,fans:5,aura:5,bond:1}]},
+{id:'quarrel',icon:'🗣️',title:'邻里吵起来了',desc:'{a}和{b}在街口吵得面红耳赤，起因是晾衣绳占了道。围观的人越聚越多。',opts:[
+{t:'上前劝和，各退一步',r:'你把两边都哄笑了，晾衣绳挪了半尺，{a}和{b}握手言和。',rep:4,fans:25,aura:15,bond:6},
+{t:'帮{a}说话',r:'{a}感激地看你一眼，{b}哼了一声走了，这梁子算结下了。',rep:1,fans:10,aura:8,bond:5},
+{t:'默默围观吃瓜',r:'你看完全程，晚上把这事写进了帖子，评论区笑翻了。',rep:0,fans:18,aura:6,bond:0}]},
+{id:'found',icon:'👛',title:'捡到一个钱包',desc:'你在路边捡到一个钱包，里面有证件和几百块钱，证件上是{a}的名字。',opts:[
+{t:'立刻送去还给{a}',r:'{a}正急得团团转，接过钱包连声道谢，非要请你吃饭。',rep:5,fans:30,aura:18,bond:9},
+{t:'发帖寻人，让小报扩散',r:'帖子一发，{a}半小时就找来了，镇上人都夸你靠谱。',rep:4,fans:45,aura:15,bond:7},
+{t:'交给{b}帮忙打听',r:'{b}消息灵通，很快联系上{a}，功劳分了你一半。',rep:3,fans:15,aura:10,bond:5}]},
+{id:'storm',icon:'⛈️',title:'天气说变就变',desc:'刚才还晴空万里，转眼暴雨倾盆。{a}的摊子没遮没拦，货都快淋湿了。',opts:[
+{t:'冲过去帮{a}收摊',r:'你浑身湿透，货保住了。{a}塞给你一把伞，说这是镇上的规矩。',rep:4,fans:20,aura:15,bond:8,energy:1},
+{t:'招呼大家到屋檐下躲雨',r:'一群人挤在屋檐下聊天，{b}讲了个笑话，雨声里全是笑声。',rep:3,fans:25,aura:12,bond:5},
+{t:'跑回家，雨天适合写字',r:'你听着雨声写了一下午，帖子意外地受欢迎。',rep:1,fans:20,aura:10,bond:0}]},
+{id:'visitor',icon:'🧳',title:'来了个神秘访客',desc:'一个背着大包的外乡人在镇口徘徊，逢人就问：{me}住在哪儿？{a}警惕地看着他。',opts:[
+{t:'主动上前打招呼',r:'原来是看了你帖子的读者，专程来{w}看看。{a}这才放下戒心。',rep:3,fans:60,aura:15,bond:3},
+{t:'让{a}先探探虚实',r:'{a}盘问半天，确认是慕名而来，还顺手卖了他一堆特产。',rep:2,fans:35,aura:10,bond:5},
+{t:'躲起来观察一会儿',r:'访客在镇上转了一圈，拍了好多照片发网上，{w}小火了一把。',rep:1,fans:50,aura:8,bond:0}]},
+{id:'shop',icon:'🎉',title:'新店开张',desc:'{a}的新店今天开张，门口摆了花篮，{b}在帮忙发传单，路过的人都探头看。',opts:[
+{t:'进去捧场，买第一单',r:'你是开张第一位客人，{a}把你的名字写在了店里的纪念墙上。',rep:3,fans:20,aura:12,bond:7},
+{t:'发帖帮{a}宣传',r:'你的帖子带来了不少客人，{a}忙到打烊，私信说改天请你。',rep:4,fans:40,aura:14,bond:8},
+{t:'路过道声恭喜',r:'{a}笑着拱手，说开张大吉，见者有份，塞给你一颗糖。',rep:1,fans:8,aura:6,bond:3}]},
+{id:'lostcat',icon:'🐱',title:'寻猫启事',desc:'{a}家的橘猫不见了，急得在街上到处喊。{b}说早上在河边见过它。',opts:[
+{t:'跟着{a}一起找',r:'你们在柴火垛后面找到了它，它正睡得香。{a}抱着猫又哭又笑。',rep:4,fans:25,aura:14,bond:8,energy:1},
+{t:'发帖全镇寻猫',r:'帖子被转发了几十次，有人在屋顶发现了它，全镇接力抱了下来。',rep:4,fans:55,aura:15,bond:6},
+{t:'安慰{a}，猫会自己回来',r:'傍晚橘猫真的自己溜达回来了，{a}说你这张嘴开过光。',rep:2,fans:12,aura:8,bond:4}]},
+{id:'festival',icon:'🏮',title:'节日筹备中',desc:'镇上要办节庆活动，{a}负责统筹，正愁人手不够，{b}在旁边列清单。',opts:[
+{t:'报名当志愿者',r:'你分到了挂灯笼的活，{a}说你干活利索，明年还找你。',rep:4,fans:30,aura:15,bond:7,energy:1},
+{t:'出个创意点子',r:'你的点子被采纳了，{b}把你的名字写进了节目单致谢里。',rep:3,fans:35,aura:16,bond:5},
+{t:'赞助一点物资',r:'你送去了几箱饮料，{a}在广播里念了你的名字。',rep:3,fans:20,aura:12,bond:6}]},
+{id:'help',icon:'🛠️',title:'谁来搭把手',desc:'{a}家的屋顶漏了，正踩着梯子发愁。{b}在下面扶着梯子，嘴里念叨着天气预报。',opts:[
+{t:'爬上去帮忙修',r:'你和{a}忙活一下午，屋顶补好了。{a}留你吃了晚饭。',rep:4,fans:18,aura:14,bond:8,energy:1},
+{t:'在下面递工具扶梯子',r:'你和{b}配合默契，{a}在上面喊：下面两位，靠谱！',rep:3,fans:15,aura:11,bond:6},
+{t:'帮忙联系专业师傅',r:'师傅来得很快，{a}说还是你有办法。',rep:2,fans:10,aura:9,bond:5}]},
+{id:'rumor',icon:'👂',title:'镇上传起了流言',desc:'不知道谁传的，说{me}要离开{w}了。{a}跑来问你是不是真的，{b}在一旁竖着耳朵。',opts:[
+{t:'发帖澄清：我不走',r:'帖子一发，评论区全是挽留和松一口气，{a}说就知道是谣言。',rep:3,fans:40,aura:12,bond:5},
+{t:'笑着反问：谁说的？',r:'{b}支支吾吾，原来是他听岔了。流言不攻自破，还多了个笑话。',rep:2,fans:25,aura:10,bond:4},
+{t:'不回应，让流言自己散',r:'流言传了两天没人信，自己散了。{a}说你这定力可以。',rep:1,fans:15,aura:9,bond:2}]},
+{id:'contest',icon:'🏆',title:'镇上办起了比赛',desc:'{a}张罗了一场比赛，奖品不大，面子不小。{b}已经报名了，正冲你挑眉毛。',opts:[
+{t:'报名参赛，全力以赴',r:'你拿了第二名，{b}第一。输得心服口服，约好明年再战。',rep:4,fans:45,aura:18,bond:6,energy:1},
+{t:'当评委，公正打分',r:'你打分公道，{a}说下次还请你坐镇。',rep:3,fans:25,aura:13,bond:5},
+{t:'在台下给{b}加油',r:'{b}夺冠后第一个冲下来跟你击掌，说有你加油不一样。',rep:2,fans:20,aura:10,bond:7}]},
+{id:'oldphoto',icon:'📷',title:'翻出一张老照片',desc:'{a}翻出一张几十年前的老照片，照片里是年轻时的{b}和半个镇子的人。',opts:[
+{t:'帮{a}把照片发到网上',r:'照片火了，老人们在评论区认人，{b}讲起了当年的故事。',rep:4,fans:65,aura:16,bond:6},
+{t:'坐下来听{a}讲当年',r:'一壶茶喝完，你听了半部{w}的历史，{a}说你是个好听众。',rep:3,fans:15,aura:14,bond:8},
+{t:'提议办个老照片展',r:'提议被采纳了，{a}当场拍板，你的名字上了筹备名单。',rep:4,fans:35,aura:17,bond:7}]},
+{id:'power',icon:'🕯️',title:'突然停电了',desc:'整个{w}停电了，街上一片漆黑。{a}点起了蜡烛，{b}在群里喊大家出来看星星。',opts:[
+{t:'出门和大家看星星',r:'没有灯光的夜空星星格外亮，{b}指着银河讲故事，难忘的一晚。',rep:3,fans:30,aura:16,bond:6},
+{t:'帮{a}挨家送蜡烛',r:'你们提着灯笼走遍半个镇子，{a}说这叫患难见真情。',rep:4,fans:25,aura:15,bond:8,energy:1},
+{t:'在家点蜡烛写帖子',r:'烛光下写的帖子格外动人，评论区说看哭了。',rep:2,fans:35,aura:13,bond:0}]},
+{id:'gift',icon:'🎁',title:'收到一份神秘礼物',desc:'你家门口放着一个包裹，没有署名。{a}路过说，早上看见{b}鬼鬼祟祟的。',opts:[
+{t:'拆开看看',r:'里面是镇上的特产和一张纸条：谢谢你来到{w}。字迹像是{b}的。',rep:2,fans:20,aura:12,bond:6},
+{t:'发帖感谢送礼的人',r:'帖子下{b}默默点了个赞，什么也没说。大家都懂了。',rep:3,fans:30,aura:13,bond:7},
+{t:'把礼物分给邻居们',r:'特产分了一圈，{a}说你这人，福气就是这么攒的。',rep:4,fans:25,aura:14,bond:5}]}];
+const EVENT_FOLLOW=[
+{title:'后续 · {a}来道谢',desc:'昨天的事有了回音：{a}专程来找你，手里提着东西，说什么也要当面谢谢。',opts:[
+{t:'收下心意，留{a}喝茶',r:'一壶茶聊到天黑，{a}说以后有事尽管开口。',rep:2,fans:15,aura:10,bond:6},
+{t:'婉拒，说举手之劳',r:'{a}把东西放下就跑，你追都追不上。镇上人说你实在。',rep:3,fans:20,aura:11,bond:5}]},
+{title:'后续 · 小报追踪报道',desc:'小报把昨天的事写成了专题，{b}在评论区补充了好多细节，热度还没散。',opts:[
+{t:'转发并说说心里话',r:'你的转发又带了一波热度，{b}说这才是{w}的样子。',rep:3,fans:40,aura:12,bond:4},
+{t:'低调点赞，不多说',r:'热度慢慢散了，但镇上人都记住了这件事。',rep:2,fans:18,aura:9,bond:3}]},
+{title:'后续 · {b}请你帮忙',desc:'因为昨天的事，{b}觉得你靠谱，找上门来请你帮个小忙。',opts:[
+{t:'爽快答应',r:'忙帮完了，{b}说欠你一个人情，记在小本本上了。',rep:3,fans:15,aura:11,bond:7,energy:1},
+{t:'这次真没空，改天',r:'{b}表示理解，说改天请你吃饭，不帮忙也吃。',rep:1,fans:8,aura:6,bond:3}]}];
+const EVENTS_EN=[
+{id:'market',icon:'🧺',title:'Market day in town',desc:'{w} is holding a market. A crowd gathers at {a}\'s stall while {b} calls out prices.',opts:[
+{t:'Browse and buy something small',r:'You share roasted chestnuts around; {a} slips you an extra handful.',rep:2,fans:15,aura:10,bond:4},
+{t:'Help {a} run the stall',r:'You work up a sweat helping customers. {a} wants you back next market day.',rep:3,fans:20,aura:12,bond:7,energy:1},
+{t:'Watch from a distance',r:'{b} waves at you across the crowd. You wave back, smiling.',rep:0,fans:5,aura:5,bond:1}]},
+{id:'found',icon:'👛',title:'A lost wallet',desc:'You find a wallet by the road. The ID inside belongs to {a}.',opts:[
+{t:'Return it to {a} right away',r:'{a} was frantic. The wallet is back, and dinner is on them.',rep:5,fans:30,aura:18,bond:9},
+{t:'Post about it so word spreads',r:'{a} shows up within the hour. The whole town calls you reliable.',rep:4,fans:45,aura:15,bond:7},
+{t:'Ask {b} to spread the word',r:'{b} knows everyone. {a} is found fast, credit shared.',rep:3,fans:15,aura:10,bond:5}]},
+{id:'storm',icon:'⛈️',title:'Sudden downpour',desc:'Blue skies turn to a storm in minutes. {a}\'s stall has no cover and the goods are getting soaked.',opts:[
+{t:'Dash over and help {a} pack up',r:'You are drenched, the goods are safe. {a} insists you take the umbrella.',rep:4,fans:20,aura:15,bond:8,energy:1},
+{t:'Gather everyone under the eaves',r:'A crowd shelters together; {b} tells a joke over the rain.',rep:3,fans:25,aura:12,bond:5},
+{t:'Run home and write by the rain',r:'Your rainy-day post does surprisingly well.',rep:1,fans:20,aura:10,bond:0}]},
+{id:'lostcat',icon:'🐱',title:'Missing cat',desc:'{a}\'s ginger cat is missing. {b} swears it was by the river this morning.',opts:[
+{t:'Search together with {a}',r:'Found asleep behind the firewood. {a} laughs and cries at once.',rep:4,fans:25,aura:14,bond:8,energy:1},
+{t:'Post a town-wide search',r:'Dozens of shares later, someone spots it on a roof. Town relay rescue.',rep:4,fans:55,aura:15,bond:6},
+{t:'Reassure {a} it will return',r:'By evening the cat strolls home. {a} says your words are magic.',rep:2,fans:12,aura:8,bond:4}]},
+{id:'festival',icon:'🏮',title:'Festival preparations',desc:'The town festival needs hands. {a} is coordinating, {b} is making lists.',opts:[
+{t:'Volunteer to help',r:'You hang lanterns all afternoon. {a} books you for next year.',rep:4,fans:30,aura:15,bond:7,energy:1},
+{t:'Pitch a creative idea',r:'Your idea makes the program, with your name in the credits.',rep:3,fans:35,aura:16,bond:5},
+{t:'Donate some supplies',r:'Your drinks arrive; {a} thanks you over the loudspeaker.',rep:3,fans:20,aura:12,bond:6}]},
+{id:'power',icon:'🕯️',title:'The power goes out',desc:'All of {w} goes dark. {a} lights candles; {b} calls everyone out to see the stars.',opts:[
+{t:'Go stargazing with everyone',r:'Without streetlights the Milky Way is unreal. {b} tells stories.',rep:3,fans:30,aura:16,bond:6},
+{t:'Deliver candles with {a}',r:'You walk half the town by lantern light. {a} calls it true friendship.',rep:4,fans:25,aura:15,bond:8,energy:1},
+{t:'Write by candlelight at home',r:'The candlelit post moves people. Comments say it made them cry.',rep:2,fans:35,aura:13,bond:0}]}];
+function fillEv(s,a,b){return String(s||'').replaceAll('{a}',a).replaceAll('{b}',b).replaceAll('{w}',world().name).replaceAll('{me}',S.name);}
+function spawnEvent(tpl,a,b,isFollow){
+const post={id:uid(),kind:'event',name:(tpl.icon||'🎲')+' '+(isEn()?'Town event':'小镇事件'),role:isEn()?'Something is happening':'镇上新鲜事',color:'#e8734a',likes:8+Math.floor(Math.random()*60),comments:[],
+event:{id:tpl.id||'follow',icon:tpl.icon||'🔁',title:fillEv(tpl.title,a,b),desc:fillEv(tpl.desc,a,b),a:a,b:b,follow:!!isFollow,
+opts:tpl.opts.map(o=>({t:fillEv(o.t,a,b),r:fillEv(o.r,a,b),rep:o.rep||0,fans:o.fans||0,aura:o.aura||0,bond:o.bond||0,energy:o.energy||0}))}};
+S.posts.push(post);
+S.trending=[post.event.title.replace(/^后续 · |^Follow-up · /,''),...(S.trending||[])].filter((v,i,arr)=>arr.indexOf(v)===i).slice(0,4);
+S.history.push('小镇事件：'+post.event.title);remember('镇上发生事件「'+post.event.title+'」，涉及'+a+'和'+b);
+toast((tpl.icon||'🎲')+' '+(isEn()?'A town event just happened':'镇上出新鲜事了：'+post.event.title));
+save();safe(renderStats);safe(renderFeed);
+return post;}
+function maybeRandomEvent(source){
+try{migrate();if(!S||!S.world)return false;
+if(S.posts.some(p=>p.kind==='event'&&!p.done))return false;
+if(!S.eventLog||S.eventLog.day!==S.day)S.eventLog={day:S.day,count:0};
+// 后续链优先：到期就触发
+const due=(S.eventQueue||[]).findIndex(q=>q&&q.dueDay<=S.day);
+if(due>=0){const q=S.eventQueue.splice(due,1)[0];S.eventLog.count++;spawnEvent(q.tpl,q.a,q.b,true);return true;}
+if(S.eventLog.count>=2)return false;
+const prob=source==='walk'?1:source==='enter'?0.75:0.3;
+if(Math.random()>prob)return false;
+const pool=world().residents.filter(r=>!r.news);
+const pair=shuffled(pool).slice(0,2);
+const bank=isEn()?EVENTS_EN:EVENTS;
+let cands=bank.filter(e=>!(S.eventSeen||[]).includes(e.id));
+if(!cands.length){S.eventSeen=[];cands=bank;}
+const tpl=pick(cands);
+S.eventSeen=[...(S.eventSeen||[]),tpl.id].slice(-10);
+S.eventLog.count++;
+spawnEvent(tpl,pair[0].name,pair[1].name,false);
+return true;}catch(e){console.warn('event spawn recovered',e);return false;}}
+window.walkTown=function(){migrate();if(!S)return;
+if(S.posts.some(p=>p.kind==='event'&&!p.done)){toast(isEn()?'An event is waiting for your choice':'有个事件正等你拿主意呢');window.scrollTo({top:0,behavior:'smooth'});return;}
+if(S.energy<=0){toast(isEn()?'Out of energy today':'今天精力用完了，明天再逛');return;}
+S.energy--;save();safe(renderStats);
+if(!maybeRandomEvent('walk')){S.aura=(S.aura||0)+5;toast(isEn()?'A quiet walk. Aura +5':'逛了一圈，镇上风平浪静，气场 +5');save();safe(renderStats);try{localAmbient();}catch(_){}}
+window.scrollTo({top:0,behavior:'smooth'});};
+window.chooseRandomEvent=function(id,idx){migrate();
+const p=S&&S.posts.find(x=>x.id===id);if(!p||p.done||!p.event)return;
+const o=p.event.opts[idx];if(!o)return;
+p.done=idx;p.doneText=o.t;p.result=o.r;
+S.rep=Math.max(0,Math.min(100,S.rep+o.rep));S.fans=Math.max(0,S.fans+o.fans);
+S.aura=(S.aura||0)+o.aura;if(o.energy)S.energy=Math.max(0,S.energy-o.energy);
+if(o.bond){addBond(p.event.a,o.bond);addBond(p.event.b,Math.ceil(o.bond/2));}
+updateRisk(o.rep);
+S.history.push('事件抉择：'+p.event.title+' → '+o.t);
+remember('事件「'+p.event.title+'」你选择了'+o.t+'。'+o.r);
+chronicle('事件「'+p.event.title.slice(0,24)+'」：'+o.t);
+// 居民围绕事件探讨
+const discuss=isEn()?['Heard about it? '+S.name+' handled that well.','I was there. What a scene.','This is why I love this town.','{a}, tell us the details!']:
+['听说了吗？'+S.name+'这事办得漂亮。','我当时就在现场，那叫一个热闹。','这就是咱们镇子的人情味啊。','{a}，快展开讲讲细节！','这事能聊一个礼拜，我先占个座。'];
+const pool=world().residents.filter(r=>!r.news&&r.name!==S.name);
+shuffled(pool).slice(0,2+Math.floor(Math.random()*2)).forEach(r=>{
+(p.comments=p.comments||[]).push({name:r.name,role:r.role,color:r.color,text:pick(discuss).replace('{a}',p.event.a),likes:3+Math.floor(Math.random()*50),replies:[]});});
+if(p.comments.length>1){const f=p.comments[0];(f.replies=f.replies||[]).push({name:p.event.a,color:(world().residents.find(r=>r.name===p.event.a)||{}).color||'#8a8175',to:f.name,text:isEn()?'Thanks everyone. '+S.name+' really came through.':'谢谢大家，'+S.name+'是真靠谱。'});}
+// 小报报道
+const news=world().residents.find(r=>r.news);
+if(news&&Math.random()<0.6){S.posts.push({id:uid(),comments:[],name:news.name,role:news.role,color:news.color,news:true,
+text:(isEn()?'【Town report】':'【'+world().name+'小报】')+p.event.title+'。'+o.r,likes:20+Math.floor(Math.random()*100)});}
+// 事件后续链：明天还有下文
+if(!p.event.follow&&Math.random()<0.65){S.eventQueue=S.eventQueue||[];
+S.eventQueue.push({dueDay:S.day+1,tpl:pick(EVENT_FOLLOW),a:p.event.a,b:p.event.b});}
+save();safe(renderStats);safe(renderFeed);
+toast(o.r.length>42?o.r.slice(0,42)+'…':o.r);};
 
 // 居民互聊引擎：居民之间互相留言、回复、群聊互 cue（AI 离线时本地模板兜底）
 const INTER={
