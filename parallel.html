@@ -60,6 +60,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 #risk-wrap{margin:0 2px 12px;font-size:12px;color:var(--muted)}
 #risk-bar{height:6px;background:#e7dfd2;border-radius:99px;overflow:hidden;margin-top:4px}
 #risk-fill{height:100%;width:10%;background:#1f6f5c;border-radius:99px;transition:.5s}
+#parallel-app .card{background-image:radial-gradient(rgba(160,130,80,.05) 1px,transparent 1px);background-size:14px 14px}
 #ai-status{font-size:11.5px;color:var(--muted);text-align:right;margin:-8px 2px 10px;opacity:.85}
 @media(min-width:900px){
 .wrap{max-width:720px;padding:28px 24px 130px}
@@ -129,6 +130,7 @@ header{padding:10px 2px 18px}h1{font-size:26px}.logo{width:48px;height:48px;font
 <div id="ai-status"></div>
 <div id="risk-wrap">塌房风险 <b id="risk-label">低</b><div id="risk-bar"><div id="risk-fill"></div></div></div>
 <div id="trending" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
+<div id="p-story" class="card" style="background:linear-gradient(135deg,#fffdf8,#fdf6e3);border-color:#e3d3a8;padding:13px 16px"></div>
 <div id="feed"></div>
 <div class="typing hidden" id="typing"><i></i><i></i><i></i><span id="typing-text">镇上的人正在看你这句话…</span></div>
 </section>
@@ -234,11 +236,46 @@ if(!S)return;
 S.fans=S.fans??128;S.rep=S.rep??50;S.day=S.day??1;S.energy=S.energy??8;
 S.aura=S.aura||0;S.trending=S.trending||[];S.posts=S.posts||[];S.history=S.history||[];S.memory=S.memory||S.history.slice(-12);S.risk=S.risk??10;S.aiOnline=S.aiOnline??null;S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];
 S.posts.forEach((p,i)=>{if(!p.id)p.id=1700000000000+i;if(p.mine&&!p.comments)p.comments=[];});
+S.bonds=S.bonds||{};S.chronicle=S.chronicle||[];S.story=S.story||{ch:0,done:[]};S.lastVisit=S.lastVisit||'';S.streak=S.streak||0;
+(S.friends||[]).forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[]).length*2);});
 }
 migrate();
 function save(){try{const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);localStorage.setItem('parallel-zijian-backup',j);}catch(_){}}
 function townWeather(){const list=['☀️ 晴，微风，适合出门走走','🌤️ 多云，云层很低','🌧️ 小雨，屋檐滴水','🌙 夜里凉，记得加衣','🍂 风大，落叶满街','☁️ 阴天，适合写字','🌸 空气里有花香'];const d=new Date();const md=(d.getMonth()+1)+'-'+d.getDate();const fest={'1-1':'🎆 元旦，小镇放了烟花','2-14':'💌 情人节，花店排队','5-1':'🌿 五一假期，镇上人多了','10-1':'🇨🇳 国庆，街上挂了红旗','12-21':'🥟 冬至前夜，家家包饺子','12-22':'🥟 冬至，吃饺子不冻耳朵','12-25':'🎄 圣诞，茶馆挂了彩灯'}[md];return fest||list[((S?S.day:1)+d.getDate())%list.length];}
 function remember(t){if(!t)return;S.memory=S.memory||[];S.memory.push(String(t).slice(0,100));if(S.memory.length>30)S.memory=S.memory.slice(-30);}
+function bondOf(n){return Math.max(0,Math.min(100,S.bonds&&S.bonds[n]||0));}
+function bondLabel(v){return v>=80?'家人':v>=60?'知己':v>=40?'朋友':v>=20?'眼熟':'初识';}
+function addBond(n,d){if(!n||!S)return;const before=bondOf(n);S.bonds=S.bonds||{};S.bonds[n]=Math.max(0,Math.min(100,before+d));
+if(bondLabel(before)!==bondLabel(S.bonds[n])&&d>0){chronicle('与'+n+'的关系升为「'+bondLabel(S.bonds[n])+'」');toast('与'+n+'更亲近了 · '+bondLabel(S.bonds[n]));}}
+function chronicle(t){if(!S)return;S.chronicle=S.chronicle||[];if(S.chronicle.some(c=>c.t===t&&c.day===S.day))return;
+S.chronicle.push({day:S.day,t:String(t).slice(0,80)});if(S.chronicle.length>120)S.chronicle=S.chronicle.slice(-120);}
+const CHAPTERS=[
+{title:'第一章 · 初来乍到',goal:'发 3 条帖子，让镇上人认识你',check:()=>S.posts.filter(p=>p.mine).length>=3,reward:'气场 +20'},
+{title:'第二章 · 站稳脚跟',goal:'交 3 位好友，和居民聊起来',check:()=>(S.friends||[]).length>=3,reward:'关注者 +100'},
+{title:'第三章 · 小镇红人',goal:'声望达到 70，或有一位知己',check:()=>S.rep>=70||Object.values(S.bonds||{}).some(v=>v>=60),reward:'气场 +50'},
+{title:'第四章 · 镇志留名',goal:'在镇上住满 14 天',check:()=>S.day>=14,reward:'荣誉镇民称号'}];
+function checkStory(){if(!S||!S.story)return;let ch=S.story.ch||0;
+while(ch<CHAPTERS.length&&CHAPTERS[ch].check()){S.story.done=S.story.done||[];S.story.done.push(ch);
+chronicle('完成主线「'+CHAPTERS[ch].title+'」');toast('主线完成：'+CHAPTERS[ch].title+' · '+CHAPTERS[ch].reward);
+if(ch===0)S.aura=(S.aura||0)+20;if(ch===1)S.fans+=100;if(ch===2)S.aura=(S.aura||0)+50;
+if(ch===3)S.persona=S.persona.replace(/ · 荣誉镇民$/,'')+' · 荣誉镇民';ch++;}
+S.story.ch=ch;}
+function renderStory(){const el=document.querySelector('#p-story');if(!el||!S)return;checkStory();
+const ch=S.story.ch||0;const cur=CHAPTERS[ch];
+el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-family:serif;font-size:15px">📖 '+(cur?cur.title:'主线已完结 · 镇志留名')+'</b><span style="color:var(--muted);font-size:11.5px">'+(S.streak>1?'连续到访 '+S.streak+' 天':'')+'</span></div>'
++(cur?'<div style="font-size:13px;color:var(--muted);margin-top:3px"><span>目标：</span><span>'+cur.goal+'</span><span>（'+cur.reward+'）</span></div>':'<div style="font-size:13px;color:var(--muted);margin-top:3px">你已经是镇上的一部分了，日子慢慢过。</div>')
++((S.chronicle||[]).length?'<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--teal)">镇志 · 大事记（'+S.chronicle.length+'）</summary><div style="margin-top:6px;font-size:13px;line-height:1.9;font-family:serif">'+[...S.chronicle].reverse().slice(0,20).map(c=>'第'+c.day+'天 · '+esc(c.t)).join('<br>')+'</div></details>':'');}
+function dailyReturn(){const today=new Date().toDateString();if(!S||S.lastVisit===today)return;
+const yest=new Date(Date.now()-864e5).toDateString();const returning=!!S.lastVisit;
+S.streak=S.lastVisit===yest?(S.streak||0)+1:1;S.lastVisit=today;
+if(returning){S.energy=8;chronicle('第'+S.day+'天回到镇上（连续到访'+S.streak+'天）');
+const pool=world().residents.filter(r=>!r.news);
+const top=[...pool].sort((a,b)=>bondOf(b.name)-bondOf(a.name))[0];
+const lines=['你来啦，昨天还念叨你呢。今天镇上天气不错，出来走走？','可算等到你了，我留了点好东西，私信里说。','新的一天！你不在的时候镇上可热闹了，回头讲给你听。','早啊。吃了吗？没吃来我这儿。'];
+if(top&&(S.friends||[]).includes(top.name)){(S.dms[top.name]=S.dms[top.name]||[]).push({from:top.name,text:lines[S.day%lines.length]});addBond(top.name,1);}
+else if(top){S.posts.push({kind:'dm',id:Date.now(),name:top.name,role:top.role,color:top.color,text:S.name+'，好久不见，镇上的人都惦记你呢。',likes:0});}
+toast('新的一天，精力恢复 · 镇上有人惦记你');}
+save();}
 function updateRisk(delta){const base=Math.round((100-(S.rep??50))*0.45);S.risk=Math.max(0,Math.min(100,base+((delta||0)<0?Math.abs(delta)*3:-(delta||0)*2)));return S.risk;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});
 window.addEventListener('pagehide',()=>{if(S)save();});
@@ -270,6 +307,7 @@ updateRisk(0);const rl=$('#risk-label'),rf=$('#risk-fill');
 if(rl)rl.textContent=(S.risk<30?'低':S.risk<60?'中':'高')+' · '+S.risk+'%';
 if(rf){rf.style.width=S.risk+'%';rf.style.background=S.risk<30?'#1f6f5c':S.risk<60?'#c99a2e':'#c0392b';}
 const tr=$('#trending');tr.innerHTML='';
+renderStory();
 (S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});
 }
 function newsImage(seed){
@@ -334,7 +372,7 @@ function enterGame(){
 $('#setup').classList.add('hidden');
 $('#game').classList.remove('hidden');
 $('#composer').classList.remove('hidden');
-renderStats();renderFeed();
+dailyReturn();renderStats();renderFeed();
 }
 $('#start-btn').onclick=()=>{
 const name=$('#my-name').value.trim()||'刘声';
@@ -407,7 +445,7 @@ async function aiReact(text){
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
       body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),world:w.name,player:{name:S.name,persona:S.persona},
         residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
-        post:text,history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
+        post:text,history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[S.story.ch||0]||{}).title||'镇志留名'})});
     clearTimeout(timer);
     if(!res.ok)throw new Error('ai '+res.status);
     const data=await res.json();
@@ -439,7 +477,7 @@ totalLikes+=Number(r.likes)||0;
 (myPost.comments=myPost.comments||[]).push({name:resident.name,role:resident.role,color:resident.color,news:!!resident.news,
 text:String(r.text||'').slice(0,300),likes:Number(r.likes)||0});
 if(resident.news){myPost.delta=Number(data.repDelta)||0;myPost.fansDelta=Number(data.fansDelta)||0;}
-S.history.push(resident.name+'：'+String(r.text||'').slice(0,80));
+S.history.push(resident.name+'：'+String(r.text||'').slice(0,80));if(!resident.news)addBond(resident.name,2);
 renderFeed();
 }
 myPost.likes=totalLikes;
@@ -483,13 +521,13 @@ const hist=['帖子：'+p.text.slice(0,80),c.name+'留言：'+c.text.slice(0,80)
 const data=await aiChat(c.name,hist,t);
 S.aiOnline=true;
 const r=(data.reactions||[]).find(x=>x.name===c.name)||(data.reactions||[])[0];
-if(r&&r.text){c.replies.push({name:c.name,color:c.color,to:S.name,text:String(r.text).slice(0,200)});remember(c.name+'在留言区回复了'+S.name);}
+if(r&&r.text){c.replies.push({name:c.name,color:c.color,to:S.name,text:String(r.text).slice(0,200)});remember(c.name+'在留言区回复了'+S.name);addBond(c.name,2);}
 }catch(e){S.aiOnline=false;c.replies.push({name:c.name,color:c.color,to:S.name,text:pick(BANKS.generic)});}
 save();renderFeed();
 };
 window.actResident=function(id,act){
 const p=S.posts.find(x=>x.id===id);if(!p)return;
-if(act==='like'){p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);}
+if(act==='like'){p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);if(p.liked)addBond(p.name,1);}
 if(act==='comment'){const t=prompt('回复 '+p.name+'：');if(!t)return;
 (p.comments=p.comments||[]).push({name:S.name,text:t.slice(0,200),likes:0});
 S.history.push(S.name+' 回复'+p.name+'：'+t.slice(0,60));S.aura=(S.aura||0)+3;}
@@ -510,7 +548,7 @@ const rep=which==='a'?c.aRep:c.bRep,fans=which==='a'?c.aFans:c.bFans;
 S.rep=Math.max(0,Math.min(100,S.rep+(Number(rep)||0)));
 S.fans=Math.max(0,S.fans+(Number(fans)||0));
 S.aura=(S.aura||0)+15;
-S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));remember('事件「'+c.title+'」选择了'+(which==='a'?c.a:c.b));updateRisk(Number(rep)||0);
+S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));remember('事件「'+c.title+'」选择了'+(which==='a'?c.a:c.b));chronicle('事件「'+String(c.title).slice(0,24)+'」：'+(which==='a'?c.a:c.b));updateRisk(Number(rep)||0);
 save();renderStats();renderFeed();
 toast(which==='a'?c.aResult:c.bResult);
 };
@@ -526,7 +564,7 @@ const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
 body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona},
 residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
-post:'',history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
+post:'',history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[S.story.ch||0]||{}).title||'镇志留名'})});
 clearTimeout(timer);
 if(!res.ok)throw new Error('ai');
 const data=await res.json();S.aiOnline=true;
@@ -549,7 +587,7 @@ ambientBusy=false;
 }
 setTimeout(ambientTick,15000);
 setInterval(()=>{if(Math.random()<0.85)ambientTick();},55000);
-S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];
+if(S){S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];}
 let chatMode=null,chatPeer=null;
 function openPanel(title){$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;}
 function closePanel(){$('#p-chat-panel').classList.add('hidden');chatMode=null;chatPeer=null;save();}
@@ -572,7 +610,8 @@ const last=(S.dms[r.name]||[]).slice(-1)[0];
 return `<div style="display:flex;gap:12px;align-items:center;background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px">
 <div class="av" style="background:${r.color}">${esc(r.name[0])}</div>
 <div style="flex:1;min-width:0"><b>${esc(r.name)}</b> <span style="color:var(--muted);font-size:12px">· ${esc(r.role)}</span>
-<div style="color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${last?esc(last.text):esc(r.trait)}</div></div>
+<div style="color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${last?esc(last.text):esc(r.trait)}</div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:5px"><span style="font-size:11px;color:#c2557a;font-weight:700">${'♥'.repeat(Math.max(1,Math.round(bondOf(r.name)/20)))} ${bondLabel(bondOf(r.name))} ${bondOf(r.name)}</span><span style="flex:1;height:5px;background:#f0e6d2;border-radius:99px;overflow:hidden"><span style="display:block;height:100%;width:${bondOf(r.name)}%;background:linear-gradient(90deg,#e8734a,#c2557a)"></span></span></div></div>
 ${isF?`<button class="btn" style="padding:8px 16px" onclick="openDM('${r.name}')">聊天</button>`
 :`<button class="btn ghost" style="padding:8px 14px" onclick="addFriend('${r.name}')">加好友</button>`}
 </div>`;}).join('');
@@ -581,7 +620,7 @@ window.addFriend=function(name){
 if(!S.friends.includes(name))S.friends.push(name);
 S.dms[name]=S.dms[name]||[];
 const r=world().residents.find(x=>x.name===name);
-S.dms[name].push({from:name,text:'你好呀，我是'+name+'，以后常聊！'});
+S.dms[name].push({from:name,text:'你好呀，我是'+name+'，以后常聊！'});if(bondOf(name)<30)S.bonds[name]=30;chronicle('与'+name+'成为好友');
 save();showFriends();toast('已添加 '+name+' 为好友');
 };
 window.openDM=function(name){
@@ -607,7 +646,7 @@ renderChat();
 async function aiChat(peer,history,text){
 const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),35000);
 const res=await fetch(FN_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},signal:ctrl.signal,
-body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
+body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[S.story.ch||0]||{}).title||'镇志留名'})});
 if(!res.ok)throw new Error('ai');
 return res.json();
 }
@@ -620,7 +659,7 @@ try{
 const hist=(S.dms[chatPeer]||[]).slice(-10).map(m=>m.from+'：'+m.text);
 const data=await aiChat(chatPeer,hist,text);
 const r=(data.reactions||[]).find(x=>x.name===chatPeer)||(data.reactions||[])[0];
-if(r&&r.text)S.dms[chatPeer].push({from:chatPeer,text:String(r.text).slice(0,300)});
+if(r&&r.text){S.dms[chatPeer].push({from:chatPeer,text:String(r.text).slice(0,300)});addBond(chatPeer,3);}
 }catch(e){S.dms[chatPeer].push({from:chatPeer,text:'嗯嗯，我在听呢。'});}$('#p-typing').classList.add('hidden');
 save();if(chatMode==='dm')renderChat();
 }else if(chatMode==='group'){

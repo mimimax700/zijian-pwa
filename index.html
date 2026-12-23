@@ -794,7 +794,7 @@ html[data-theme="dark"] .mobile-nav button.active{color:#7fd3ba}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v153 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v154 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -991,7 +991,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=153" defer></script>
+<script src="./cloud.js?v=154" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1050,6 +1050,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 #risk-wrap{margin:0 2px 12px;font-size:12px;color:var(--muted)}
 #risk-bar{height:6px;background:#e7dfd2;border-radius:99px;overflow:hidden;margin-top:4px}
 #risk-fill{height:100%;width:10%;background:#1f6f5c;border-radius:99px;transition:.5s}
+#parallel-app .card{background-image:radial-gradient(rgba(160,130,80,.05) 1px,transparent 1px);background-size:14px 14px}
 #ai-status{font-size:11.5px;color:var(--muted);text-align:right;margin:-8px 2px 10px;opacity:.85}
 @media(min-width:900px){
 .wrap{max-width:720px;padding:28px 24px 130px}
@@ -1119,6 +1120,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <div id="ai-status"></div>
 <div id="risk-wrap">塌房风险 <b id="risk-label">低</b><div id="risk-bar"><div id="risk-fill"></div></div></div>
 <div id="trending" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
+<div id="p-story" class="card" style="background:linear-gradient(135deg,#fffdf8,#fdf6e3);border-color:#e3d3a8;padding:13px 16px"></div>
 <div id="feed"></div>
 <div class="typing hidden" id="typing"><i></i><i></i><i></i><span id="typing-text">镇上的人正在看你这句话…</span></div>
 </section>
@@ -1229,11 +1231,46 @@ if(!S)return;
 S.fans=S.fans??128;S.rep=S.rep??50;S.day=S.day??1;S.energy=S.energy??8;
 S.aura=S.aura||0;S.trending=S.trending||[];S.posts=S.posts||[];S.history=S.history||[];S.memory=S.memory||S.history.slice(-12);S.risk=S.risk??10;S.aiOnline=S.aiOnline??null;S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];
 S.posts.forEach((p,i)=>{if(!p.id)p.id=1700000000000+i;if(p.mine&&!p.comments)p.comments=[];});
+S.bonds=S.bonds||{};S.chronicle=S.chronicle||[];S.story=S.story||{ch:0,done:[]};S.lastVisit=S.lastVisit||'';S.streak=S.streak||0;
+(S.friends||[]).forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[]).length*2);});
 }
 migrate();
 function save(){try{const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);localStorage.setItem('parallel-zijian-backup',j);}catch(_){}}
 function townWeather(){const list=['☀️ 晴，微风，适合出门走走','🌤️ 多云，云层很低','🌧️ 小雨，屋檐滴水','🌙 夜里凉，记得加衣','🍂 风大，落叶满街','☁️ 阴天，适合写字','🌸 空气里有花香'];const d=new Date();const md=(d.getMonth()+1)+'-'+d.getDate();const fest={'1-1':'🎆 元旦，小镇放了烟花','2-14':'💌 情人节，花店排队','5-1':'🌿 五一假期，镇上人多了','10-1':'🇨🇳 国庆，街上挂了红旗','12-21':'🥟 冬至前夜，家家包饺子','12-22':'🥟 冬至，吃饺子不冻耳朵','12-25':'🎄 圣诞，茶馆挂了彩灯'}[md];return fest||list[((S?S.day:1)+d.getDate())%list.length];}
 function remember(t){if(!t)return;S.memory=S.memory||[];S.memory.push(String(t).slice(0,100));if(S.memory.length>30)S.memory=S.memory.slice(-30);}
+function bondOf(n){return Math.max(0,Math.min(100,S.bonds&&S.bonds[n]||0));}
+function bondLabel(v){return v>=80?'家人':v>=60?'知己':v>=40?'朋友':v>=20?'眼熟':'初识';}
+function addBond(n,d){if(!n||!S)return;const before=bondOf(n);S.bonds=S.bonds||{};S.bonds[n]=Math.max(0,Math.min(100,before+d));
+if(bondLabel(before)!==bondLabel(S.bonds[n])&&d>0){chronicle('与'+n+'的关系升为「'+bondLabel(S.bonds[n])+'」');toast('与'+n+'更亲近了 · '+bondLabel(S.bonds[n]));}}
+function chronicle(t){if(!S)return;S.chronicle=S.chronicle||[];if(S.chronicle.some(c=>c.t===t&&c.day===S.day))return;
+S.chronicle.push({day:S.day,t:String(t).slice(0,80)});if(S.chronicle.length>120)S.chronicle=S.chronicle.slice(-120);}
+const CHAPTERS=[
+{title:'第一章 · 初来乍到',goal:'发 3 条帖子，让镇上人认识你',check:()=>S.posts.filter(p=>p.mine).length>=3,reward:'气场 +20'},
+{title:'第二章 · 站稳脚跟',goal:'交 3 位好友，和居民聊起来',check:()=>(S.friends||[]).length>=3,reward:'关注者 +100'},
+{title:'第三章 · 小镇红人',goal:'声望达到 70，或有一位知己',check:()=>S.rep>=70||Object.values(S.bonds||{}).some(v=>v>=60),reward:'气场 +50'},
+{title:'第四章 · 镇志留名',goal:'在镇上住满 14 天',check:()=>S.day>=14,reward:'荣誉镇民称号'}];
+function checkStory(){if(!S||!S.story)return;let ch=S.story.ch||0;
+while(ch<CHAPTERS.length&&CHAPTERS[ch].check()){S.story.done=S.story.done||[];S.story.done.push(ch);
+chronicle('完成主线「'+CHAPTERS[ch].title+'」');toast('主线完成：'+CHAPTERS[ch].title+' · '+CHAPTERS[ch].reward);
+if(ch===0)S.aura=(S.aura||0)+20;if(ch===1)S.fans+=100;if(ch===2)S.aura=(S.aura||0)+50;
+if(ch===3)S.persona=S.persona.replace(/ · 荣誉镇民$/,'')+' · 荣誉镇民';ch++;}
+S.story.ch=ch;}
+function renderStory(){const el=document.querySelector('#p-story');if(!el||!S)return;checkStory();
+const ch=S.story.ch||0;const cur=CHAPTERS[ch];
+el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-family:serif;font-size:15px">📖 '+(cur?cur.title:'主线已完结 · 镇志留名')+'</b><span style="color:var(--muted);font-size:11.5px">'+(S.streak>1?'连续到访 '+S.streak+' 天':'')+'</span></div>'
++(cur?'<div style="font-size:13px;color:var(--muted);margin-top:3px"><span>目标：</span><span>'+cur.goal+'</span><span>（'+cur.reward+'）</span></div>':'<div style="font-size:13px;color:var(--muted);margin-top:3px">你已经是镇上的一部分了，日子慢慢过。</div>')
++((S.chronicle||[]).length?'<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--teal)">镇志 · 大事记（'+S.chronicle.length+'）</summary><div style="margin-top:6px;font-size:13px;line-height:1.9;font-family:serif">'+[...S.chronicle].reverse().slice(0,20).map(c=>'第'+c.day+'天 · '+esc(c.t)).join('<br>')+'</div></details>':'');}
+function dailyReturn(){const today=new Date().toDateString();if(!S||S.lastVisit===today)return;
+const yest=new Date(Date.now()-864e5).toDateString();const returning=!!S.lastVisit;
+S.streak=S.lastVisit===yest?(S.streak||0)+1:1;S.lastVisit=today;
+if(returning){S.energy=8;chronicle('第'+S.day+'天回到镇上（连续到访'+S.streak+'天）');
+const pool=world().residents.filter(r=>!r.news);
+const top=[...pool].sort((a,b)=>bondOf(b.name)-bondOf(a.name))[0];
+const lines=['你来啦，昨天还念叨你呢。今天镇上天气不错，出来走走？','可算等到你了，我留了点好东西，私信里说。','新的一天！你不在的时候镇上可热闹了，回头讲给你听。','早啊。吃了吗？没吃来我这儿。'];
+if(top&&(S.friends||[]).includes(top.name)){(S.dms[top.name]=S.dms[top.name]||[]).push({from:top.name,text:lines[S.day%lines.length]});addBond(top.name,1);}
+else if(top){S.posts.push({kind:'dm',id:Date.now(),name:top.name,role:top.role,color:top.color,text:S.name+'，好久不见，镇上的人都惦记你呢。',likes:0});}
+toast('新的一天，精力恢复 · 镇上有人惦记你');}
+save();}
 function updateRisk(delta){const base=Math.round((100-(S.rep??50))*0.45);S.risk=Math.max(0,Math.min(100,base+((delta||0)<0?Math.abs(delta)*3:-(delta||0)*2)));return S.risk;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});
 window.addEventListener('pagehide',()=>{if(S)save();});
@@ -1265,6 +1302,7 @@ updateRisk(0);const rl=$('#risk-label'),rf=$('#risk-fill');
 if(rl)rl.textContent=(S.risk<30?'低':S.risk<60?'中':'高')+' · '+S.risk+'%';
 if(rf){rf.style.width=S.risk+'%';rf.style.background=S.risk<30?'#1f6f5c':S.risk<60?'#c99a2e':'#c0392b';}
 const tr=$('#trending');tr.innerHTML='';
+renderStory();
 (S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});
 }
 function newsImage(seed){
@@ -1329,7 +1367,7 @@ function enterGame(){
 $('#setup').classList.add('hidden');
 $('#game').classList.remove('hidden');
 $('#composer').classList.remove('hidden');
-renderStats();renderFeed();
+dailyReturn();renderStats();renderFeed();
 }
 $('#start-btn').onclick=()=>{
 const name=$('#my-name').value.trim()||'刘声';
@@ -1402,7 +1440,7 @@ async function aiReact(text){
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
       body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),world:w.name,player:{name:S.name,persona:S.persona},
         residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
-        post:text,history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
+        post:text,history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[S.story.ch||0]||{}).title||'镇志留名'})});
     clearTimeout(timer);
     if(!res.ok)throw new Error('ai '+res.status);
     const data=await res.json();
@@ -1434,7 +1472,7 @@ totalLikes+=Number(r.likes)||0;
 (myPost.comments=myPost.comments||[]).push({name:resident.name,role:resident.role,color:resident.color,news:!!resident.news,
 text:String(r.text||'').slice(0,300),likes:Number(r.likes)||0});
 if(resident.news){myPost.delta=Number(data.repDelta)||0;myPost.fansDelta=Number(data.fansDelta)||0;}
-S.history.push(resident.name+'：'+String(r.text||'').slice(0,80));
+S.history.push(resident.name+'：'+String(r.text||'').slice(0,80));if(!resident.news)addBond(resident.name,2);
 renderFeed();
 }
 myPost.likes=totalLikes;
@@ -1478,13 +1516,13 @@ const hist=['帖子：'+p.text.slice(0,80),c.name+'留言：'+c.text.slice(0,80)
 const data=await aiChat(c.name,hist,t);
 S.aiOnline=true;
 const r=(data.reactions||[]).find(x=>x.name===c.name)||(data.reactions||[])[0];
-if(r&&r.text){c.replies.push({name:c.name,color:c.color,to:S.name,text:String(r.text).slice(0,200)});remember(c.name+'在留言区回复了'+S.name);}
+if(r&&r.text){c.replies.push({name:c.name,color:c.color,to:S.name,text:String(r.text).slice(0,200)});remember(c.name+'在留言区回复了'+S.name);addBond(c.name,2);}
 }catch(e){S.aiOnline=false;c.replies.push({name:c.name,color:c.color,to:S.name,text:pick(BANKS.generic)});}
 save();renderFeed();
 };
 window.actResident=function(id,act){
 const p=S.posts.find(x=>x.id===id);if(!p)return;
-if(act==='like'){p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);}
+if(act==='like'){p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);if(p.liked)addBond(p.name,1);}
 if(act==='comment'){const t=prompt('回复 '+p.name+'：');if(!t)return;
 (p.comments=p.comments||[]).push({name:S.name,text:t.slice(0,200),likes:0});
 S.history.push(S.name+' 回复'+p.name+'：'+t.slice(0,60));S.aura=(S.aura||0)+3;}
@@ -1505,7 +1543,7 @@ const rep=which==='a'?c.aRep:c.bRep,fans=which==='a'?c.aFans:c.bFans;
 S.rep=Math.max(0,Math.min(100,S.rep+(Number(rep)||0)));
 S.fans=Math.max(0,S.fans+(Number(fans)||0));
 S.aura=(S.aura||0)+15;
-S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));remember('事件「'+c.title+'」选择了'+(which==='a'?c.a:c.b));updateRisk(Number(rep)||0);
+S.history.push('事件抉择：'+c.title+' → '+(which==='a'?c.a:c.b));remember('事件「'+c.title+'」选择了'+(which==='a'?c.a:c.b));chronicle('事件「'+String(c.title).slice(0,24)+'」：'+(which==='a'?c.a:c.b));updateRisk(Number(rep)||0);
 save();renderStats();renderFeed();
 toast(which==='a'?c.aResult:c.bResult);
 };
@@ -1521,7 +1559,7 @@ const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
 body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona},
 residents:w.residents.map(r=>({name:r.name,role:r.role,trait:r.trait,news:!!r.news})),
-post:'',history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
+post:'',history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[S.story.ch||0]||{}).title||'镇志留名'})});
 clearTimeout(timer);
 if(!res.ok)throw new Error('ai');
 const data=await res.json();S.aiOnline=true;
@@ -1544,7 +1582,7 @@ ambientBusy=false;
 }
 setTimeout(ambientTick,15000);
 setInterval(()=>{if(Math.random()<0.85)ambientTick();},55000);
-S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];
+if(S){S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];}
 let chatMode=null,chatPeer=null;
 function openPanel(title){$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;}
 function closePanel(){$('#p-chat-panel').classList.add('hidden');chatMode=null;chatPeer=null;save();}
@@ -1567,7 +1605,8 @@ const last=(S.dms[r.name]||[]).slice(-1)[0];
 return `<div style="display:flex;gap:12px;align-items:center;background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px">
 <div class="av" style="background:${r.color}">${esc(r.name[0])}</div>
 <div style="flex:1;min-width:0"><b>${esc(r.name)}</b> <span style="color:var(--muted);font-size:12px">· ${esc(r.role)}</span>
-<div style="color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${last?esc(last.text):esc(r.trait)}</div></div>
+<div style="color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${last?esc(last.text):esc(r.trait)}</div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:5px"><span style="font-size:11px;color:#c2557a;font-weight:700">${'♥'.repeat(Math.max(1,Math.round(bondOf(r.name)/20)))} ${bondLabel(bondOf(r.name))} ${bondOf(r.name)}</span><span style="flex:1;height:5px;background:#f0e6d2;border-radius:99px;overflow:hidden"><span style="display:block;height:100%;width:${bondOf(r.name)}%;background:linear-gradient(90deg,#e8734a,#c2557a)"></span></span></div></div>
 ${isF?`<button class="btn" style="padding:8px 16px" onclick="openDM('${r.name}')">聊天</button>`
 :`<button class="btn ghost" style="padding:8px 14px" onclick="addFriend('${r.name}')">加好友</button>`}
 </div>`;}).join('');
@@ -1576,7 +1615,7 @@ window.addFriend=function(name){
 if(!S.friends.includes(name))S.friends.push(name);
 S.dms[name]=S.dms[name]||[];
 const r=world().residents.find(x=>x.name===name);
-S.dms[name].push({from:name,text:'你好呀，我是'+name+'，以后常聊！'});
+S.dms[name].push({from:name,text:'你好呀，我是'+name+'，以后常聊！'});if(bondOf(name)<30)S.bonds[name]=30;chronicle('与'+name+'成为好友');
 save();showFriends();toast('已添加 '+name+' 为好友');
 };
 window.openDM=function(name){
@@ -1602,7 +1641,7 @@ renderChat();
 async function aiChat(peer,history,text){
 const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),35000);
 const res=await fetch(FN_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},signal:ctrl.signal,
-body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans})});
+body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[S.story.ch||0]||{}).title||'镇志留名'})});
 if(!res.ok)throw new Error('ai');
 return res.json();
 }
@@ -1615,7 +1654,7 @@ try{
 const hist=(S.dms[chatPeer]||[]).slice(-10).map(m=>m.from+'：'+m.text);
 const data=await aiChat(chatPeer,hist,text);
 const r=(data.reactions||[]).find(x=>x.name===chatPeer)||(data.reactions||[])[0];
-if(r&&r.text)S.dms[chatPeer].push({from:chatPeer,text:String(r.text).slice(0,300)});
+if(r&&r.text){S.dms[chatPeer].push({from:chatPeer,text:String(r.text).slice(0,300)});addBond(chatPeer,3);}
 }catch(e){S.dms[chatPeer].push({from:chatPeer,text:'嗯嗯，我在听呢。'});}$('#p-typing').classList.add('hidden');
 save();if(chatMode==='dm')renderChat();
 }else if(chatMode==='group'){
@@ -1666,7 +1705,7 @@ var D={
 '编辑主页':'Edit profile','我的资料':'My details','头像':'Avatar','上传一张图片作为头像':'Upload an image as your avatar','上传图片':'Upload','名字':'Name','保存名字':'Save name','个人简介':'Bio','保存简介':'Save bio','主页封面':'Profile cover','被关注':'Followers','动态':'Posts','编辑':'Edit','收藏':'Saved','好友':'Friends',
 '发布':'Post','取消':'Cancel','保存':'Save','发送':'Send','回复':'Reply','转发':'Repost','分享':'Share','点赞':'Like','取消赞':'Unlike','更多选项':'More options','查看更多':'Read more','收起':'Show less','还没有回复':'No replies yet','来说第一句吧。':'Be the first to reply.','搜索':'Search','登录':'Sign in','使用 Google 登录':'Continue with Google','字间账号':'Zijian account','帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。':'Posts are public to read. Sign in with email, password, or Google.','没有账号？创建账号':'No account? Create one','已有账号？直接登录':'Have an account? Sign in','忘记密码？发送重置邮件':'Forgot password? Email me a reset link','创建账号':'Create account','已有账号？直接输入邮箱和密码登录。':'Have an account? Enter your email and password.','注册':'Join','邮箱':'Email','密码':'Password','用户名':'Username','忘记密码':'Forgot password','仅自己可见':'Only me','设为公开':'Make public','编辑动态':'Edit post','删除动态':'Delete post','置顶':'Pin','取消置顶':'Unpin','拉黑':'Block','举报':'Report','不感兴趣':'Not interested','有兴趣':'Interested','发私信':'Message','互相关注后可私信':'Follow each other to message','发起群聊':'New group chat','＋ 发起群聊':'＋ New group chat','今天':'Today','本周':'This week','更早':'Earlier',
 '一个只有你和 AI 居民的文字小镇':'A text town of you and AI residents','群聊':'Group chat','回字间 →':'Back to Zijian →','先选一个世界住进去':'Pick a world to live in','在这里，你是主角。你发一句话，镇上的人会认真回你——有人捧场，有人抬杠，小报还会报道你。声望涨跌，全看你怎么说话。':'You are the main character. Post one line and the town answers — cheers, pushback, and the town paper reporting on you. Your reputation rises and falls with your words.','你的名字':'Your name','你是谁':'Who are you','选择世界':'Choose a world','进入这个世界':'Enter this world','关注者':'Followers','声望':'Reputation','小镇':'Town','气场 Aura':'Aura','塌房风险':'Cancellation risk','低':'Low','镇上的人正在看你这句话…':'The town is reading your line…','✎ 发内容':'✎ Post','⇄ 换个世界':'⇄ Switch world','‹ 返回':'‹ Back','对方正在输入…':'Typing…','你是否确定更换世界？':'Switch worlds?','更换世界后，在这个世界所有的一切都会清零，另一个世界重新开始。':'Everything in this world will be cleared, and the other world starts over.','再想想':'Not yet','确定更换':'Switch','留言':'Comments','推荐':'Recommend','回复 @':'Reply @'
-,'字间用户':'Zijian user','访客':'Guest','浏览者':'Visitor','完善资料后开始':'Finish your profile to start','完善资料':'Finish profile','已登录':'Signed in','加载中…':'Loading…','加载失败':'Failed to load','暂时安静':'Quiet for now','广场暂时安静':'The Square is quiet for now','写下第一句话，让这里有一点回声。':'Write the first line and give this place an echo.','关注流暂时安静':'Your Following feed is quiet','关注一些人，他们的动态会出现在这里。':'Follow some people and their posts will appear here.','还没有收藏':'Nothing saved yet','还没有动态':'No posts yet','写下你的第一条文字吧。':'Write your first post.','没有找到':'Nothing found','换个关键词或时间范围试试。':'Try another keyword or time range.','登录后查看好友':'Sign in to see friends','还没有好友':'No friends yet','和朋友互相关注后，会出现在这里，还能直接私信聊天。':'When you and a friend follow each other, they will appear here and you can message directly.','登录后查看通知':'Sign in to see notifications','私信、回复和关注都会出现在这里。':'Messages, replies and follows will appear here.','暂时没有新通知':'No new notifications','私信、点赞、回复和关注都会出现在这里。':'Messages, likes, replies and follows will appear here.','赞了你的动态':'liked your post','转发了你的动态':'reposted your post','回复了你':'replied to you','开始关注你':'started following you','在动态中提到了你':'mentioned you in a post','与你互动':'interacted with you','撤回了一条消息':'recalled a message','互相关注，打个招呼吧':'You follow each other — say hello','群聊已创建，打个招呼吧':'Group created — say hello','我：':'Me: ','刚刚':'just now','即将消失':'disappearing soon','📌 置顶':'📌 Pinned','置顶':'Pinned','🔒 仅自己':'🔒 Only me','仅自己':'Only me','收藏':'Save','取消收藏':'Unsave','已收藏':'Saved','取消拉黑':'Unblock','举报已提交，感谢反馈':'Report submitted. Thank you.','全部':'All','本月':'This month','近三月':'Last 3 months','今年':'This year','补充信息':'More info','一个以文字为中心的小广场。把想法写下来，也听听别人的回声。':'A small square built around words. Write your thoughts down and hear others echo back.','正在升温':'Trending','这里的小约定':'Our little agreements','文字表达，不必完美。':'Words do not have to be perfect.','不同意见，也好好说。':'Disagree, but say it kindly.','给彼此一点空间和善意。':'Give each other space and kindness.','主导航':'Main navigation','底部导航':'Bottom navigation','切换动态流':'Switch feed','首页':'Home','个人主页':'Profile','搜索我的动态':'Search my posts','帖子内容':'Post content','选择消失时间':'Choose disappearing time','切换可见范围':'Switch visibility','草稿自动保存':'Draft autosaved','关闭':'Close','写下此刻':'Write this moment','永久':'Permanent','公开':'Public','回复这条动态':'Reply to this post','已取消转发':'Repost removed','文字已复制':'Text copied','暂时没有找到':'Nothing found yet','试试别的词语或话题。':'Try another word or topic.','至少 8 位':'At least 8 characters','正在关注':'Following','已关注':'Following','关注':'Follow','私信':'Message','你撤回了一条消息':'You recalled a message','对方撤回了一条消息':'They recalled a message','已撤回':'Recalled','回复已发布':'Reply posted','没有找到这个用户':'User not found','撤回这条消息':'Recall this message','发送超过 5 分钟，不能撤回了':'Sent over 5 minutes ago — cannot recall','浏览器存储不可用，刷新后内容可能丢失':'Browser storage unavailable; content may be lost on refresh','登录后发布你的想法，与大家交流。':'Sign in to post your thoughts and talk with everyone.','登录组件尚未加载，请检查网络后刷新。':'Sign-in is still loading. Check your connection and refresh.','发内容':'Post','更多':'More','聊天':'Chat','好友':'Friends','群聊':'Group chat','青石镇':'Qingshi Town','江湖驿站':'Jianghu Inn','梧桐校园':'Wutong Campus','星光娱乐圈':'Starlight Showbiz','镇小报':'Town Gazette','青石镇小报':'Qingshi Town Gazette','梧桐校报':'Wutong Campus Paper','江湖快报':'Jianghu Express','娱乐圈快报':'Showbiz Express','今日头条':'Top story','号外 · 本报讯':'Extra · Gazette report','▲ 本报记者现场绘制':'▲ Illustrated by our reporter on the scene','私信 · 只有你能看见':'Private message · only you can see this','小镇事件':'Town event','今日精力':'Energy today','居民 AI 在线':'Resident AI online','本地居民陪聊中':'Local residents chatting','✦ 居民 AI 在线':'✦ Resident AI online','○ 本地居民陪聊中':'○ Local residents chatting','先写一句话':'Write one line first','嗯嗯，我在听呢。':'Mm-hm, I am listening.','这句话有点意思，我先收藏了。':'This line has something — saving it.','哈哈，你这人真有意思。':'Ha, you are really something.','记下来了，以后要考的。':'Noted. There will be a quiz later.','美食':'Food','工作':'Work','居民':'Resident','中':'Medium','高':'High','留言':'Comments','新闻配图':'News illustration','字':'Z','访':'G','主页':'Profile','条动态':'posts','云端已连接 · 所有人可阅读，登录后参与互动':'Connected · Anyone can read; sign in to join in','云端已连接':'Connected','所有人可阅读，登录后参与互动':'Anyone can read; sign in to join in','登录成功':'Signed in','已退出登录':'Signed out','账号已注销':'Account deleted','动态已删除':'Post deleted','动态已更新':'Post updated','动态已发布到云端':'Post published','已保存为仅自己可见':'Saved as only-me','已点赞':'Liked','已取消赞':'Like removed','已转发':'Reposted','已取消转发':'Repost removed','已关注':'Following','已取消关注':'Unfollowed','已收藏':'Saved','已取消收藏':'Unsaved','简介已保存':'Bio saved','名字已更新':'Name updated','名字不能为空':'Name cannot be empty','头像已更新':'Avatar updated','封面已更新':'Cover updated','主页背景已更新':'Profile background updated','已恢复默认背景':'Default background restored','正在上传头像…':'Uploading avatar…','正在上传背景…':'Uploading background…','图片太大了，请选 15MB 以内的':'Image too large — choose one under 15MB','图片读取失败，请换一张':'Could not read that image — try another','请选择图片文件':'Please choose an image file','已刷新':'Refreshed','刷新失败，检查一下网络':'Refresh failed — check your connection','已减少这类推荐':'You will see less like this','双方互相关注后才能私信聊天':'You can message after following each other','先和朋友互相关注，才能拉他们进群':'Follow each other first to add friends to a group','至少选一位好友':'Pick at least one friend','关注功能需要先完成数据库升级':'Following needs a database upgrade first','收藏功能需要先完成数据库升级':'Saving needs a database upgrade first','账号创建成功，欢迎来到字间':'Account created — welcome to Zijian','资料已保存，欢迎来到字间':'Profile saved — welcome to Zijian','新密码已保存，你已登录':'New password saved — you are signed in','请先登录':'Please sign in first','登录后才能发布':'Sign in to post','登录后发布':'Sign in to post','还没有消息，打个招呼吧':'No messages yet — say hello','已添加':'Added','为好友':'as a friend','欢迎来到':'Welcome to','今天精力用完了，明天再来（点发布可进入下一天）':'Out of energy today — come back tomorrow (tap Post for the next day)','镇上信号不好，居民简单回了几句':'Town signal is weak; residents replied briefly','发了一条新动态':'posted an update','正在回你…':'is replying…','已推荐到小镇广场，气场 +5':'Recommended to the town square · Aura +5','已转发，关注者 +3':'Reposted · Followers +3','资料编辑将在后续版本加入':'Profile editing is coming in a later version','回复已保存到此设备':'Reply saved on this device','动态已保存到此设备':'Post saved on this device','已保存到此设备':'Saved on this device','操作失败':'Something went wrong','加载失败':'Failed to load','发送失败':'Failed to send','发布失败':'Failed to post','保存失败':'Failed to save','互动失败':'Interaction failed','举报失败':'Report failed','建群失败':'Could not create group','上传失败':'Upload failed','删除失败':'Failed to delete','网络错误':'Network error','没有权限执行这个操作，请重新登录后再试。':'No permission for this — sign in again and retry.','加好友':'Add friend','开始聊天':'Start chatting','青石镇大群':'Qingshi Town group','大群':'group','江南小镇。书店、茶馆、夜市，居民温和但嘴不饶人。':'A Jiangnan town of bookshops, teahouses and night markets. Gentle residents, sharp tongues.'
+,'字间用户':'Zijian user','访客':'Guest','浏览者':'Visitor','完善资料后开始':'Finish your profile to start','完善资料':'Finish profile','已登录':'Signed in','加载中…':'Loading…','加载失败':'Failed to load','暂时安静':'Quiet for now','广场暂时安静':'The Square is quiet for now','写下第一句话，让这里有一点回声。':'Write the first line and give this place an echo.','关注流暂时安静':'Your Following feed is quiet','关注一些人，他们的动态会出现在这里。':'Follow some people and their posts will appear here.','还没有收藏':'Nothing saved yet','还没有动态':'No posts yet','写下你的第一条文字吧。':'Write your first post.','没有找到':'Nothing found','换个关键词或时间范围试试。':'Try another keyword or time range.','登录后查看好友':'Sign in to see friends','还没有好友':'No friends yet','和朋友互相关注后，会出现在这里，还能直接私信聊天。':'When you and a friend follow each other, they will appear here and you can message directly.','登录后查看通知':'Sign in to see notifications','私信、回复和关注都会出现在这里。':'Messages, replies and follows will appear here.','暂时没有新通知':'No new notifications','私信、点赞、回复和关注都会出现在这里。':'Messages, likes, replies and follows will appear here.','赞了你的动态':'liked your post','转发了你的动态':'reposted your post','回复了你':'replied to you','开始关注你':'started following you','在动态中提到了你':'mentioned you in a post','与你互动':'interacted with you','撤回了一条消息':'recalled a message','互相关注，打个招呼吧':'You follow each other — say hello','群聊已创建，打个招呼吧':'Group created — say hello','我：':'Me: ','刚刚':'just now','即将消失':'disappearing soon','📌 置顶':'📌 Pinned','置顶':'Pinned','🔒 仅自己':'🔒 Only me','仅自己':'Only me','收藏':'Save','取消收藏':'Unsave','已收藏':'Saved','取消拉黑':'Unblock','举报已提交，感谢反馈':'Report submitted. Thank you.','全部':'All','本月':'This month','近三月':'Last 3 months','今年':'This year','补充信息':'More info','一个以文字为中心的小广场。把想法写下来，也听听别人的回声。':'A small square built around words. Write your thoughts down and hear others echo back.','正在升温':'Trending','这里的小约定':'Our little agreements','文字表达，不必完美。':'Words do not have to be perfect.','不同意见，也好好说。':'Disagree, but say it kindly.','给彼此一点空间和善意。':'Give each other space and kindness.','主导航':'Main navigation','底部导航':'Bottom navigation','切换动态流':'Switch feed','首页':'Home','个人主页':'Profile','搜索我的动态':'Search my posts','帖子内容':'Post content','选择消失时间':'Choose disappearing time','切换可见范围':'Switch visibility','草稿自动保存':'Draft autosaved','关闭':'Close','写下此刻':'Write this moment','永久':'Permanent','公开':'Public','回复这条动态':'Reply to this post','已取消转发':'Repost removed','文字已复制':'Text copied','暂时没有找到':'Nothing found yet','试试别的词语或话题。':'Try another word or topic.','至少 8 位':'At least 8 characters','正在关注':'Following','已关注':'Following','关注':'Follow','私信':'Message','你撤回了一条消息':'You recalled a message','对方撤回了一条消息':'They recalled a message','已撤回':'Recalled','回复已发布':'Reply posted','没有找到这个用户':'User not found','撤回这条消息':'Recall this message','发送超过 5 分钟，不能撤回了':'Sent over 5 minutes ago — cannot recall','浏览器存储不可用，刷新后内容可能丢失':'Browser storage unavailable; content may be lost on refresh','登录后发布你的想法，与大家交流。':'Sign in to post your thoughts and talk with everyone.','登录组件尚未加载，请检查网络后刷新。':'Sign-in is still loading. Check your connection and refresh.','发内容':'Post','更多':'More','聊天':'Chat','好友':'Friends','群聊':'Group chat','青石镇':'Qingshi Town','江湖驿站':'Jianghu Inn','梧桐校园':'Wutong Campus','星光娱乐圈':'Starlight Showbiz','镇小报':'Town Gazette','青石镇小报':'Qingshi Town Gazette','梧桐校报':'Wutong Campus Paper','江湖快报':'Jianghu Express','娱乐圈快报':'Showbiz Express','今日头条':'Top story','号外 · 本报讯':'Extra · Gazette report','▲ 本报记者现场绘制':'▲ Illustrated by our reporter on the scene','私信 · 只有你能看见':'Private message · only you can see this','小镇事件':'Town event','今日精力':'Energy today','居民 AI 在线':'Resident AI online','本地居民陪聊中':'Local residents chatting','✦ 居民 AI 在线':'✦ Resident AI online','○ 本地居民陪聊中':'○ Local residents chatting','先写一句话':'Write one line first','嗯嗯，我在听呢。':'Mm-hm, I am listening.','这句话有点意思，我先收藏了。':'This line has something — saving it.','哈哈，你这人真有意思。':'Ha, you are really something.','记下来了，以后要考的。':'Noted. There will be a quiz later.','美食':'Food','工作':'Work','居民':'Resident','中':'Medium','高':'High','留言':'Comments','新闻配图':'News illustration','字':'Z','访':'G','主页':'Profile','条动态':'posts','云端已连接 · 所有人可阅读，登录后参与互动':'Connected · Anyone can read; sign in to join in','云端已连接':'Connected','所有人可阅读，登录后参与互动':'Anyone can read; sign in to join in','登录成功':'Signed in','已退出登录':'Signed out','账号已注销':'Account deleted','动态已删除':'Post deleted','动态已更新':'Post updated','动态已发布到云端':'Post published','已保存为仅自己可见':'Saved as only-me','已点赞':'Liked','已取消赞':'Like removed','已转发':'Reposted','已取消转发':'Repost removed','已关注':'Following','已取消关注':'Unfollowed','已收藏':'Saved','已取消收藏':'Unsaved','简介已保存':'Bio saved','名字已更新':'Name updated','名字不能为空':'Name cannot be empty','头像已更新':'Avatar updated','封面已更新':'Cover updated','主页背景已更新':'Profile background updated','已恢复默认背景':'Default background restored','正在上传头像…':'Uploading avatar…','正在上传背景…':'Uploading background…','图片太大了，请选 15MB 以内的':'Image too large — choose one under 15MB','图片读取失败，请换一张':'Could not read that image — try another','请选择图片文件':'Please choose an image file','已刷新':'Refreshed','刷新失败，检查一下网络':'Refresh failed — check your connection','已减少这类推荐':'You will see less like this','双方互相关注后才能私信聊天':'You can message after following each other','先和朋友互相关注，才能拉他们进群':'Follow each other first to add friends to a group','至少选一位好友':'Pick at least one friend','关注功能需要先完成数据库升级':'Following needs a database upgrade first','收藏功能需要先完成数据库升级':'Saving needs a database upgrade first','账号创建成功，欢迎来到字间':'Account created — welcome to Zijian','资料已保存，欢迎来到字间':'Profile saved — welcome to Zijian','新密码已保存，你已登录':'New password saved — you are signed in','请先登录':'Please sign in first','登录后才能发布':'Sign in to post','登录后发布':'Sign in to post','还没有消息，打个招呼吧':'No messages yet — say hello','已添加':'Added','为好友':'as a friend','欢迎来到':'Welcome to','今天精力用完了，明天再来（点发布可进入下一天）':'Out of energy today — come back tomorrow (tap Post for the next day)','镇上信号不好，居民简单回了几句':'Town signal is weak; residents replied briefly','发了一条新动态':'posted an update','正在回你…':'is replying…','已推荐到小镇广场，气场 +5':'Recommended to the town square · Aura +5','已转发，关注者 +3':'Reposted · Followers +3','资料编辑将在后续版本加入':'Profile editing is coming in a later version','回复已保存到此设备':'Reply saved on this device','动态已保存到此设备':'Post saved on this device','已保存到此设备':'Saved on this device','操作失败':'Something went wrong','加载失败':'Failed to load','发送失败':'Failed to send','发布失败':'Failed to post','保存失败':'Failed to save','互动失败':'Interaction failed','举报失败':'Report failed','建群失败':'Could not create group','上传失败':'Upload failed','删除失败':'Failed to delete','网络错误':'Network error','没有权限执行这个操作，请重新登录后再试。':'No permission for this — sign in again and retry.','加好友':'Add friend','镇志 · 大事记':'Town Chronicle','主线已完结 · 镇志留名':'Story complete · In the chronicle','第一章 · 初来乍到':'Chapter 1 · New in Town','第二章 · 站稳脚跟':'Chapter 2 · Finding Your Feet','第三章 · 小镇红人':'Chapter 3 · Town Favorite','第四章 · 镇志留名':'Chapter 4 · Into the Chronicle','目标：':'Goal: ','发 3 条帖子，让镇上人认识你':'Post 3 times so the town knows you','交 3 位好友，和居民聊起来':'Make 3 friends and chat with residents','声望达到 70，或有一位知己':'Reach 70 reputation, or one confidant','在镇上住满 14 天':'Live in town for 14 days','气场 +20':'Aura +20','关注者 +100':'Followers +100','气场 +50':'Aura +50','荣誉镇民称号':'Honorary Resident title','初识':'New','眼熟':'Familiar','朋友':'Friend','知己':'Confidant','家人':'Family','连续到访':'day streak ','新的一天，精力恢复 · 镇上有人惦记你':'A new day — energy restored, someone missed you','你已经是镇上的一部分了，日子慢慢过。':'You are part of this town now. Take it slow.','开始聊天':'Start chatting','青石镇大群':'Qingshi Town group','大群':'group','江南小镇。书店、茶馆、夜市，居民温和但嘴不饶人。':'A Jiangnan town of bookshops, teahouses and night markets. Gentle residents, sharp tongues.'
 ,
 '联系我们 · 反馈问题':'Contact us · Report a problem','有问题、建议，或想找到我们，写封邮件吧，我们会认真看。':'Questions, suggestions, or just want to reach us? Email us — we read every message.','复制':'Copy','已复制':'Copied','登录遇到问题？':'Trouble signing in?','联系我们':'Contact us','反馈问题':'Report a problem','@刘声':'@Liu Sheng','南风知我意':'Southern Wind Knows My Will',
 '沈掌柜':'Shopkeeper Shen','阿绣':'Axiu','老周':'Old Zhou','小满':'Xiaoman','王屠户':'Butcher Wang','李婶':'Aunt Li','小豆子':'Xiaodouzi','陈师傅':'Master Chen','赵会计':'Accountant Zhao','刘大夫':'Dr. Liu','孙婆婆':'Granny Sun','快递小哥阿强':'Courier Aqiang','旧书店老板':'Secondhand bookstore owner','卖花姑娘':'Flower girl','退休教师':'Retired teacher','夜班护士':'Night-shift nurse','菜市场卖肉的':'Market butcher','小卖部老板娘':'Corner shop owner','小学三年级':'Third grader','修车铺老板':'Bike repair owner','镇政府会计':'Town accountant','卫生所医生':'Clinic doctor','八十岁老太太':'Eighty-year-old granny','快递员':'Courier',
@@ -1767,7 +1806,7 @@ function flush(){
  if(queue.size)timer=setTimeout(flush,50);
 }
 
-var GLOSS=[['沈掌柜','Shen the Bookseller'],['阿绣','Axiu'],['老周','Old Zhou'],['小满','Xiaoman'],['王屠户','Butcher Wang'],['李婶','Aunt Li'],['小豆子','Xiaodouzi'],['陈师傅','Master Chen'],['赵会计','Accountant Zhao'],['刘大夫','Dr. Liu'],['孙婆婆','Granny Sun'],['快递小哥阿强','Courier Aqiang'],['阿强','Aqiang'],['青石镇小报','Qingshi Town Gazette'],['青石镇大群','Qingshi Town group'],['青石镇','Qingshi Town'],['江湖驿站','Jianghu Inn'],['梧桐校园','Wutong Campus'],['星光娱乐圈','Starlight Showbiz'],['镇小报','Town Gazette'],['塌房风险','Cancellation risk'],['新闻配图','News illustration'],['平行字间','Parallel Zijian'],['字间','Zijian'],['访客','guest'],['浏览者','Visitor'],['关注者','Followers'],['声望','Reputation'],['气场','Aura'],['好友','Friends'],['群聊','Group chat'],['私信','Message'],['通知','Notifications'],['广场','Square'],['发现','Discover'],['设置','Settings'],['登录','Sign in'],['发布','Post'],['回复','Reply'],['转发','Repost'],['收藏','Save'],['留言','Comments'],['推荐','Recommend'],['点赞','Like'],['分享','Share'],['返回','Back'],['发送','Send'],['取消','Cancel'],['保存','Save'],['搜索','Search'],['动态','posts'],['主页','Profile'],['居民','resident'],['小镇','town'],['大群','group'],['你好呀','Hi there'],['以后常聊','let us chat often'],['还没有消息','No messages yet'],['打个招呼吧','say hello'],['欢迎','Welcome'],['加入','join'],['镇上大小事都在这儿聊','town news is chatted about here'],['已添加','Added'],['为好友','as a friend'],['发了一条新动态','posted an update'],['正在回你','is replying to you'],['我是','I am '],['刘声','Liu Sheng'],['南风知我意','Southern Wind Knows My Will'],['青石','Qingshi'],['旧书店','secondhand bookstore'],['老板','owner'],['姑娘','girl'],['教师','teacher'],['护士','nurse'],['老板娘','owner'],['医生','doctor'],['会计','accountant'],['大夫','doctor']];
+var GLOSS=[['第一章 · 初来乍到','Chapter 1 · New in Town'],['第二章 · 站稳脚跟','Chapter 2 · Finding Your Feet'],['第三章 · 小镇红人','Chapter 3 · Town Favorite'],['第四章 · 镇志留名','Chapter 4 · Into the Chronicle'],['发 3 条帖子，让镇上人认识你','Post 3 times so the town knows you'],['交 3 位好友，和居民聊起来','Make 3 friends and chat with residents'],['声望达到 70，或有一位知己','Reach 70 reputation, or one confidant'],['在镇上住满 14 天','Live in town for 14 days'],['镇志 · 大事记','Town Chronicle'],['连续到访','day streak '],['目标：','Goal: '],['气场 +20','Aura +20'],['气场 +50','Aura +50'],['关注者 +100','Followers +100'],['荣誉镇民称号','Honorary Resident title'],['主线已完结 · 镇志留名','Story complete · In the chronicle'],['你已经是镇上的一部分了，日子慢慢过。','You are part of this town now. Take it slow.'],['初识','New'],['眼熟','Familiar'],['知己','Confidant'],['沈掌柜','Shen the Bookseller'],['阿绣','Axiu'],['老周','Old Zhou'],['小满','Xiaoman'],['王屠户','Butcher Wang'],['李婶','Aunt Li'],['小豆子','Xiaodouzi'],['陈师傅','Master Chen'],['赵会计','Accountant Zhao'],['刘大夫','Dr. Liu'],['孙婆婆','Granny Sun'],['快递小哥阿强','Courier Aqiang'],['阿强','Aqiang'],['青石镇小报','Qingshi Town Gazette'],['青石镇大群','Qingshi Town group'],['青石镇','Qingshi Town'],['江湖驿站','Jianghu Inn'],['梧桐校园','Wutong Campus'],['星光娱乐圈','Starlight Showbiz'],['镇小报','Town Gazette'],['塌房风险','Cancellation risk'],['新闻配图','News illustration'],['平行字间','Parallel Zijian'],['字间','Zijian'],['访客','guest'],['浏览者','Visitor'],['关注者','Followers'],['声望','Reputation'],['气场','Aura'],['好友','Friends'],['群聊','Group chat'],['私信','Message'],['通知','Notifications'],['广场','Square'],['发现','Discover'],['设置','Settings'],['登录','Sign in'],['发布','Post'],['回复','Reply'],['转发','Repost'],['收藏','Save'],['留言','Comments'],['推荐','Recommend'],['点赞','Like'],['分享','Share'],['返回','Back'],['发送','Send'],['取消','Cancel'],['保存','Save'],['搜索','Search'],['动态','posts'],['主页','Profile'],['居民','resident'],['小镇','town'],['大群','group'],['你好呀','Hi there'],['以后常聊','let us chat often'],['还没有消息','No messages yet'],['打个招呼吧','say hello'],['欢迎','Welcome'],['加入','join'],['镇上大小事都在这儿聊','town news is chatted about here'],['已添加','Added'],['为好友','as a friend'],['发了一条新动态','posted an update'],['正在回你','is replying to you'],['我是','I am '],['刘声','Liu Sheng'],['南风知我意','Southern Wind Knows My Will'],['青石','Qingshi'],['旧书店','secondhand bookstore'],['老板','owner'],['姑娘','girl'],['教师','teacher'],['护士','nurse'],['老板娘','owner'],['医生','doctor'],['会计','accountant'],['大夫','doctor']];
 function gloss(t){var out=t.replace(/，/g,', ').replace(/。/g,'. ').replace(/！/g,'! ').replace(/？/g,'? ').replace(/：/g,': ');GLOSS.forEach(function(g){out=out.split(g[0]).join(g[1]);});return out;}
 function normalizeEn(en){return en.replace(/Qingshi Town Town (?:Main )?Group|Qingshi Town Main Group|Qingshi Town Town/gi,'Qingshi Town Group').replace(/Qinghe Town|Qinghe Zhen/gi,'Qingshi Town').replace(/Shopkeeper ShenSecondhand/g,'Shopkeeper Shen · Secondhand').replace(/AxiuFlower/g,'Axiu · Flower').replace(/Old ZhouRetired/g,'Old Zhou · Retired').replace(/Town GazetteQingshi/g,'Town Gazette · Qingshi').replace(/Cancel risk|Cancellation-risk|Risk of cancellation/gi,'Cancellation risk').replace(/Qinghe Town|Qinghe Zhen|Qingshijia?n|Qingshi Zhen|Qingshi town(?! Gazette)|Green Stone Town|Bluestone Town|Blue Stone Town/gi,'Qingshi Town').replace(/Blue ?Stone Town|Bluestone Town/gi,'Qingshi Town').replace(/Town (?:small )?newspaper/gi,'Town Gazette').replace(/\b1 posts\b/g,'1 post').replace(/\b1 followers\b/g,'1 follower').replace(/\b1 friends\b/g,'1 friend');}
 function translateText(src,apply){
