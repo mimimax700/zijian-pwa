@@ -719,7 +719,7 @@ body{overflow-x:visible;overflow-y:visible}
 #parallel-app{overflow-y:auto;scrollbar-gutter:auto}
 html.parallel-open,body.parallel-open{overflow:hidden!important}
 </style>
-<script>(function(){try{var V='173';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
+<script>(function(){try{var V='175';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:24px;font-family:serif;line-height:1.8"><h1>字间 · 让想法有回声</h1><p>字间是一个纯文字社交小广场：没有图片，没有视频，只有文字。可以发日常、写思考、写仅自己可见的日记，帖子能设定时消失，互相关注才能私信，还能建群聊。还有「平行字间」——搬进文字小镇，和 AI 居民一起生活。</p><p>联系我们 / 反馈问题：<a href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a>。请开启 JavaScript 后访问 <a href="https://zijian.duckdns.org/">zijian.duckdns.org</a>。</p></div></noscript>
 <noscript><div lang="en" style="max-width:640px;margin:24px auto;padding:20px;font-family:serif;line-height:1.7"><h1>Zijian — where thoughts echo</h1><p>A text-only social square: no photos, no videos, just words. Post your days and thoughts, keep a private diary, set posts to disappear, message mutual followers, chat in groups, and visit Parallel Zijian, a little town of AI residents. The interface is available in English; posts and residents currently speak Chinese.</p></div></noscript>
@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v174 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v175 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=174" defer></script>
+<script src="./cloud.js?v=175" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1052,6 +1052,7 @@ textarea{resize:none;min-height:84px;line-height:1.65}
 .composer.open{pointer-events:auto;background:rgba(255,253,248,.97);border:1.5px solid #237a63;border-radius:24px;padding:12px;box-shadow:0 16px 40px rgba(33,29,24,.25);backdrop-filter:blur(14px);z-index:9998}
 .composer.open textarea{box-shadow:none}
 #composer,#p-reply-bar{--teal:#1f6f5c;--line:#e7dfd2;--muted:#8a8175;--ink:#211d18;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;transition:bottom .18s ease}
+body:not(.parallel-open) #composer,body:not(.parallel-open) #p-reply-bar{display:none!important}
 #composer-close{border:0;background:none;font:inherit;font-size:16px;color:var(--muted);cursor:pointer;padding:8px 12px;min-height:40px}
 .hidden{display:none!important}
 .energy{font-size:12.5px;color:var(--muted)}
@@ -1183,8 +1184,8 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 
 
 <script>
-function maybeShow(){var on=location.hash==='#parallel';document.getElementById('parallel-app').style.display=on?'block':'none';document.body.classList.toggle('parallel-open',on);document.documentElement.classList.toggle('parallel-open',on);}
-document.querySelectorAll('a[href="#parallel"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();history.replaceState(null,'','#parallel');document.getElementById('parallel-app').style.display='block';var m=document.getElementById('brand-menu');if(m)m.hidden=true;}));
+function maybeShow(){var on=location.hash==='#parallel';document.getElementById('parallel-app').style.display=on?'block':'none';document.body.classList.toggle('parallel-open',on);document.documentElement.classList.toggle('parallel-open',on);if(!on){try{if(window.closeTownComposer)closeTownComposer();}catch(e){}try{if(window.closeReplyBar)closeReplyBar();}catch(e){}var pm=document.getElementById('plus-menu');if(pm)pm.classList.add('hidden');}}
+document.querySelectorAll('a[href="#parallel"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();history.replaceState(null,'','#parallel');maybeShow();var m=document.getElementById('brand-menu');if(m)m.hidden=true;}));
 window.addEventListener('hashchange',maybeShow);maybeShow();
 
 const FN_URL='https://qajucspmxnbitsfvnpzy.supabase.co/functions/v1/zijian-parallel';
@@ -1692,7 +1693,7 @@ setTimeout(()=>maybeRandomEvent('post'),900);
 }
 };
 function kbHeight(){const vv=window.visualViewport;if(!vv)return 0;return Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));}
-function placeBottomBars(){const kb=kbHeight();const off=kb>40?(kb+8)+'px':null;const bar=document.querySelector('#p-reply-bar');if(bar){if(bar.parentElement!==document.body)document.body.appendChild(bar);bar.style.bottom=off||'calc(10px + env(safe-area-inset-bottom))';}const comp=document.querySelector('#composer');if(comp){if(comp.parentElement!==document.body)document.body.appendChild(comp);comp.style.bottom=off||'';}}
+function placeBottomBars(){if(document.getElementById('parallel-app')&&!document.body.classList.contains('parallel-open'))return;const kb=kbHeight();const off=kb>40?(kb+8)+'px':null;const bar=document.querySelector('#p-reply-bar');if(bar){if(bar.parentElement!==document.body)document.body.appendChild(bar);bar.style.bottom=off||'calc(10px + env(safe-area-inset-bottom))';}const comp=document.querySelector('#composer');if(comp){if(comp.parentElement!==document.body)document.body.appendChild(comp);comp.style.bottom=off||'';}}
 function placeReplyBar(){placeBottomBars();}
 function placeComposer(){placeBottomBars();}
 window.placeBottomBars=placeBottomBars;window.placeComposer=placeComposer;

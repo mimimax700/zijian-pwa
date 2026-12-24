@@ -690,7 +690,7 @@ setTimeout(()=>maybeRandomEvent('post'),900);
 }
 };
 function kbHeight(){const vv=window.visualViewport;if(!vv)return 0;return Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));}
-function placeBottomBars(){const kb=kbHeight();const off=kb>40?(kb+8)+'px':null;const bar=document.querySelector('#p-reply-bar');if(bar){if(bar.parentElement!==document.body)document.body.appendChild(bar);bar.style.bottom=off||'calc(10px + env(safe-area-inset-bottom))';}const comp=document.querySelector('#composer');if(comp){if(comp.parentElement!==document.body)document.body.appendChild(comp);comp.style.bottom=off||'';}}
+function placeBottomBars(){if(document.getElementById('parallel-app')&&!document.body.classList.contains('parallel-open'))return;const kb=kbHeight();const off=kb>40?(kb+8)+'px':null;const bar=document.querySelector('#p-reply-bar');if(bar){if(bar.parentElement!==document.body)document.body.appendChild(bar);bar.style.bottom=off||'calc(10px + env(safe-area-inset-bottom))';}const comp=document.querySelector('#composer');if(comp){if(comp.parentElement!==document.body)document.body.appendChild(comp);comp.style.bottom=off||'';}}
 function placeReplyBar(){placeBottomBars();}
 function placeComposer(){placeBottomBars();}
 window.placeBottomBars=placeBottomBars;window.placeComposer=placeComposer;
