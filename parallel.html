@@ -89,7 +89,7 @@ header{padding:10px 2px 18px}h1{font-size:26px}.logo{width:48px;height:48px;font
 @media(max-width:640px){#parallel-app header{gap:8px}#parallel-app h1{font-size:20px}#parallel-app .worlds{grid-template-columns:1fr 1fr}}
 </style>
 <style id="fix-v160-scrollbar">html{overflow-x:clip;overflow-y:auto}body{overflow-x:visible;overflow-y:visible}</style>
-<script>(function(){try{var V='171';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
+<script>(function(){try{var V='172';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
 <body>
 <div class="wrap">
 <header>
@@ -271,7 +271,8 @@ S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[
 }
 function safe(fn){try{fn();}catch(e){console.warn('parallel render recovered',e);}}
 migrate();
-function save(){try{if(S&&!applyingCloud)S.savedAt=Date.now();const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);localStorage.setItem('parallel-zijian-backup',j);scheduleCloudUpload();}catch(_){}}
+let __backupAt=0;
+function save(){try{if(S&&!applyingCloud)S.savedAt=Date.now();const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);if(Date.now()-__backupAt>20000){__backupAt=Date.now();localStorage.setItem('parallel-zijian-backup',j);}scheduleCloudUpload();}catch(_){}}
 // v161 云账号同步：登录字间账号后自动上传/拉取，冲突取新、旧的备份
 let cloudTimer=null,cloudBusy=false,applyingCloud=false,cloudLastPull=0;
 function cloudStatus(t){const el=document.querySelector('#cloud-sync-msg');if(el)el.textContent=t;}
@@ -295,17 +296,17 @@ if(S&&rich(S)>rich(row.state)+30){await cloudUpload();cloudStatus('☁️ 本地
 if(!S||cloudAt>localAt+2000){
  if(S)try{localStorage.setItem('parallel-zijian-before-import',JSON.stringify({savedAt:new Date().toISOString(),state:S}));}catch(_){}
  applyingCloud=true;S=row.state;migrate();S.savedAt=cloudAt;save();applyingCloud=false;
- enterGame();safe(renderStats);safe(renderFeed);
+ enterGame();
  cloudStatus('☁️ 已从云端拉取最新存档（'+saveSummary(S)+'）。本地旧存档已自动备份。');
  toast('云存档已同步');
 }else if(localAt>cloudAt+2000){await cloudUpload();}
 else cloudStatus('☁️ 云同步已开启 · 已是最新（'+(S?saveSummary(S):'')+'）。');
 }catch(e){cloudStatus('☁️ 云同步暂时连不上，本地存档不受影响，稍后自动重试。');}
 finally{cloudBusy=false;cloudLastPull=Date.now();}}
-document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>cloudPull(),1200);
+document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>cloudPull(),2200);
 const b=document.querySelector('#cloud-sync-btn');if(b)b.onclick=()=>cloudPull(true);});
 window.addEventListener('focus',()=>{if(Date.now()-cloudLastPull>60000)cloudPull();});
-setTimeout(()=>cloudPull(),1800);
+
 
 // v160 存档迁移：导出码/文件、导入恢复（导入前备份+二次确认），不改变现有存档结构
 function saveMsg(t){const el=$('#save-transfer-msg');if(el)el.textContent=t;}
@@ -382,7 +383,7 @@ el.innerHTML='<div style="display:flex;justify-content:space-between;align-items
 +(cur?'<div style="font-size:13px;color:var(--muted);margin-top:3px"><span>目标：</span><span>'+cur.goal+'</span><span>（'+cur.reward+'）</span></div>':'<div style="font-size:13px;color:var(--muted);margin-top:3px">你已经是镇上的一部分了，日子慢慢过。</div>')
 +'<button onclick="walkTown()" style="margin-top:10px;border:1px solid #e3d3a8;background:#fffdf8;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#8a6d1f">🎲 '+(isEn()?'Stroll around town (1 energy) · random events':'出门逛逛（精力-1）· 随机事件')+'</button>'
 +((S.chronicle||[]).length?'<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--teal)">镇志 · 大事记（'+S.chronicle.length+'）</summary><div style="margin-top:6px;font-size:13px;line-height:1.9;font-family:serif">'+[...S.chronicle].reverse().slice(0,20).map(c=>'第'+c.day+'天 · '+esc(c.t)).join('<br>')+'</div></details>':'');}
-function dailyReturn(){migrate();const today=new Date().toDateString();if(!S||S.lastVisit===today)return;
+function dailyReturn(){const today=new Date().toDateString();if(!S||S.lastVisit===today)return;
 const yest=new Date(Date.now()-864e5).toDateString();const returning=!!S.lastVisit;
 S.streak=S.lastVisit===yest?(S.streak||0)+1:1;S.lastVisit=today;
 if(returning){S.energy=8;chronicle('第'+S.day+'天回到镇上（连续到访'+S.streak+'天）');
@@ -407,7 +408,7 @@ worldsEl.appendChild(b);
 });
 
 function world(){return WORLDS.find(w=>w.id===(S&&S.world))||WORLDS[0];}
-function renderStats(){migrate();if(!S)return;
+function renderStats(){if(!S)return;
 $('#st-fans').textContent=S.fans.toLocaleString();
 $('#st-rep').textContent=S.rep;
 $('#st-day').textContent='第 '+S.day+' 天';
@@ -427,8 +428,9 @@ const tr=$('#trending');tr.innerHTML='';
 renderStory();
 (S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});
 }
-function newsImage(seed){
-const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');
+const __newsImgCache=new Map();
+function newsImage(seed){const __k=seed||7;if(__newsImgCache.has(__k))return __newsImgCache.get(__k);
+const c=document.createElement('canvas');c.width=480;c.height=270;const x=c.getContext('2d');x.scale(0.75,0.75);
 let sd=seed||7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
 const skies=[['#f7d9a0','#e8734a'],['#bcd8cc','#1f6f5c'],['#f6e3c5','#c99a2e'],['#dbe7f3','#5b6b8c'],['#f3d9d7','#c2557a']];
 const sky=skies[Math.floor(rnd()*skies.length)];
@@ -441,7 +443,7 @@ x.beginPath();x.moveTo(bx-6,360-h);x.lineTo(bx+w/2,360-h-26-rnd()*20);x.lineTo(b
 x.fillStyle='rgba(255,220,130,.9)';
 for(let wy=0;wy<Math.floor(h/34);wy++)for(let wx=0;wx<Math.floor(w/24);wx++)if(rnd()>.45)x.fillRect(bx+8+wx*24,360-h+14+wy*34,10,13);}
 x.fillStyle='rgba(33,29,24,.85)';x.fillRect(0,344,640,16);
-return c.toDataURL('image/png');
+const __u=c.toDataURL('image/jpeg',0.72);if(__newsImgCache.size>40)__newsImgCache.clear();__newsImgCache.set(__k,__u);return __u;
 }
 
 function uid(){return Date.now()*1000+Math.floor(Math.random()*1000);}
@@ -459,8 +461,10 @@ return `<div style="display:flex;gap:8px;margin-top:10px;align-items:flex-end">
 <textarea id="p-comment-input" rows="1" maxlength="200" placeholder="${esc(ph)}" oninput="commentDraft.text=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,96)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendComment(${p.id})}" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:18px;padding:9px 14px;font:inherit;font-size:16px;line-height:1.4;background:#fff;color:var(--ink);resize:none;min-height:40px;max-height:96px;overflow-y:auto">${esc(commentDraft.text)}</textarea>
 <button onclick="sendComment(${p.id})" style="border:0;border-radius:999px;background:linear-gradient(135deg,#237a63,#185a4a);color:#fff;font-weight:700;padding:9px 18px;cursor:pointer;font:inherit;flex:none">${isEn()?'Send':'发送'}</button></div>`;
 }
-function commentsHtml(p){
-return (p.comments||[]).map((c,ci)=>`<div style="padding:8px 0 0 44px"><div style="font-size:13.5px;line-height:1.6"><b>${esc(c.name)}</b> ${esc(c.text)}</div><div style="color:var(--muted);font-size:11.5px;margin-top:2px">♥ ${c.likes||0} <button onclick="replyComment(${p.id},${ci})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;min-height:40px">${isEn()?'Reply':'回复'}</button></div>${(c.replies||[]).map((r,ri)=>`<div style="margin:6px 0 0 10px;padding-left:8px;border-left:2px solid var(--line);font-size:13px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' '+(isEn()?'reply':'回复')+' <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" onclick="replyNested(${p.id},${ci},${ri})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;font-size:12.5px;min-height:40px">${isEn()?'Reply':'回复'}</button></div>`).join('')}</div>`).join('');
+window.__expC=window.__expC||new Set();
+window.expandComments=function(id){window.__expC.add(id);renderFeed();};
+function commentsHtml(p){const __all=p.comments||[];const __show=window.__expC.has(p.id)?__all:__all.slice(0,4);
+return __show.map((c,ci)=>`<div style="padding:8px 0 0 44px"><div style="font-size:13.5px;line-height:1.6"><b>${esc(c.name)}</b> ${esc(c.text)}</div><div style="color:var(--muted);font-size:11.5px;margin-top:2px">♥ ${c.likes||0} <button onclick="replyComment(${p.id},${ci})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;min-height:40px">${isEn()?'Reply':'回复'}</button></div>${(c.replies||[]).map((r,ri)=>`<div style="margin:6px 0 0 10px;padding-left:8px;border-left:2px solid var(--line);font-size:13px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' '+(isEn()?'reply':'回复')+' <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" onclick="replyNested(${p.id},${ci},${ri})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;font-size:12.5px;min-height:40px">${isEn()?'Reply':'回复'}</button></div>`).join('')}</div>`).join('')+(__all.length>4&&!window.__expC.has(p.id)?`<button type="button" onclick="expandComments(${p.id})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px 10px 44px;font-size:13px;font-weight:700">${isEn()?'Show all ':'展开全部 '}${__all.length}${isEn()?' comments':' 条留言'}</button>`:'');
 }
 function postCard(p){
 const d=document.createElement('div');
@@ -481,7 +485,7 @@ return d;
 }
 if(p.mine){
 d.className='card post';
-const comments=(p.comments||[]).map((c,ci)=>`<div style="display:flex;gap:8px;padding:10px 0;border-top:1px solid var(--line)"><div class="av" style="background:${c.color};width:32px;height:32px;font-size:13px">${esc(c.name[0])}</div><div style="flex:1"><span style="font-weight:700;font-size:13.5px">${esc(c.name)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(c.role||'')} ${c.news?'🗞':''}</span><div style="font-size:14.5px;line-height:1.65;margin-top:2px">${esc(c.text)}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">♥ ${c.likes||0} <button onclick="replyComment(${p.id},${ci})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;min-height:40px">回复</button></div>${(c.replies||[]).map((r,ri)=>`<div style="display:flex;gap:7px;margin-top:8px;padding-left:6px;border-left:2px solid var(--line)"><div class="av" style="background:${r.color||'#1f6f5c'};width:26px;height:26px;font-size:11px">${esc(r.name[0])}</div><div style="flex:1;font-size:13.5px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' 回复 <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" onclick="replyNested(${p.id},${ci},${ri})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;font-size:12.5px;min-height:40px">回复</button></div></div>`).join('')}</div></div>`).join('');
+const __allC=p.comments||[];const comments=(window.__expC.has(p.id)?__allC:__allC.slice(0,4)).map((c,ci)=>`<div style="display:flex;gap:8px;padding:10px 0;border-top:1px solid var(--line)"><div class="av" style="background:${c.color};width:32px;height:32px;font-size:13px">${esc(c.name[0])}</div><div style="flex:1"><span style="font-weight:700;font-size:13.5px">${esc(c.name)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(c.role||'')} ${c.news?'🗞':''}</span><div style="font-size:14.5px;line-height:1.65;margin-top:2px">${esc(c.text)}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">♥ ${c.likes||0} <button onclick="replyComment(${p.id},${ci})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;min-height:40px">回复</button></div>${(c.replies||[]).map((r,ri)=>`<div style="display:flex;gap:7px;margin-top:8px;padding-left:6px;border-left:2px solid var(--line)"><div class="av" style="background:${r.color||'#1f6f5c'};width:26px;height:26px;font-size:11px">${esc(r.name[0])}</div><div style="flex:1;font-size:13.5px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' 回复 <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" onclick="replyNested(${p.id},${ci},${ri})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;font-size:12.5px;min-height:40px">回复</button></div></div>`).join('')}</div></div>`).join('');
 d.innerHTML=`<div class="p-head"><div class="av" style="background:#1f6f5c">${esc(p.name[0])}</div><div><div class="p-name">${esc(p.name)}</div><div class="p-role">${esc(p.role)}</div></div></div>
 <div class="p-body">${esc(p.text)}</div>
 <div style="display:flex;justify-content:space-between;padding:10px 2px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">
@@ -490,7 +494,7 @@ d.innerHTML=`<div class="p-head"><div class="av" style="background:#1f6f5c">${es
 <button onclick="openComment(${p.id})" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer">💬 留言 ${(p.comments||[]).length}</button>
 <button onclick="actPost(${p.id},'repost')" style="border:0;background:none;font:inherit;color:${p.reposted?'#1f6f5c':'var(--muted)'};cursor:pointer">↻ 转发 ${p.reposts||0}</button>
 <button onclick="actPost(${p.id},'recommend')" style="border:0;background:none;font:inherit;color:${p.recommended?'#1f6f5c':'var(--muted)'};cursor:pointer">✦ 推荐</button>
-</div>${comments?`<div style="margin-top:6px">${comments}</div>`:''}${commentBox(p)}${p.delta?`<div class="p-meta"><span class="delta ${p.delta>0?'up':'down'}">声望 ${p.delta>0?'+':''}${p.delta}</span><span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span></div>`:''}`;
+</div>${comments?`<div style="margin-top:6px">${comments}</div>`:''}${__allC.length>4&&!window.__expC.has(p.id)?`<button type="button" onclick="expandComments(${p.id})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;font-size:13px;font-weight:700">展开全部 ${__allC.length} 条留言</button>`:''}${commentBox(p)}${p.delta?`<div class="p-meta"><span class="delta ${p.delta>0?'up':'down'}">声望 ${p.delta>0?'+':''}${p.delta}</span><span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span></div>`:''}`;
 return d;
 }
 if(p.kind==='event'&&p.event){
@@ -509,15 +513,33 @@ d.innerHTML=`<div class="p-head"><div class="av" style="background:${p.color}">$
 <div class="p-meta"><button onclick="actResident(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:0">♥ ${p.likes||0}</button><button onclick="openComment(${p.id})" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:0">💬 ${isEn()?'Comments':'留言'} ${(p.comments||[]).length}</button>${p.delta?`<span class="delta ${p.delta>0?'up':'down'}">${p.delta>0?'声望 +':'声望 '}${p.delta}</span>`:''}${p.fansDelta?`<span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span>`:''}</div>${commentsHtml(p)}${commentBox(p)}`;
 return d;
 }
-function renderFeed(){migrate();if(!S)return;const feed=$('#feed');if(!feed)return;feed.innerHTML='';
-[...S.posts].reverse().forEach(p=>{try{feed.appendChild(postCard(p));}catch(e){console.warn('post render skipped',e);}});
+let feedLimit=15;let __feedObs=null;
+function feedMoreBtn(remain){const b=document.createElement('button');b.id='feed-more';b.type='button';
+b.textContent=(isEn()?'Load earlier posts':'加载更早的帖子')+'（'+remain+'）';
+b.style.cssText='display:block;width:100%;margin:14px 0 6px;border:1px solid var(--line);background:#fffdf8;color:var(--teal);border-radius:999px;padding:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer';
+b.onclick=loadMoreFeed;return b;}
+function observeFeedMore(b){try{if(__feedObs)__feedObs.disconnect();
+__feedObs=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))loadMoreFeed();},{root:document.querySelector('#parallel-app'),rootMargin:'700px'});
+__feedObs.observe(b);}catch(_){}}
+function loadMoreFeed(){if(!S)return;const feed=$('#feed');const btn=$('#feed-more');if(!feed||!btn)return;
+const all=[...S.posts].reverse();const next=all.slice(feedLimit,feedLimit+20);if(!next.length){btn.remove();return;}
+feedLimit+=next.length;const frag=document.createDocumentFragment();
+next.forEach(p=>{try{frag.appendChild(postCard(p));}catch(e){console.warn('post render skipped',e);}});
+feed.insertBefore(frag,btn);
+if(feedLimit>=all.length){if(__feedObs)__feedObs.disconnect();btn.remove();}
+else btn.textContent=(isEn()?'Load earlier posts':'加载更早的帖子')+'（'+(all.length-feedLimit)+'）';}
+function renderFeed(){if(!S)return;const feed=$('#feed');if(!feed)return;
+const all=[...S.posts].reverse();const frag=document.createDocumentFragment();
+all.slice(0,feedLimit).forEach(p=>{try{frag.appendChild(postCard(p));}catch(e){console.warn('post render skipped',e);}});
+feed.innerHTML='';feed.appendChild(frag);
+if(all.length>feedLimit){const b=feedMoreBtn(all.length-feedLimit);feed.appendChild(b);observeFeedMore(b);}
 }
 function enterGame(){
 $('#setup').classList.add('hidden');
 $('#game').classList.remove('hidden');
 $('#composer').classList.remove('hidden');
-migrate();safe(dailyReturn);safe(renderStats);safe(renderFeed);
-setTimeout(()=>maybeRandomEvent('enter'),1400);
+feedLimit=15;migrate();safe(dailyReturn);safe(renderStats);safe(renderFeed);
+setTimeout(()=>maybeRandomEvent('enter'),2600);
 }
 $('#start-btn').onclick=()=>{
 const name=$('#my-name').value.trim()||'刘声';
@@ -672,7 +694,7 @@ window.replyNested=function(postId,ci,ri){migrate();const p=S&&S.posts.find(x=>S
 const c=p&&p.comments&&p.comments[ci];const r=c&&c.replies&&c.replies[ri];if(!r){if(c)replyComment(postId,ci);else if(p)openComment(p.id);else toast('这条回复找不到了，刷新一下试试');return;}
 commentDraft={postId:postId,ci:ci,ri:ri,targetName:r.name,targetText:r.text||'',text:''};focusCommentInput();};
 async function aiChatRetry(peer,hist,t){try{return await aiChat(peer,hist,t);}catch(e){await new Promise(r=>setTimeout(r,4000));return await aiChat(peer,hist,t);}}
-window.sendComment=async function(id){migrate();const p=S&&S.posts.find(x=>String(x.id)===String(id));if(!p){toast('这条帖子找不到了，刷新一下试试');return;}
+window.sendComment=async function(id){migrate();try{window.__expC.add(id);}catch(_){}const p=S&&S.posts.find(x=>String(x.id)===String(id));if(!p){toast('这条帖子找不到了，刷新一下试试');return;}
 const input=document.querySelector('#p-comment-input');
 const t=((input&&input.value)||commentDraft.text||'').trim();
 if(!t){toast(isEn()?'Write something first':'先写一句话');focusCommentInput();return;}
