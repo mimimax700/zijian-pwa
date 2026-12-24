@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v168 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v169 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=168" defer></script>
+<script src="./cloud.js?v=169" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1453,7 +1453,7 @@ if(commentDraft.postId!==p.id)return '';
 const target=commentDraft.targetName||(commentDraft.ci!=null&&p.comments&&p.comments[commentDraft.ci]?p.comments[commentDraft.ci].name:null);
 const ph=target?(isEn()?'Reply @'+target+'…':'回复 @'+target+'…'):(isEn()?'Write a comment…':'写留言…');
 return `<div style="display:flex;gap:8px;margin-top:10px;align-items:flex-end">
-<textarea id="p-comment-input" rows="1" maxlength="200" placeholder="${esc(ph)}" oninput="commentDraft.text=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,96)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendComment(${p.id})}" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:18px;padding:9px 14px;font:inherit;font-size:16px;line-height:1.4;background:#fff;color:var(--ink);resize:none;max-height:96px;overflow-y:auto">${esc(commentDraft.text)}</textarea>
+<textarea id="p-comment-input" rows="1" maxlength="200" placeholder="${esc(ph)}" oninput="commentDraft.text=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,96)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendComment(${p.id})}" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:18px;padding:9px 14px;font:inherit;font-size:16px;line-height:1.4;background:#fff;color:var(--ink);resize:none;min-height:40px;max-height:96px;overflow-y:auto">${esc(commentDraft.text)}</textarea>
 <button onclick="sendComment(${p.id})" style="border:0;border-radius:999px;background:linear-gradient(135deg,#237a63,#185a4a);color:#fff;font-weight:700;padding:9px 18px;cursor:pointer;font:inherit;flex:none">${isEn()?'Send':'发送'}</button></div>`;
 }
 function commentsHtml(p){
@@ -1604,7 +1604,7 @@ input.value='';S.energy--;
 S.posts.push({id:uid(),mine:true,name:S.name,role:S.persona,color:'#1f6f5c',text,likes:0,comments:[]});
 S.history.push(S.name+'：'+text);remember('第'+S.day+'天 '+S.name+'发帖：'+text.slice(0,60));
 save();safe(renderStats);safe(renderFeed);
-window.scrollTo({top:0,behavior:'smooth'});
+window.scrollTo({top:0,behavior:'auto'});
 $('#typing').classList.remove('hidden');
 $('#post-btn').disabled=true;
 const myPost=S.posts[S.posts.length-1];
@@ -1652,7 +1652,7 @@ save();safe(renderStats);safe(renderFeed);
 setTimeout(()=>maybeRandomEvent('post'),900);
 }
 };
-function focusCommentInput(){const i=document.querySelector('#p-comment-input');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length);}catch(e){}}}
+function focusCommentInput(){const go=()=>{const i=document.querySelector('#p-comment-input');if(!i)return;try{i.scrollIntoView({block:'center',behavior:'auto'});}catch(e){}try{i.focus({preventScroll:true});}catch(e){i.focus();}try{i.setSelectionRange(i.value.length,i.value.length);}catch(e){}i.style.boxShadow='0 0 0 3px rgba(35,122,99,.35)';setTimeout(()=>{i.style.boxShadow='none';},1600);};go();[350,900].forEach(ms=>setTimeout(()=>{const i=document.querySelector('#p-comment-input');if(i&&document.activeElement!==i&&(!document.activeElement||document.activeElement===document.body))go();},ms));}
 window.openComment=function(id){migrate();const p=S&&S.posts.find(x=>x.id===id);if(!p)return;
 commentDraft={postId:id,ci:null,ri:null,targetName:null,targetText:'',text:commentDraft.postId===id&&commentDraft.ci==null?commentDraft.text:''};
 safe(renderFeed);focusCommentInput();};
@@ -1861,11 +1861,11 @@ S.eventLog.count++;
 spawnEvent(tpl,pair[0].name,pair[1].name,false);
 return true;}catch(e){console.warn('event spawn recovered',e);return false;}}
 window.walkTown=function(){migrate();if(!S)return;
-if(S.posts.some(p=>p.kind==='event'&&!p.done)){toast(isEn()?'An event is waiting for your choice':'有个事件正等你拿主意呢');window.scrollTo({top:0,behavior:'smooth'});return;}
+if(S.posts.some(p=>p.kind==='event'&&!p.done)){toast(isEn()?'An event is waiting for your choice':'有个事件正等你拿主意呢');window.scrollTo({top:0,behavior:'auto'});return;}
 if(S.energy<=0){toast(isEn()?'Out of energy today':'今天精力用完了，明天再逛');return;}
 S.energy--;save();safe(renderStats);
 if(!maybeRandomEvent('walk')){S.aura=(S.aura||0)+5;toast(isEn()?'A quiet walk. Aura +5':'逛了一圈，镇上风平浪静，气场 +5');save();safe(renderStats);try{localAmbient();}catch(_){}}
-window.scrollTo({top:0,behavior:'smooth'});};
+window.scrollTo({top:0,behavior:'auto'});};
 window.chooseRandomEvent=function(id,idx){migrate();
 const p=S&&S.posts.find(x=>x.id===id);if(!p||p.done||!p.event)return;
 const o=p.event.opts[idx];if(!o)return;
@@ -2059,7 +2059,7 @@ const msgs=chatMode==='group'?S.groupMsgs:(S.dms[chatPeer]||[]);
 body.innerHTML=msgs.map(bubble).join('')||'<div style="text-align:center;color:var(--muted);padding:30px">还没有消息，打个招呼吧</div>';
 body.scrollTop=body.scrollHeight;
 }
-function needWorld(){const en=(window.__zijianLang||localStorage.getItem('zijian-lang'))==='en';toast(en?'Pick a world first, then Friends and Group chat open':'先选一个世界住进去，好友和群聊就开了');const el=$('#setup');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});const n=$('#my-name');if(n)setTimeout(()=>n.focus(),350);}
+function needWorld(){const en=(window.__zijianLang||localStorage.getItem('zijian-lang'))==='en';toast(en?'Pick a world first, then Friends and Group chat open':'先选一个世界住进去，好友和群聊就开了');const el=$('#setup');if(el)el.scrollIntoView({behavior:'auto',block:'start'});const n=$('#my-name');if(n)setTimeout(()=>n.focus(),350);}
 $('#friends-btn').onclick=()=>{if(S)showFriends();else needWorld();};
 $('#group-btn').onclick=()=>{
 if(!S){needWorld();return;}chatMode='group';chatPeer=null;openPanel(world().name+'大群 ('+(world().residents.length+1)+')');
