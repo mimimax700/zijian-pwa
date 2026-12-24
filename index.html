@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v160 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v161 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=160" defer></script>
+<script src="./cloud.js?v=161" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1116,12 +1116,13 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 </section>
 
 <details class="card" id="save-transfer" style="padding:13px 16px">
-<summary style="cursor:pointer;font-family:serif;font-weight:900;font-size:15px">💾 存档迁移 · 手机 ⇄ 电脑</summary>
+<summary style="cursor:pointer;font-family:serif;font-weight:900;font-size:15px">💾 云同步 · 存档迁移</summary>
 <p style="color:var(--muted);font-size:13px;line-height:1.65;margin:8px 0">手机上点「导出存档码」复制，电脑上粘贴到下面点「导入恢复」；也可以下载存档文件再导入。导入前会自动备份当前存档，并二次确认。</p>
 <div class="row" style="flex-wrap:wrap"><button class="btn" id="export-save-btn" type="button">导出存档码</button><button class="btn ghost" id="download-save-btn" type="button">下载存档文件</button><button class="btn ghost hidden" id="restore-backup-btn" type="button">恢复导入前备份</button></div>
 <label class="lab">存档码（导出后复制，或粘贴要导入的）</label>
 <textarea id="save-code" rows="4" placeholder="ZJ160.…" style="font-size:16px;word-break:break-all"></textarea>
 <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="copy-save-btn" type="button">复制存档码</button><label class="btn ghost" style="display:inline-block">选择存档文件<input type="file" id="import-save-file" accept=".json,.txt,application/json,text/plain" class="hidden"></label><button class="btn" id="import-save-btn" type="button" style="background:linear-gradient(135deg,#b45309,#92400e)">导入恢复</button></div>
+<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn ghost" id="cloud-sync-btn" type="button">☁️ 立即云同步</button></div><div id="cloud-sync-msg" style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.6">☁️ 云同步：登录字间账号后自动开启。</div>
 <div id="save-transfer-msg" style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6"></div>
 </details>
 
@@ -1277,7 +1278,40 @@ S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[
 }
 function safe(fn){try{fn();}catch(e){console.warn('parallel render recovered',e);}}
 migrate();
-function save(){try{const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);localStorage.setItem('parallel-zijian-backup',j);}catch(_){}}
+function save(){try{if(S&&!applyingCloud)S.savedAt=Date.now();const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);localStorage.setItem('parallel-zijian-backup',j);scheduleCloudUpload();}catch(_){}}
+// v161 云账号同步：登录字间账号后自动上传/拉取，冲突取新、旧的备份
+let cloudTimer=null,cloudBusy=false,applyingCloud=false,cloudLastPull=0;
+function cloudStatus(t){const el=document.querySelector('#cloud-sync-msg');if(el)el.textContent=t;}
+function cloudSession(){try{const raw=localStorage.getItem('sb-qajucspmxnbitsfvnpzy-auth-token');if(!raw)return null;const o=JSON.parse(raw);const s=o.currentSession||o;const tok=s.access_token;if(!tok)return null;const payload=JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(!payload.sub||payload.exp*1000<Date.now())return null;return {tok,uid:payload.sub};}catch(_){return null;}}
+async function cloudFetch(method,body){const ses=cloudSession();if(!ses)return null;
+const r=await fetch('https://qajucspmxnbitsfvnpzy.supabase.co/rest/v1/parallel_saves'+(method==='GET'?'?select=state,updated_at,device&user_id=eq.'+ses.uid:''),{method,headers:{apikey:ANON,Authorization:'Bearer '+ses.tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:body?JSON.stringify(body):undefined});
+if(!r.ok)throw new Error('cloud '+r.status);return r.json();}
+async function cloudUpload(){if(!S||applyingCloud)return;const ses=cloudSession();if(!ses){cloudStatus('☁️ 云同步：未登录字间账号，登录后自动同步。');return;}
+try{await cloudFetch('POST',{user_id:ses.uid,state:S,device:navigator.userAgent.includes('Mobile')?'手机':'电脑',updated_at:new Date(S.savedAt||Date.now()).toISOString()});
+cloudStatus('☁️ 云同步已开启 · 刚刚已上传（'+saveSummary(S)+'），换设备登录同一账号自动拉取。');}
+catch(e){cloudStatus('☁️ 云同步上传失败，稍后自动重试；本地存档不受影响。');}}
+function scheduleCloudUpload(){if(applyingCloud)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudUpload,2500);}
+async function cloudPull(manual){if(cloudBusy)return;const ses=cloudSession();
+if(!ses){cloudStatus('☁️ 云同步：未登录字间账号。先在字间登录，平行字间存档会自动同步到云端。');return;}
+cloudBusy=true;
+try{const rows=await cloudFetch('GET');const row=rows&&rows[0];
+if(!row||!row.state){if(S)await cloudUpload();else cloudStatus('☁️ 云同步已开启 · 云端还没有存档，进入世界后自动上传。');return;}
+const cloudAt=Date.parse(row.updated_at)||0;const localAt=S?(S.savedAt||0):0;
+if(!S||cloudAt>localAt+2000){
+ if(S)try{localStorage.setItem('parallel-zijian-before-import',JSON.stringify({savedAt:new Date().toISOString(),state:S}));}catch(_){}
+ applyingCloud=true;S=row.state;migrate();S.savedAt=cloudAt;save();applyingCloud=false;
+ enterGame();safe(renderStats);safe(renderFeed);
+ cloudStatus('☁️ 已从云端拉取最新存档（'+saveSummary(S)+'）。本地旧存档已备份，可在存档迁移里恢复。');
+ toast('云存档已同步');
+}else if(localAt>cloudAt+2000){await cloudUpload();}
+else cloudStatus('☁️ 云同步已开启 · 已是最新（'+(S?saveSummary(S):'')+'）。');
+}catch(e){cloudStatus('☁️ 云同步暂时连不上，本地存档不受影响，稍后自动重试。');}
+finally{cloudBusy=false;cloudLastPull=Date.now();}}
+document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>cloudPull(),1200);
+const b=document.querySelector('#cloud-sync-btn');if(b)b.onclick=()=>cloudPull(true);});
+window.addEventListener('focus',()=>{if(Date.now()-cloudLastPull>60000)cloudPull();});
+setTimeout(()=>cloudPull(),1800);
+
 // v160 存档迁移：导出码/文件、导入恢复（导入前备份+二次确认），不改变现有存档结构
 function saveMsg(t){const el=$('#save-transfer-msg');if(el)el.textContent=t;}
 function saveWrapper(){return {app:'parallel-zijian',version:160,exportedAt:new Date().toISOString(),state:S};}
