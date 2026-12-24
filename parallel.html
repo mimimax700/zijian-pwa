@@ -49,6 +49,11 @@ textarea{resize:none;min-height:84px;line-height:1.65}
 .composer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(560px,calc(100vw - 24px));background:transparent;border:0;padding:0;box-shadow:none;z-index:10}
 .composer textarea{min-height:46px;border:1px solid var(--line);background:rgba(255,253,248,.94);backdrop-filter:blur(14px);border-radius:22px;padding:12px 16px;box-shadow:0 10px 28px rgba(33,29,24,.12)}
 .composer textarea:focus{outline:none}
+.composer{pointer-events:none}
+.composer button,.composer textarea{pointer-events:auto}
+.composer.open{pointer-events:auto;background:rgba(255,253,248,.97);border:1.5px solid #237a63;border-radius:24px;padding:12px;box-shadow:0 16px 40px rgba(33,29,24,.25);backdrop-filter:blur(14px);z-index:9998}
+.composer.open textarea{box-shadow:none}
+#composer-close{border:0;background:none;font:inherit;font-size:16px;color:var(--muted);cursor:pointer;padding:8px 12px;min-height:40px}
 .hidden{display:none!important}
 .energy{font-size:12.5px;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#211d18;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:20;white-space:nowrap}
@@ -89,7 +94,7 @@ header{padding:10px 2px 18px}h1{font-size:26px}.logo{width:48px;height:48px;font
 @media(max-width:640px){#parallel-app header{gap:8px}#parallel-app h1{font-size:20px}#parallel-app .worlds{grid-template-columns:1fr 1fr}}
 </style>
 <style id="fix-v160-scrollbar">html{overflow-x:clip;overflow-y:auto}body{overflow-x:visible;overflow-y:visible}</style>
-<script>(function(){try{var V='172';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
+<script>(function(){try{var V='173';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
 <body>
 <div class="wrap">
 <header>
@@ -139,6 +144,7 @@ header{padding:10px 2px 18px}h1{font-size:26px}.logo{width:48px;height:48px;font
 </div>
 
 <div class="composer hidden" id="composer">
+<div id="composer-head" class="hidden" style="display:flex;align-items:center;padding:0 2px 8px"><b style="font-size:13px;color:var(--teal);flex:1">发内容</b><button type="button" id="composer-close" aria-label="关闭">✕</button></div>
 <textarea id="p-post-input" class="hidden" maxlength="500" placeholder="说一句话，镇上的人都看着呢…"></textarea>
 <div class="row" style="margin-top:2px">
 
@@ -537,7 +543,7 @@ if(all.length>feedLimit){const b=feedMoreBtn(all.length-feedLimit);feed.appendCh
 function enterGame(){
 $('#setup').classList.add('hidden');
 $('#game').classList.remove('hidden');
-$('#composer').classList.remove('hidden');
+$('#composer').classList.remove('hidden');closeTownComposer();
 feedLimit=15;migrate();safe(dailyReturn);safe(renderStats);safe(renderFeed);
 setTimeout(()=>maybeRandomEvent('enter'),2600);
 }
@@ -551,9 +557,14 @@ text:`新居民 ${name}（${persona}）今日抵达！是骡子是马，拉出�
 save();enterGame();
 toast('欢迎来到'+w.name);
 };
-$('#plus-btn').onclick=e=>{e.stopPropagation();$('#plus-menu').classList.toggle('hidden');};
+function openTownComposer(){$('#plus-menu').classList.add('hidden');$('#composer').classList.add('open');$('#composer-head').classList.remove('hidden');$('#post-btn').classList.remove('hidden');$('#p-post-input').classList.remove('hidden');const b=$('#plus-btn');b.textContent='×';b.setAttribute('aria-label','关闭发内容');const i=$('#p-post-input');const go=()=>{try{i.focus({preventScroll:true});}catch(e){i.focus();}};go();requestAnimationFrame(go);}
+function closeTownComposer(){$('#plus-menu').classList.add('hidden');$('#composer').classList.remove('open');$('#composer-head').classList.add('hidden');$('#post-btn').classList.add('hidden');$('#p-post-input').classList.add('hidden');const b=$('#plus-btn');b.textContent='+';b.setAttribute('aria-label','更多');try{$('#p-post-input').blur();}catch(e){}}
+window.openTownComposer=openTownComposer;window.closeTownComposer=closeTownComposer;
+$('#plus-btn').onclick=e=>{e.stopPropagation();if($('#composer').classList.contains('open')){closeTownComposer();return;}$('#plus-menu').classList.toggle('hidden');};
 document.addEventListener('click',e=>{if(!e.target.closest('#plus-menu')&&!e.target.closest('#plus-btn'))$('#plus-menu')?.classList.add('hidden');});
-$('#menu-post').onclick=()=>{$('#plus-menu').classList.add('hidden');$('#post-btn').classList.remove('hidden');$('#p-post-input').classList.remove('hidden');$('#p-post-input').focus();};
+$('#menu-post').onclick=openTownComposer;
+$('#composer-close').onclick=closeTownComposer;
+$('#p-post-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#post-btn').click();}if(e.key==='Escape')closeTownComposer();});
 $('#menu-world').onclick=()=>{$('#plus-menu').classList.add('hidden');$('#world-confirm').classList.remove('hidden');};
 $('#world-cancel').onclick=()=>$('#world-confirm').classList.add('hidden');
 $('#world-ok').onclick=()=>{localStorage.removeItem('parallel-zijian');localStorage.removeItem('parallel-zijian-backup');location.reload();};
@@ -625,7 +636,7 @@ migrate();if(!S){toast('先选一个世界住进去');return;}
 const input=$('#p-post-input');const text=input.value.trim();
 if(!text){toast('先写一句话');return;}
 if(S.energy<=0){toast('今天精力用完了，明天再来（点发布可进入下一天）');S.day++;S.energy=8;save();safe(renderStats);return;}
-input.value='';S.energy--;
+input.value='';S.energy--;closeTownComposer();
 S.posts.push({id:uid(),mine:true,name:S.name,role:S.persona,color:'#1f6f5c',text,likes:0,comments:[]});
 S.history.push(S.name+'：'+text);remember('第'+S.day+'天 '+S.name+'发帖：'+text.slice(0,60));
 save();safe(renderStats);safe(renderFeed);
@@ -679,7 +690,7 @@ setTimeout(()=>maybeRandomEvent('post'),900);
 };
 function placeReplyBar(){const bar=document.querySelector('#p-reply-bar');if(!bar)return;if(bar.parentElement!==document.body)document.body.appendChild(bar);const vv=window.visualViewport;let kb=0;if(vv)kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);bar.style.bottom=(kb>40?kb+8:10)+'px';}
 window.addEventListener('resize',placeReplyBar);if(window.visualViewport){window.visualViewport.addEventListener('resize',placeReplyBar);window.visualViewport.addEventListener('scroll',placeReplyBar);}
-function focusCommentInput(){placeReplyBar();const bar=document.querySelector('#p-reply-bar');const i=document.querySelector('#p-comment-input');if(!bar||!i)return;bar.classList.remove('hidden');const comp=document.querySelector('#composer');if(comp)comp.style.visibility='hidden';const target=commentDraft.targetName;const t=document.querySelector('#p-reply-target');if(t)t.textContent=target?(isEn()?'Replying to @':'正在回复 @')+target:(isEn()?'Write a comment':'写留言');i.placeholder=target?(isEn()?'Reply @'+target+'…':'回复 @'+target+'…'):(isEn()?'Write a comment…':'写留言…');if(i.value!==(commentDraft.text||''))i.value=commentDraft.text||'';i.style.height='auto';const go=()=>{try{i.focus({preventScroll:true});}catch(e){i.focus();}try{i.setSelectionRange(i.value.length,i.value.length);}catch(e){}placeReplyBar();};go();requestAnimationFrame(go);[150,400].forEach(ms=>setTimeout(()=>{if(!bar.classList.contains('hidden')){placeReplyBar();if(document.activeElement!==i)go();}},ms));}
+function focusCommentInput(){placeReplyBar();const bar=document.querySelector('#p-reply-bar');const i=document.querySelector('#p-comment-input');if(!bar||!i)return;bar.classList.remove('hidden');const comp=document.querySelector('#composer');if(comp){comp.style.visibility='hidden';if(window.closeTownComposer)closeTownComposer();}const target=commentDraft.targetName;const t=document.querySelector('#p-reply-target');if(t)t.textContent=target?(isEn()?'Replying to @':'正在回复 @')+target:(isEn()?'Write a comment':'写留言');i.placeholder=target?(isEn()?'Reply @'+target+'…':'回复 @'+target+'…'):(isEn()?'Write a comment…':'写留言…');if(i.value!==(commentDraft.text||''))i.value=commentDraft.text||'';i.style.height='auto';const go=()=>{try{i.focus({preventScroll:true});}catch(e){i.focus();}try{i.setSelectionRange(i.value.length,i.value.length);}catch(e){}placeReplyBar();};go();requestAnimationFrame(go);[150,400].forEach(ms=>setTimeout(()=>{if(!bar.classList.contains('hidden')){placeReplyBar();if(document.activeElement!==i)go();}},ms));}
 
 // v171 iOS: delegated reply clicks (inline onclick can be swallowed on some iOS PWA builds)
 document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('button[onclick]');if(!b)return;const oc=b.getAttribute('onclick')||'';const m=oc.match(/^(replyNested|replyComment|openComment)\((\d+)(?:,(\d+))?(?:,(\d+))?\)/);if(!m)return;const bar=document.querySelector('#p-reply-bar');const before=bar&&!bar.classList.contains('hidden')?document.querySelector('#p-reply-target')?.textContent:'';setTimeout(function(){const bar2=document.querySelector('#p-reply-bar');if(bar2&&bar2.classList.contains('hidden')){const fn=window[m[1]];if(fn)fn(Number(m[2]),m[3]!==undefined?Number(m[3]):undefined,m[4]!==undefined?Number(m[4]):undefined);}else placeReplyBar();},60);},true);
