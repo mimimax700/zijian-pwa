@@ -88,6 +88,7 @@ header{padding:10px 2px 18px}h1{font-size:26px}.logo{width:48px;height:48px;font
 #parallel-app input[type=text],#parallel-app textarea{box-sizing:border-box;max-width:100%}
 @media(max-width:640px){#parallel-app header{gap:8px}#parallel-app h1{font-size:20px}#parallel-app .worlds{grid-template-columns:1fr 1fr}}
 </style>
+<style id="fix-v160-scrollbar">html{overflow-x:clip;overflow-y:auto}body{overflow-x:visible;overflow-y:visible}</style>
 </head>
 <body>
 <div class="wrap">
@@ -116,6 +117,16 @@ header{padding:10px 2px 18px}h1{font-size:26px}.logo{width:48px;height:48px;font
 <div class="row"><div class="sp"></div><button class="btn" id="start-btn">进入这个世界</button></div>
 </div>
 </section>
+
+<details class="card" id="save-transfer" style="padding:13px 16px">
+<summary style="cursor:pointer;font-family:serif;font-weight:900;font-size:15px">💾 存档迁移 · 手机 ⇄ 电脑</summary>
+<p style="color:var(--muted);font-size:13px;line-height:1.65;margin:8px 0">手机上点「导出存档码」复制，电脑上粘贴到下面点「导入恢复」；也可以下载存档文件再导入。导入前会自动备份当前存档，并二次确认。</p>
+<div class="row" style="flex-wrap:wrap"><button class="btn" id="export-save-btn" type="button">导出存档码</button><button class="btn ghost" id="download-save-btn" type="button">下载存档文件</button><button class="btn ghost hidden" id="restore-backup-btn" type="button">恢复导入前备份</button></div>
+<label class="lab">存档码（导出后复制，或粘贴要导入的）</label>
+<textarea id="save-code" rows="4" placeholder="ZJ160.…" style="font-size:16px;word-break:break-all"></textarea>
+<div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="copy-save-btn" type="button">复制存档码</button><label class="btn ghost" style="display:inline-block">选择存档文件<input type="file" id="import-save-file" accept=".json,.txt,application/json,text/plain" class="hidden"></label><button class="btn" id="import-save-btn" type="button" style="background:linear-gradient(135deg,#b45309,#92400e)">导入恢复</button></div>
+<div id="save-transfer-msg" style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6"></div>
+</details>
 
 <section id="game" class="hidden">
 <div class="stats">
@@ -265,6 +276,56 @@ S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[
 function safe(fn){try{fn();}catch(e){console.warn('parallel render recovered',e);}}
 migrate();
 function save(){try{const j=JSON.stringify(S);localStorage.setItem('parallel-zijian',j);localStorage.setItem('parallel-zijian-backup',j);}catch(_){}}
+// v160 存档迁移：导出码/文件、导入恢复（导入前备份+二次确认），不改变现有存档结构
+function saveMsg(t){const el=$('#save-transfer-msg');if(el)el.textContent=t;}
+function saveWrapper(){return {app:'parallel-zijian',version:160,exportedAt:new Date().toISOString(),state:S};}
+function encodeSaveCode(){const bytes=new TextEncoder().encode(JSON.stringify(saveWrapper()));let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return 'ZJ160.'+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function decodeSaveText(text){
+text=String(text||'').trim();if(!text)throw new Error('empty');
+let obj=null;
+if(text.startsWith('ZJ160.')){let b64=text.slice(6).replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';const bin=atob(b64);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));obj=JSON.parse(new TextDecoder().decode(bytes));}
+else obj=JSON.parse(text);
+const st=obj&&obj.state?obj.state:obj;
+if(!st||typeof st!=='object'||Array.isArray(st))throw new Error('bad');
+if(!WORLDS.some(w=>w.id===st.world))throw new Error('world');
+if(!Array.isArray(st.posts))throw new Error('posts');
+return st;
+}
+function saveSummary(st){const w=WORLDS.find(x=>x.id===st.world);return (w?w.name:st.world)+' · '+(st.name||'居民')+' · 第'+(st.day||1)+'天 · 帖子'+(st.posts||[]).length+'条 · 好友'+(st.friends||[]).length+'位';}
+function applyImportedSave(st){
+try{if(S)localStorage.setItem('parallel-zijian-before-import',JSON.stringify({savedAt:new Date().toISOString(),state:S}));}catch(_){}
+S=st;migrate();save();
+const rb=$('#restore-backup-btn');if(rb)rb.classList.toggle('hidden',!localStorage.getItem('parallel-zijian-before-import'));
+enterGame();safe(renderStats);safe(renderFeed);
+saveMsg('导入成功：'+saveSummary(S)+'。导入前的存档已备份，可点「恢复导入前备份」找回。');
+toast('存档导入成功，欢迎回来');
+}
+function importSaveText(text){
+let st;try{st=decodeSaveText(text);}catch(e){saveMsg('这份存档读不出来，请确认存档码完整复制、没有少字，或换存档文件导入。');toast('存档无效');return;}
+if(!confirm('要导入这份存档吗？\n\n'+saveSummary(st)+'\n\n导入后将替换当前设备上的平行字间存档。'))return;
+if(!confirm('再次确认：当前存档会先自动备份，然后被导入的存档替换。确定继续吗？'))return;
+applyImportedSave(st);
+}
+function downloadSaveFile(){
+if(!S){saveMsg('这台设备还没有存档，先进入一个世界，或直接在下面导入手机的存档。');return;}
+const blob=new Blob([JSON.stringify(saveWrapper(),null,2)],{type:'application/json'});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+a.download='平行字间存档-'+world().name+'-第'+S.day+'天.json';document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+saveMsg('存档文件已下载：'+saveSummary(S));
+}
+function bindSaveTransfer(){
+const exp=$('#export-save-btn'),dl=$('#download-save-btn'),cp=$('#copy-save-btn'),imp=$('#import-save-btn'),file=$('#import-save-file'),code=$('#save-code'),rb=$('#restore-backup-btn');
+if(!exp||exp.dataset.bound)return;exp.dataset.bound='1';
+if(rb&&localStorage.getItem('parallel-zijian-before-import'))rb.classList.remove('hidden');
+exp.onclick=()=>{if(!S){saveMsg('这台设备还没有存档，先进入一个世界，或直接在下面导入手机的存档。');return;}save();code.value=encodeSaveCode();code.focus();code.select();saveMsg('存档码已生成（'+saveSummary(S)+'），点「复制存档码」发到电脑上粘贴导入。');};
+dl.onclick=downloadSaveFile;
+cp.onclick=async()=>{if(!code.value)exp.onclick();if(!code.value)return;code.focus();code.select();try{await navigator.clipboard.writeText(code.value);saveMsg('存档码已复制，去电脑上粘贴导入吧。');toast('存档码已复制');}catch(_){document.execCommand&&document.execCommand('copy');saveMsg('已选中存档码，长按或右键复制。');}};
+imp.onclick=()=>importSaveText(code.value);
+file.onchange=()=>{const f=file.files&&file.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{code.value=String(r.result||'').slice(0,2000000);importSaveText(code.value);};r.onerror=()=>saveMsg('文件读取失败，换个文件试试。');r.readAsText(f);file.value='';};
+if(rb)rb.onclick=()=>{try{const raw=localStorage.getItem('parallel-zijian-before-import');if(!raw){saveMsg('没有找到导入前备份。');return;}const st=decodeSaveText(raw);if(!confirm('恢复导入前备份吗？\n\n'+saveSummary(st)+'\n\n当前存档会先再备份一份。'))return;if(!confirm('再次确认恢复这份备份？'))return;applyImportedSave(st);}catch(e){saveMsg('备份读不出来了。');}};
+}
+document.addEventListener('DOMContentLoaded',bindSaveTransfer);bindSaveTransfer();
 function townWeather(){const list=['☀️ 晴，微风，适合出门走走','🌤️ 多云，云层很低','🌧️ 小雨，屋檐滴水','🌙 夜里凉，记得加衣','🍂 风大，落叶满街','☁️ 阴天，适合写字','🌸 空气里有花香'];const d=new Date();const md=(d.getMonth()+1)+'-'+d.getDate();const fest={'1-1':'🎆 元旦，小镇放了烟花','2-14':'💌 情人节，花店排队','5-1':'🌿 五一假期，镇上人多了','10-1':'🇨🇳 国庆，街上挂了红旗','12-21':'🥟 冬至前夜，家家包饺子','12-22':'🥟 冬至，吃饺子不冻耳朵','12-25':'🎄 圣诞，茶馆挂了彩灯'}[md];return fest||list[((S?S.day:1)+d.getDate())%list.length];}
 function remember(t){if(!t)return;S.memory=S.memory||[];S.memory.push(String(t).slice(0,100));if(S.memory.length>30)S.memory=S.memory.slice(-30);}
 function bondOf(n){return Math.max(0,Math.min(100,S.bonds&&S.bonds[n]||0));}
