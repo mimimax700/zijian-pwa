@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v173 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v174 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=173" defer></script>
+<script src="./cloud.js?v=174" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1051,6 +1051,7 @@ textarea{resize:none;min-height:84px;line-height:1.65}
 .composer button,.composer textarea{pointer-events:auto}
 .composer.open{pointer-events:auto;background:rgba(255,253,248,.97);border:1.5px solid #237a63;border-radius:24px;padding:12px;box-shadow:0 16px 40px rgba(33,29,24,.25);backdrop-filter:blur(14px);z-index:9998}
 .composer.open textarea{box-shadow:none}
+#composer,#p-reply-bar{--teal:#1f6f5c;--line:#e7dfd2;--muted:#8a8175;--ink:#211d18;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;transition:bottom .18s ease}
 #composer-close{border:0;background:none;font:inherit;font-size:16px;color:var(--muted);cursor:pointer;padding:8px 12px;min-height:40px}
 .hidden{display:none!important}
 .energy{font-size:12.5px;color:var(--muted)}
@@ -1559,8 +1560,8 @@ text:`新居民 ${name}（${persona}）今日抵达！是骡子是马，拉出�
 save();enterGame();
 toast('欢迎来到'+w.name);
 };
-function openTownComposer(){$('#plus-menu').classList.add('hidden');$('#composer').classList.add('open');$('#composer-head').classList.remove('hidden');$('#post-btn').classList.remove('hidden');$('#p-post-input').classList.remove('hidden');const b=$('#plus-btn');b.textContent='×';b.setAttribute('aria-label','关闭发内容');const i=$('#p-post-input');const go=()=>{try{i.focus({preventScroll:true});}catch(e){i.focus();}};go();requestAnimationFrame(go);}
-function closeTownComposer(){$('#plus-menu').classList.add('hidden');$('#composer').classList.remove('open');$('#composer-head').classList.add('hidden');$('#post-btn').classList.add('hidden');$('#p-post-input').classList.add('hidden');const b=$('#plus-btn');b.textContent='+';b.setAttribute('aria-label','更多');try{$('#p-post-input').blur();}catch(e){}}
+function openTownComposer(){$('#plus-menu').classList.add('hidden');$('#composer').classList.add('open');$('#composer-head').classList.remove('hidden');$('#post-btn').classList.remove('hidden');$('#p-post-input').classList.remove('hidden');const b=$('#plus-btn');b.textContent='×';b.setAttribute('aria-label','关闭发内容');const i=$('#p-post-input');const go=()=>{try{i.focus({preventScroll:true});}catch(e){i.focus();}if(window.placeBottomBars)placeBottomBars();};go();requestAnimationFrame(go);[150,400,800].forEach(ms=>setTimeout(()=>{if($('#composer').classList.contains('open')){if(document.activeElement!==i)go();else if(window.placeBottomBars)placeBottomBars();}},ms));}
+function closeTownComposer(){const _c=$('#composer');if(_c)_c.style.bottom='';$('#plus-menu').classList.add('hidden');$('#composer').classList.remove('open');$('#composer-head').classList.add('hidden');$('#post-btn').classList.add('hidden');$('#p-post-input').classList.add('hidden');const b=$('#plus-btn');b.textContent='+';b.setAttribute('aria-label','更多');try{$('#p-post-input').blur();}catch(e){}}
 window.openTownComposer=openTownComposer;window.closeTownComposer=closeTownComposer;
 $('#plus-btn').onclick=e=>{e.stopPropagation();if($('#composer').classList.contains('open')){closeTownComposer();return;}$('#plus-menu').classList.toggle('hidden');};
 document.addEventListener('click',e=>{if(!e.target.closest('#plus-menu')&&!e.target.closest('#plus-btn'))$('#plus-menu')?.classList.add('hidden');});
@@ -1690,8 +1691,15 @@ save();safe(renderStats);safe(renderFeed);
 setTimeout(()=>maybeRandomEvent('post'),900);
 }
 };
-function placeReplyBar(){const bar=document.querySelector('#p-reply-bar');if(!bar)return;if(bar.parentElement!==document.body)document.body.appendChild(bar);const vv=window.visualViewport;let kb=0;if(vv)kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);bar.style.bottom=(kb>40?kb+8:10)+'px';}
-window.addEventListener('resize',placeReplyBar);if(window.visualViewport){window.visualViewport.addEventListener('resize',placeReplyBar);window.visualViewport.addEventListener('scroll',placeReplyBar);}
+function kbHeight(){const vv=window.visualViewport;if(!vv)return 0;return Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));}
+function placeBottomBars(){const kb=kbHeight();const off=kb>40?(kb+8)+'px':null;const bar=document.querySelector('#p-reply-bar');if(bar){if(bar.parentElement!==document.body)document.body.appendChild(bar);bar.style.bottom=off||'calc(10px + env(safe-area-inset-bottom))';}const comp=document.querySelector('#composer');if(comp){if(comp.parentElement!==document.body)document.body.appendChild(comp);comp.style.bottom=off||'';}}
+function placeReplyBar(){placeBottomBars();}
+function placeComposer(){placeBottomBars();}
+window.placeBottomBars=placeBottomBars;window.placeComposer=placeComposer;
+window.addEventListener('resize',placeBottomBars);window.addEventListener('orientationchange',()=>setTimeout(placeBottomBars,120));
+if(window.visualViewport){window.visualViewport.addEventListener('resize',placeBottomBars);window.visualViewport.addEventListener('scroll',placeBottomBars);}
+document.addEventListener('focusin',e=>{if(e.target&&e.target.closest&&e.target.closest('#composer,#p-reply-bar'))[0,150,400,800].forEach(ms=>setTimeout(placeBottomBars,ms));});
+document.addEventListener('focusout',()=>setTimeout(placeBottomBars,120));
 function focusCommentInput(){placeReplyBar();const bar=document.querySelector('#p-reply-bar');const i=document.querySelector('#p-comment-input');if(!bar||!i)return;bar.classList.remove('hidden');const comp=document.querySelector('#composer');if(comp){comp.style.visibility='hidden';if(window.closeTownComposer)closeTownComposer();}const target=commentDraft.targetName;const t=document.querySelector('#p-reply-target');if(t)t.textContent=target?(isEn()?'Replying to @':'正在回复 @')+target:(isEn()?'Write a comment':'写留言');i.placeholder=target?(isEn()?'Reply @'+target+'…':'回复 @'+target+'…'):(isEn()?'Write a comment…':'写留言…');if(i.value!==(commentDraft.text||''))i.value=commentDraft.text||'';i.style.height='auto';const go=()=>{try{i.focus({preventScroll:true});}catch(e){i.focus();}try{i.setSelectionRange(i.value.length,i.value.length);}catch(e){}placeReplyBar();};go();requestAnimationFrame(go);[150,400].forEach(ms=>setTimeout(()=>{if(!bar.classList.contains('hidden')){placeReplyBar();if(document.activeElement!==i)go();}},ms));}
 
 // v171 iOS: delegated reply clicks (inline onclick can be swallowed on some iOS PWA builds)
