@@ -21,8 +21,9 @@ Deno.serve(async(req)=>{
   if(arr.length>=120)return json(origin,429,{error:"rate"});
   arr.push(now);buckets.set(ip,arr);
   const providers=[
-    {name:"gemini",key:(Deno.env.get("GEMINI_API_KEY")||"").trim(),url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:Deno.env.get("GEMINI_MODEL")||"gemini-3.5-flash-lite"},
-    ...["google/gemma-4-26b-a4b-it:free","liquid/lfm-3-1.7b:free","z-ai/glm-5.3:free"].map(m=>({name:"openrouter",key:(Deno.env.get("OPENROUTER_API_KEY")||"").trim(),url:"https://openrouter.ai/api/v1/chat/completions",model:m})),
+    {name:"megaseek",key:(Deno.env.get("MEGASEEK_API_KEY")||"").trim(),url:"https://api.megaseek.dev/v1/chat/completions",model:Deno.env.get("MEGASEEK_MODEL")||"deepseek-v4.1-flash",timeout:22000},
+    {name:"gemini",key:(Deno.env.get("GEMINI_API_KEY")||"").trim(),url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:Deno.env.get("GEMINI_MODEL")||"gemini-3.5-flash-lite",timeout:8000},
+    ...["z-ai/glm-5.3:free","google/gemma-4-26b-a4b-it:free"].map(m=>({name:"openrouter",key:(Deno.env.get("OPENROUTER_API_KEY")||"").trim(),url:"https://openrouter.ai/api/v1/chat/completions",model:m,timeout:8000})),
   ].filter(p=>p.key);
   if(!providers.length)return json(origin,503,{error:"not_configured"});
   let body:any;try{body=await req.json();}catch{return json(origin,400,{error:"bad_json"});}
@@ -38,7 +39,7 @@ Input: ${JSON.stringify(texts)}`;
     const terrs:string[]=[];
     for(const p of providers){
       try{
-        const res=await fetch(p.url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key},
+        const res=await fetch(p.url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
           body:JSON.stringify({model:p.model,messages:[{role:"user",content:tp}],temperature:0.2,max_tokens:6000}),
           signal:AbortSignal.timeout(30000)});
         if(!res.ok){terrs.push(p.name+"_"+res.status);continue;}
@@ -78,9 +79,9 @@ ${ambientMode?'玩家没有发帖，这是小镇日常时刻：请让一位居�
   for(const p of providers){
     try{
       const res=await fetch(p.url,{method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key},
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
         body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.85,max_tokens:1400}),
-        signal:AbortSignal.timeout(8000)});
+        signal:AbortSignal.timeout(p.timeout)});
       if(!res.ok){errs.push(p.name+"_"+res.status);continue;}
       const data=await res.json();
       const text=data?.choices?.[0]?.message?.content||"";
