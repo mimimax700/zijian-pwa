@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v164 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v165 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=164" defer></script>
+<script src="./cloud.js?v=165" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1445,6 +1445,8 @@ function uid(){return Date.now()*1000+Math.floor(Math.random()*1000);}
 function isEn(){return (window.__zijianLang||localStorage.getItem('zijian-lang')||'zh')==='en';}
 function noteAi(data){if(!S)return;S.aiOnline=true;S.aiModel=String((data&&data._model)||'');S.aiProvider=String((data&&data._provider)||'');S.aiTier=String((data&&data._tier)||'');}
 function noteLocalAi(){if(!S)return;S.aiOnline=false;S.aiModel='';S.aiProvider='';S.aiTier='';}
+function usedLines(){const u=new Set();try{(S.posts||[]).forEach(p=>{(p.comments||[]).forEach(c=>{u.add(String(c.text||''));(c.replies||[]).forEach(r=>u.add(String(r.text||'')));});});(S.groupMsgs||[]).forEach(m=>u.add(String(m.text||'')));(S.tplUsed||[]).forEach(x=>u.add(String(x)));}catch(e){}return u;}
+function pickFresh(arr,a){const used=usedLines();const fresh=(arr||[]).map(x=>String(x).replace('{a}',a||'')).filter(x=>x&&!used.has(x));if(!fresh.length)return null;const line=pick(fresh);try{S.tplUsed=[...(S.tplUsed||[]),line].slice(-80);}catch(e){}return line;}
 let commentDraft={postId:null,ci:null,text:''};
 function commentBox(p){
 if(commentDraft.postId!==p.id)return '';
@@ -1563,10 +1565,9 @@ function localReact(text){
   else if(/[？?]/.test(t))topic='question';
   const pool=w.residents.filter(r=>!r.news);
   const shuffled=[...pool].sort(()=>Math.random()-.5).slice(0,3+Math.floor(Math.random()*2));
-  const used=new Set();
+  const used=usedLines();
   const reactions=shuffled.map(r=>{
-    let line=pick(BANKS[topic]);
-    let guard=0;while(used.has(line)&&guard++<8)line=pick(BANKS[Math.random()<.6?topic:'generic']);
+    let line=pickFresh(BANKS[topic],'')||pickFresh(BANKS.generic,'')||'这条我看了，心里有数。';
     used.add(line);
     return {name:r.name,text:line,likes:3+Math.floor(Math.random()*80)};
   });
@@ -1638,7 +1639,7 @@ const pool=world().residents.filter(r=>!r.news);
 for(let i=0;i<3;i++){
 await new Promise(res=>setTimeout(res,600));
 const r=pool[Math.floor(Math.random()*pool.length)];
-(myPost.comments=myPost.comments||[]).push({name:r.name,role:r.role,color:r.color,text:FALLBACK[Math.floor(Math.random()*FALLBACK.length)],likes:Math.floor(Math.random()*40)+3});
+(myPost.comments=myPost.comments||[]).push({name:r.name,role:r.role,color:r.color,text:(pickFresh(FALLBACK,'')||'这条我先记在心里了。'),likes:Math.floor(Math.random()*40)+3});
 safe(renderFeed);
 }
 myPost.likes=18+Math.floor(Math.random()*60);
@@ -1676,7 +1677,7 @@ const data=await aiChat(c.name,hist,t);
 const r=(data.reactions||[]).find(x=>x.name===c.name)||(data.reactions||[])[0];
 if(r&&r.text){c.replies.push({name:c.name,color:c.color,to:S.name,text:String(r.text).slice(0,200)});remember(c.name+'在留言区回复了'+S.name);addBond(c.name,2);}
 else throw new Error('empty');
-}catch(e){noteLocalAi();c.replies.push({name:c.name,color:c.color,to:S.name,text:pick(interBank().replies).replace('{a}',S.name)});addBond(c.name,1);}
+}catch(e){noteLocalAi();const line=pickFresh(interBank().replies,S.name);if(line)c.replies.push({name:c.name,color:c.color,to:S.name,text:line});addBond(c.name,1);}
 save();safe(renderStats);safe(renderFeed);
 return;
 }
@@ -1686,23 +1687,37 @@ S.history.push(S.name+' 留言'+p.name+'：'+t.slice(0,60));S.aura=(S.aura||0)+3
 const author=world().residents.find(r=>r.name===p.name);
 if(author&&!author.news&&!p.mine)addBond(author.name,2);
 save();safe(renderStats);safe(renderFeed);
-// 居民接话：作者回你，或别的居民在楼里聊起来
-setTimeout(()=>{if(!S)return;migrate();
+// 居民接话：DeepSeek AI 优先（作者+邻居在楼里聊），模板仅兜底且不重复
+toast(isEn()?'Residents are replying…':'居民正在回你…');
+try{
+const hist=['帖子作者：'+p.name+'，帖子：'+p.text.slice(0,120),...((p.comments||[]).slice(-6).map(c=>c.name+'留言：'+String(c.text||'').slice(0,80))),S.name+'留言：'+t.slice(0,120)];
+const data=await aiChat('',hist,t);
+const reactions=(data.reactions||[]).filter(r=>r&&r.text&&r.name!==S.name).slice(0,3);
+if(!reactions.length)throw new Error('empty');
+for(const r of reactions){
+await new Promise(res=>setTimeout(res,500+Math.random()*600));
+const resident=world().residents.find(x=>x.name===r.name)||{name:r.name,role:'居民',color:'#8a8175'};
+if(resident.news)continue;
+(myComment.replies=myComment.replies||[]).push({name:resident.name,color:resident.color,to:S.name,text:String(r.text).slice(0,200)});
+addBond(resident.name,2);S.history.push(resident.name+' 回复留言：'+String(r.text).slice(0,60));
+save();safe(renderFeed);
+}
+}catch(e){noteLocalAi();migrate();
 const pool=world().residents.filter(r=>!r.news&&r.name!==S.name);
 const bank=interBank();
 if(p.mine||p.news){
-const r1=pick(pool);
-(p.comments=p.comments||[]).push({name:r1.name,role:r1.role,color:r1.color,text:pick(bank.comments).replace('{a}',S.name),likes:2+Math.floor(Math.random()*30),replies:[]});
-if(Math.random()<0.6){const r2=pick(pool.filter(r=>r.name!==r1.name));
-const last=p.comments[p.comments.length-1];
-(last.replies=last.replies||[]).push({name:r2.name,color:r2.color,to:r1.name,text:pick(bank.replies).replace('{a}',r1.name)});}
+const r1=pick(pool);const line1=pickFresh(bank.comments,S.name);
+if(line1){(p.comments=p.comments||[]).push({name:r1.name,role:r1.role,color:r1.color,text:line1,likes:2+Math.floor(Math.random()*30),replies:[]});
+if(Math.random()<0.6){const r2=pick(pool.filter(r=>r.name!==r1.name));const last=p.comments[p.comments.length-1];const line2=pickFresh(bank.replies,r1.name);
+if(line2)(last.replies=last.replies||[]).push({name:r2.name,color:r2.color,to:r1.name,text:line2});}}
 }else if(author){
-(myComment.replies=myComment.replies||[]).push({name:author.name,color:author.color,to:S.name,text:pick(bank.replies).replace('{a}',S.name)});
+const line1=pickFresh(bank.replies,S.name);
+if(line1)(myComment.replies=myComment.replies||[]).push({name:author.name,color:author.color,to:S.name,text:line1});
 addBond(author.name,1);
-if(Math.random()<0.5){const r2=pick(pool.filter(r=>r.name!==author.name));
-myComment.replies.push({name:r2.name,color:r2.color,to:author.name,text:pick(bank.replies).replace('{a}',author.name)});}
+if(Math.random()<0.5){const r2=pick(pool.filter(r=>r.name!==author.name));const line2=pickFresh(bank.replies,author.name);
+if(line2)myComment.replies.push({name:r2.name,color:r2.color,to:author.name,text:line2});}
 }
-save();safe(renderFeed);},1200+Math.random()*1200);
+save();safe(renderFeed);}
 };
 window.actResident=function(id,act){migrate();
 const p=S&&S.posts.find(x=>x.id===id);if(!p)return;
@@ -1877,7 +1892,7 @@ const discuss=isEn()?['Heard about it? '+S.name+' handled that well.','I was the
 ['听说了吗？'+S.name+'这事办得漂亮。','我当时就在现场，那叫一个热闹。','这就是咱们镇子的人情味啊。','{a}，快展开讲讲细节！','这事能聊一个礼拜，我先占个座。'];
 const pool=world().residents.filter(r=>!r.news&&r.name!==S.name);
 shuffled(pool).slice(0,2+Math.floor(Math.random()*2)).forEach(r=>{
-(p.comments=p.comments||[]).push({name:r.name,role:r.role,color:r.color,text:pick(discuss).replace('{a}',p.event.a),likes:3+Math.floor(Math.random()*50),replies:[]});});
+const line=pickFresh(discuss,p.event.a);if(line)(p.comments=p.comments||[]).push({name:r.name,role:r.role,color:r.color,text:line,likes:3+Math.floor(Math.random()*50),replies:[]});});
 if(p.comments.length>1){const f=p.comments[0];(f.replies=f.replies||[]).push({name:p.event.a,color:(world().residents.find(r=>r.name===p.event.a)||{}).color||'#8a8175',to:f.name,text:isEn()?'Thanks everyone. '+S.name+' really came through.':'谢谢大家，'+S.name+'是真靠谱。'});}
 // 小报报道
 const news=world().residents.find(r=>r.news);
@@ -1910,25 +1925,25 @@ const bank=interBank();
 const pool=world().residents.filter(r=>!r.news&&r.name!==post.name&&r.name!==S.name);
 const commenters=shuffled(pool).slice(0,Math.min(count,pool.length));
 const used=new Set();
+const added=[];
 commenters.forEach(r=>{
-let line=pick(bank.comments).replace('{a}',post.name);let g=0;
-while(used.has(line)&&g++<8)line=pick(bank.comments).replace('{a}',post.name);
-used.add(line);
+const line=pickFresh(bank.comments,post.name);if(!line||used.has(line))return;
+used.add(line);added.push(r);
 (post.comments=post.comments||[]).push({name:r.name,role:r.role,color:r.color,text:line,likes:2+Math.floor(Math.random()*60),replies:[]});
 });
 // 评论互相回复：作者回第一位留言者，或第二位留言者接第一位的话
-if(commenters.length){
-const first=post.comments[post.comments.length-commenters.length];
+if(added.length){
+const first=post.comments[post.comments.length-added.length];
 const author=world().residents.find(r=>r.name===post.name);
 if(author&&!author.news&&Math.random()<0.6){
-(first.replies=first.replies||[]).push({name:author.name,color:author.color,to:first.name,text:pick(bank.replies).replace('{a}',first.name)});
-}else if(commenters.length>1){
-const second=commenters[1];
-(first.replies=first.replies||[]).push({name:second.name,color:second.color,to:first.name,text:pick(bank.replies).replace('{a}',first.name)});
+const line=pickFresh(bank.replies,first.name);if(line)(first.replies=first.replies||[]).push({name:author.name,color:author.color,to:first.name,text:line});
+}else if(added.length>1){
+const second=added[1];
+const line=pickFresh(bank.replies,first.name);if(line)(first.replies=first.replies||[]).push({name:second.name,color:second.color,to:first.name,text:line});
 }
-if(Math.random()<0.35)chronicle(commenters[0].name+'和'+post.name+'在留言区聊了起来');
+if(Math.random()<0.35)chronicle(added[0].name+'和'+post.name+'在留言区聊了起来');
 }
-return commenters;
+return added;
 }
 function localAmbient(){
 if(!S)return;
@@ -1940,7 +1955,7 @@ if(roll<0.45&&ambientSessionCount<=8){
 // 居民发新动态 + 其他居民留言互聊
 const author=pick(pool);
 const post={id:uid(),name:author.name,role:author.role,color:author.color,
-text:pick(bank.posts).replace('{role}',author.role),likes:5+Math.floor(Math.random()*80),comments:[]};
+text:(pickFresh(bank.posts.map(x=>x.replace('{role}',author.role)),'')||author.role+'这边今天有点忙，晚点再聊。'),likes:5+Math.floor(Math.random()*80),comments:[]};
 S.posts.push(post);
 addInterComments(post,2+Math.floor(Math.random()*2));
 S.history.push(author.name+' 发动态：'+post.text.slice(0,60));
@@ -1965,7 +1980,7 @@ const pool=world().residents.filter(r=>!r.news);
 const speakers=shuffled(pool).slice(0,2+Math.floor(Math.random()*2));
 speakers.forEach((r,i)=>{
 const other=speakers[(i+1)%speakers.length];
-S.groupMsgs.push({from:r.name,text:pick(bank.group).replace('{a}',other.name)});
+const line=pickFresh(bank.group,other.name);if(line)S.groupMsgs.push({from:r.name,text:line});
 });
 if(S.groupMsgs.length>300)S.groupMsgs=S.groupMsgs.slice(-300);
 save();
@@ -1999,7 +2014,7 @@ const cr=w.residents.find(x=>x.name===c.name)||{name:c.name,color:'#8a8175'};
 post.comments.push({name:cr.name,role:cr.role||'居民',color:cr.color,text:String(c.text||'').slice(0,200),likes:Number(c.likes)||0,replies:[]});
 });
 if(post.comments.length>=2){const first=post.comments[0];
-(first.replies=first.replies||[]).push({name:r.name,color:r.color,to:first.name,text:pick(interBank().replies).replace('{a}',first.name)});}
+const line=pickFresh(interBank().replies,first.name);if(line)(first.replies=first.replies||[]).push({name:r.name,color:r.color,to:first.name,text:line});}
 if(!post.comments.length)addInterComments(post,2);
 S.posts.push(post);
 S.history.push(r.name+' 发动态：'+post.text.slice(0,60));
@@ -2100,7 +2115,7 @@ await new Promise(res=>setTimeout(res,600+Math.random()*600));
 S.groupMsgs.push({from:r.name,text:String(r.text||'').slice(0,300)});
 save();if(chatMode==='group')renderChat();
 }
-}catch(e){noteLocalAi();const pool=world().residents.filter(r=>!r.news);const r=pool[Math.floor(Math.random()*pool.length)];S.groupMsgs.push({from:r.name,text:pick(BANKS.generic)});save();if(chatMode==='group')renderChat();}$('#p-typing').classList.add('hidden');
+}catch(e){noteLocalAi();const pool=world().residents.filter(r=>!r.news);const r=pool[Math.floor(Math.random()*pool.length)];const line=pickFresh(BANKS.generic,'');if(line)S.groupMsgs.push({from:r.name,text:line});save();if(chatMode==='group')renderChat();}$('#p-typing').classList.add('hidden');
 }
 }
 const EMOJIS=['😀','😄','😂','🤣','😊','😍','😘','😎','🤔','😴','🥱','😭','😡','🥺','😳','🙄','👍','👏','🙏','💪','🤝','👌','✌️','🫰','❤️','💔','🔥','✨','🎉','🌙','☀️','🌸','🍀','☕','🍺','🍜','🎂','🐱','🐶','🌧️','❄️','⭐','💯','😅','🤗','😋','🥳','😇'];
