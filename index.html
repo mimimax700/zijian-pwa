@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v176 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v177 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=175" defer></script>
+<script src="./cloud.js?v=177" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1401,7 +1401,7 @@ const pool=world().residents.filter(r=>!r.news);
 const top=[...pool].sort((a,b)=>bondOf(b.name)-bondOf(a.name))[0];
 const lines=['你来啦，昨天还念叨你呢。今天镇上天气不错，出来走走？','可算等到你了，我留了点好东西，私信里说。','新的一天！你不在的时候镇上可热闹了，回头讲给你听。','早啊。吃了吗？没吃来我这儿。'];
 if(top&&(S.friends||[]).includes(top.name)){(S.dms[top.name]=S.dms[top.name]||[]).push({from:top.name,text:lines[S.day%lines.length]});addBond(top.name,1);}
-else if(top){S.posts.push({kind:'dm',id:Date.now(),name:top.name,role:top.role,color:top.color,text:S.name+'，好久不见，镇上的人都惦记你呢。',likes:0});}
+else if(top){S.posts.push({kind:'dm',at:Date.now(),day:S.day,id:Date.now(),name:top.name,role:top.role,color:top.color,text:S.name+'，好久不见，镇上的人都惦记你呢。',likes:0});}
 toast('新的一天，精力恢复 · 镇上有人惦记你');}
 save();}
 function updateRisk(delta){const base=Math.round((100-(S.rep??50))*0.45);S.risk=Math.max(0,Math.min(100,base+((delta||0)<0?Math.abs(delta)*3:-(delta||0)*2)));return S.risk;}
@@ -1476,6 +1476,7 @@ window.expandComments=function(id){window.__expC.add(id);renderFeed();};
 function commentsHtml(p){const __all=p.comments||[];const __show=window.__expC.has(p.id)?__all:__all.slice(0,4);
 return __show.map((c,ci)=>`<div style="padding:8px 0 0 44px"><div style="font-size:13.5px;line-height:1.6"><b>${esc(c.name)}</b> ${esc(c.text)}</div><div style="color:var(--muted);font-size:11.5px;margin-top:2px">♥ ${c.likes||0} <button onclick="replyComment(${p.id},${ci})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;min-height:40px">${isEn()?'Reply':'回复'}</button></div>${(c.replies||[]).map((r,ri)=>`<div style="margin:6px 0 0 10px;padding-left:8px;border-left:2px solid var(--line);font-size:13px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' '+(isEn()?'reply':'回复')+' <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" onclick="replyNested(${p.id},${ci},${ri})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;font-size:12.5px;min-height:40px">${isEn()?'Reply':'回复'}</button></div>`).join('')}</div>`).join('')+(__all.length>4&&!window.__expC.has(p.id)?`<button type="button" onclick="expandComments(${p.id})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px 10px 44px;font-size:13px;font-weight:700">${isEn()?'Show all ':'展开全部 '}${__all.length}${isEn()?' comments':' 条留言'}</button>`:'');
 }
+function postDate(p){const t=p.at||p.ts||p.createdAt||(p.id>1e12?p.id:0);if(t){const d=new Date(t);const pad=n=>String(n).padStart(2,'0');return (isEn()?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()):d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+pad(d.getHours())+':'+pad(d.getMinutes()));}return isEn()?'Town day '+(p.day||(S?S.day:1)):'小镇第'+(p.day||(S?S.day:1))+'天';}
 function postCard(p){
 const d=document.createElement('div');
 if(p.news){
@@ -1485,7 +1486,7 @@ const seed=p.id||String(p.text).length*13;
 const headline=String(p.text).split(/[。！？]/)[0];
 d.innerHTML=`<div style="text-align:center;border-bottom:3px double #8a6d1f;padding-bottom:8px">
 <div style="font-size:26px;font-weight:900;letter-spacing:.35em;color:#5c4a12">${esc(p.name)}</div>
-<div style="font-size:11px;color:#8a6d1f;letter-spacing:.2em;margin-top:2px">${esc(p.role)} · 号外 · 本报讯</div></div>
+<div style="font-size:11px;color:#8a6d1f;letter-spacing:.2em;margin-top:2px">${esc(p.role)} · 号外 · 本报讯 · ${postDate(p)}</div></div>
 <div style="font-size:19px;font-weight:900;line-height:1.45;margin:12px 0 8px;color:#211d18">${esc(headline)}</div>
 <img src="${newsImage(seed)}" style="width:100%;border-radius:4px;border:1px solid #d8c9a3;display:block" alt="新闻配图">
 <div style="font-size:11.5px;color:#8a8175;text-align:center;margin:5px 0 8px">▲ 本报记者现场绘制</div>
@@ -1496,7 +1497,7 @@ return d;
 if(p.mine){
 d.className='card post';
 const __allC=p.comments||[];const comments=(window.__expC.has(p.id)?__allC:__allC.slice(0,4)).map((c,ci)=>`<div style="display:flex;gap:8px;padding:10px 0;border-top:1px solid var(--line)"><div class="av" style="background:${c.color};width:32px;height:32px;font-size:13px">${esc(c.name[0])}</div><div style="flex:1"><span style="font-weight:700;font-size:13.5px">${esc(c.name)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(c.role||'')} ${c.news?'🗞':''}</span><div style="font-size:14.5px;line-height:1.65;margin-top:2px">${esc(c.text)}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">♥ ${c.likes||0} <button onclick="replyComment(${p.id},${ci})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;min-height:40px">回复</button></div>${(c.replies||[]).map((r,ri)=>`<div style="display:flex;gap:7px;margin-top:8px;padding-left:6px;border-left:2px solid var(--line)"><div class="av" style="background:${r.color||'#1f6f5c'};width:26px;height:26px;font-size:11px">${esc(r.name[0])}</div><div style="flex:1;font-size:13.5px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' 回复 <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" onclick="replyNested(${p.id},${ci},${ri})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;font-size:12.5px;min-height:40px">回复</button></div></div>`).join('')}</div></div>`).join('');
-d.innerHTML=`<div class="p-head"><div class="av" style="background:#1f6f5c">${esc(p.name[0])}</div><div><div class="p-name">${esc(p.name)}</div><div class="p-role">${esc(p.role)}</div></div></div>
+d.innerHTML=`<div class="p-head"><div class="av" style="background:#1f6f5c">${esc(p.name[0])}</div><div><div class="p-name">${esc(p.name)}</div><div class="p-role">${esc(p.role)} · ${postDate(p)}</div></div></div>
 <div class="p-body">${esc(p.text)}</div>
 <div style="display:flex;justify-content:space-between;padding:10px 2px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">
 <button onclick="actPost(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer">♥ 点赞 ${p.likes||0}</button>
@@ -1509,7 +1510,7 @@ return d;
 }
 if(p.kind==='event'&&p.event){
 d.className='card post';d.style.cssText='background:linear-gradient(135deg,#fff8ec,#fdf0ec);border:1.5px solid #e8b04a;box-shadow:0 6px 20px rgba(180,120,20,.16)';
-d.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><div style="font-size:30px">${esc(p.event.icon||'🎲')}</div><div><div style="font-family:serif;font-size:17px;font-weight:900">${esc(p.event.title)}</div><div style="font-size:11.5px;color:#b45309;font-weight:700;letter-spacing:.08em">${p.event.follow?(isEn()?'FOLLOW-UP':'事件后续'):(isEn()?'RANDOM TOWN EVENT':'随机事件')} · ${esc(p.event.a)} / ${esc(p.event.b)}</div></div></div>
+d.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><div style="font-size:30px">${esc(p.event.icon||'🎲')}</div><div><div style="font-family:serif;font-size:17px;font-weight:900">${esc(p.event.title)}</div><div style="font-size:11.5px;color:#b45309;font-weight:700;letter-spacing:.08em">${p.event.follow?(isEn()?'FOLLOW-UP':'事件后续'):(isEn()?'RANDOM TOWN EVENT':'随机事件')} · ${esc(p.event.a)} / ${esc(p.event.b)} · ${postDate(p)}</div></div></div>
 <div class="p-body" style="margin-top:8px">${esc(p.event.desc)}</div>
 ${p.done==null?p.event.opts.map((o,i)=>`<button onclick="chooseRandomEvent(${p.id},${i})" style="display:block;width:100%;text-align:left;margin-top:8px;border:1px solid #e3d3a8;background:#fffdf8;border-radius:14px;padding:11px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)">${esc(o.t)}<span style="display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px">${o.energy?(isEn()?'Energy -1 · ':'精力-1 · '):''}${isEn()?'Rep':'声望'} ${o.rep>=0?'+':''}${o.rep} · ${isEn()?'Fans':'关注者'} +${o.fans} · Aura +${o.aura}${o.bond?' · '+(isEn()?'Bond':'好感')+' +'+o.bond:''}</span></button>`).join('')
 :`<div style="margin-top:10px;background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:14px;line-height:1.7"><b>${isEn()?'You chose':'你选择了'}「${esc(p.doneText||'')}」</b><br>${esc(p.result||'')}</div>`}
@@ -1518,7 +1519,7 @@ return d;
 }
 d.className='card post'+(p.news?' news':'');if(p.kind==='dm'){d.style.background='#eef6f2';d.style.borderColor='#bcd8cc';}if(p.kind==='choice'){d.style.background='linear-gradient(135deg,#fdf0ec,#fbe3da)';d.style.borderColor='#f0c4b2';}
 d.innerHTML=`<div class="p-head"><div class="av" style="background:${p.color}">${esc(p.name[0])}</div>
-<div><div class="p-name">${esc(p.name)}${p.news?' 🗞':''}</div><div class="p-role">${esc(p.role)}</div></div></div>
+<div><div class="p-name">${esc(p.name)}${p.news?' 🗞':''}</div><div class="p-role">${esc(p.role)} · ${postDate(p)}</div></div></div>
 <div class="p-body">${esc(p.text)}</div>${p.kind==='dm'?'<div style="font-size:11.5px;color:var(--teal);font-weight:700">💌 私信 · 只有你能看见</div>':''}${p.kind==='choice'&&!p.done?`<div class="row"><button class="btn" style="flex:1" onclick="chooseEvent(${p.id},'a')">${esc(p.choice.a)}</button><button class="btn ghost" style="flex:1" onclick="chooseEvent(${p.id},'b')">${esc(p.choice.b)}</button></div>`:''}${p.kind==='choice'&&p.done?`<div style="font-size:13px;color:var(--muted)">你选择了「${esc(p.done==='a'?p.choice.a:p.choice.b)}」——${esc(p.done==='a'?p.choice.aResult:p.choice.bResult)}</div>`:''}
 <div class="p-meta"><button onclick="actResident(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:0">♥ ${p.likes||0}</button><button onclick="openComment(${p.id})" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:0">💬 ${isEn()?'Comments':'留言'} ${(p.comments||[]).length}</button>${p.delta?`<span class="delta ${p.delta>0?'up':'down'}">${p.delta>0?'声望 +':'声望 '}${p.delta}</span>`:''}${p.fansDelta?`<span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span>`:''}</div>${commentsHtml(p)}${commentBox(p)}`;
 return d;
@@ -1556,7 +1557,7 @@ const name=$('#my-name').value.trim()||'刘声';
 const persona=$('#my-persona').value.trim()||'新来的居民';
 S={name,persona,world:selWorld,fans:128,rep:50,day:1,energy:8,aura:0,trending:[],posts:[],history:[],memory:[],risk:10,aiOnline:null,friends:[],dms:{},groupMsgs:[],bonds:{},chronicle:[],story:{ch:0,done:[]},lastVisit:'',streak:0};migrate();
 const w=world();
-S.posts.push({id:uid(),comments:[],name:w.residents.find(r=>r.news).name,role:w.residents.find(r=>r.news).role,color:'#c99a2e',news:true,
+S.posts.push({id:uid(),at:Date.now(),day:S.day,comments:[],name:w.residents.find(r=>r.news).name,role:w.residents.find(r=>r.news).role,color:'#c99a2e',news:true,
 text:`新居民 ${name}（${persona}）今日抵达！是骡子是马，拉出来说句话看看。`,likes:36});
 save();enterGame();
 toast('欢迎来到'+w.name);
@@ -1641,7 +1642,7 @@ const input=$('#p-post-input');const text=input.value.trim();
 if(!text){toast('先写一句话');return;}
 if(S.energy<=0){toast('今天精力用完了，明天再来（点发布可进入下一天）');S.day++;S.energy=8;save();safe(renderStats);return;}
 input.value='';S.energy--;closeTownComposer();
-S.posts.push({id:uid(),mine:true,name:S.name,role:S.persona,color:'#1f6f5c',text,likes:0,comments:[]});
+S.posts.push({id:uid(),at:Date.now(),day:S.day,mine:true,name:S.name,role:S.persona,color:'#1f6f5c',text,likes:0,comments:[]});
 S.history.push(S.name+'：'+text);remember('第'+S.day+'天 '+S.name+'发帖：'+text.slice(0,60));
 save();safe(renderStats);safe(renderFeed);
 window.scrollTo({top:0,behavior:'auto'});
@@ -1668,10 +1669,10 @@ S.fans=Math.max(0,S.fans+(Number(data.fansDelta)||0));
 S.aura=(S.aura||0)+10+Math.max(0,Number(data.repDelta)||0)*3;updateRisk(Number(data.repDelta)||0);remember('居民对这条帖子的反应：声望'+(Number(data.repDelta)||0)+'，'+(data.event||''));
 if(Array.isArray(data.trending)&&data.trending.length)S.trending=data.trending.slice(0,4);
 if(data.ambient&&data.ambient.text){const r=world().residents.find(x=>x.name===data.ambient.name)||world().residents[0];
-S.posts.push({id:uid(),comments:[],name:r.name,role:r.role,color:r.color,news:!!r.news,text:String(data.ambient.text).slice(0,300),likes:10+Math.floor(Math.random()*90)});}
+S.posts.push({id:uid(),at:Date.now(),day:S.day,comments:[],name:r.name,role:r.role,color:r.color,news:!!r.news,text:String(data.ambient.text).slice(0,300),likes:10+Math.floor(Math.random()*90)});}
 if(data.dm&&data.dm.text){const r=world().residents.find(x=>x.name===data.dm.name)||world().residents[1];
-S.posts.push({id:uid(),comments:[],kind:'dm',name:r.name,role:r.role,color:r.color,text:String(data.dm.text).slice(0,300),likes:0});}
-if(data.choice&&data.choice.title){S.posts.push({kind:'choice',id:uid(),comments:[],name:'小镇事件',role:'命运的十字路口',color:'#e8734a',text:data.choice.title+'\n'+(data.choice.desc||''),choice:data.choice,likes:0});}
+S.posts.push({id:uid(),at:Date.now(),day:S.day,comments:[],kind:'dm',name:r.name,role:r.role,color:r.color,text:String(data.dm.text).slice(0,300),likes:0});}
+if(data.choice&&data.choice.title){S.posts.push({kind:'choice',id:uid(),at:Date.now(),day:S.day,comments:[],name:'小镇事件',role:'命运的十字路口',color:'#e8734a',text:data.choice.title+'\n'+(data.choice.desc||''),choice:data.choice,likes:0});}
 if(data.event)toast(data.event);
 }catch(e){
 // AI 不通时本地居民兜底，保证能玩
@@ -1887,7 +1888,7 @@ function spawnEvent(tpl,a,b,isFollow){
 const post={id:uid(),kind:'event',name:(tpl.icon||'🎲')+' '+(isEn()?'Town event':'小镇事件'),role:isEn()?'Something is happening':'镇上新鲜事',color:'#e8734a',likes:8+Math.floor(Math.random()*60),comments:[],
 event:{id:tpl.id||'follow',icon:tpl.icon||'🔁',title:fillEv(tpl.title,a,b),desc:fillEv(tpl.desc,a,b),a:a,b:b,follow:!!isFollow,
 opts:tpl.opts.map(o=>({t:fillEv(o.t,a,b),r:fillEv(o.r,a,b),rep:o.rep||0,fans:o.fans||0,aura:o.aura||0,bond:o.bond||0,energy:o.energy||0}))}};
-S.posts.push(post);
+post.at=post.at||Date.now();post.day=post.day||S.day;S.posts.push(post);
 S.trending=[post.event.title.replace(/^后续 · |^Follow-up · /,''),...(S.trending||[])].filter((v,i,arr)=>arr.indexOf(v)===i).slice(0,4);
 S.history.push('小镇事件：'+post.event.title);remember('镇上发生事件「'+post.event.title+'」，涉及'+a+'和'+b);
 toast((tpl.icon||'🎲')+' '+(isEn()?'A town event just happened':'镇上出新鲜事了：'+post.event.title));
@@ -1933,7 +1934,7 @@ chronicle('事件「'+p.event.title.slice(0,24)+'」：'+o.t);
 // 居民围绕事件探讨：v166 不再模板灌水，AI ambient 后续自然聊
 // 小报报道
 const news=world().residents.find(r=>r.news);
-if(news&&Math.random()<0.6){S.posts.push({id:uid(),comments:[],name:news.name,role:news.role,color:news.color,news:true,
+if(news&&Math.random()<0.6){S.posts.push({id:uid(),at:Date.now(),day:S.day,comments:[],name:news.name,role:news.role,color:news.color,news:true,
 text:(isEn()?'【Town report】':'【'+world().name+'小报】')+p.event.title+'。'+o.r,likes:20+Math.floor(Math.random()*100)});}
 // 事件后续链：明天还有下文
 if(!p.event.follow&&Math.random()<0.65){S.eventQueue=S.eventQueue||[];
@@ -1993,7 +1994,7 @@ if(roll<0.45&&ambientSessionCount<=8){
 const author=pick(pool);
 const post={id:uid(),name:author.name,role:author.role,color:author.color,
 text:(pickFresh(bank.posts.map(x=>x.replace('{role}',author.role)),'')||author.role+'这边今天有点忙，晚点再聊。'),likes:5+Math.floor(Math.random()*80),comments:[]};
-S.posts.push(post);
+post.at=post.at||Date.now();post.day=post.day||S.day;S.posts.push(post);
 addInterComments(post,2+Math.floor(Math.random()*2));
 S.history.push(author.name+' 发动态：'+post.text.slice(0,60));
 if(Math.random()<0.5)S.trending=shuffled(bank.topics).slice(0,3);
@@ -2052,7 +2053,7 @@ post.comments.push({name:cr.name,role:cr.role||'居民',color:cr.color,text:Stri
 });
 
 
-S.posts.push(post);
+post.at=post.at||Date.now();post.day=post.day||S.day;S.posts.push(post);
 S.history.push(r.name+' 发动态：'+post.text.slice(0,60));
 if(Array.isArray(data.trending)&&data.trending.length)S.trending=data.trending.slice(0,4);
 ambientSessionCount++;
