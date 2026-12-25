@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v177 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v178 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=177" defer></script>
+<script src="./cloud.js?v=178" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1476,7 +1476,7 @@ window.expandComments=function(id){window.__expC.add(id);renderFeed();};
 function commentsHtml(p){const __all=p.comments||[];const __show=window.__expC.has(p.id)?__all:__all.slice(0,4);
 return __show.map((c,ci)=>`<div style="padding:8px 0 0 44px"><div style="font-size:13.5px;line-height:1.6"><b>${esc(c.name)}</b> ${esc(c.text)}</div><div style="color:var(--muted);font-size:11.5px;margin-top:2px">♥ ${c.likes||0} <button onclick="replyComment(${p.id},${ci})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;min-height:40px">${isEn()?'Reply':'回复'}</button></div>${(c.replies||[]).map((r,ri)=>`<div style="margin:6px 0 0 10px;padding-left:8px;border-left:2px solid var(--line);font-size:13px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' '+(isEn()?'reply':'回复')+' <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" onclick="replyNested(${p.id},${ci},${ri})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px;font-size:12.5px;min-height:40px">${isEn()?'Reply':'回复'}</button></div>`).join('')}</div>`).join('')+(__all.length>4&&!window.__expC.has(p.id)?`<button type="button" onclick="expandComments(${p.id})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px 10px 44px;font-size:13px;font-weight:700">${isEn()?'Show all ':'展开全部 '}${__all.length}${isEn()?' comments':' 条留言'}</button>`:'');
 }
-function postDate(p){const t=p.at||p.ts||p.createdAt||(p.id>1e12?p.id:0);if(t){const d=new Date(t);const pad=n=>String(n).padStart(2,'0');return (isEn()?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()):d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+pad(d.getHours())+':'+pad(d.getMinutes()));}return isEn()?'Town day '+(p.day||(S?S.day:1)):'小镇第'+(p.day||(S?S.day:1))+'天';}
+function postDate(p){let t=p.at||p.ts||p.createdAt||(p.id>1e12?p.id:0);if(typeof t==='string')t=Date.parse(t);t=Number(t);if(t>1e14)t=Math.floor(t/1000);else if(t>0&&t<1e11)t=t*1000;if(t&&t>Date.UTC(2020,0,1)&&t<Date.now()+864e5){const d=new Date(t);const pad=n=>String(n).padStart(2,'0');return (isEn()?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()):d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+pad(d.getHours())+':'+pad(d.getMinutes()));}return isEn()?'Town day '+(p.day||(S?S.day:1)):'小镇第'+(p.day||(S?S.day:1))+'天';}
 function postCard(p){
 const d=document.createElement('div');
 if(p.news){
