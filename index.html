@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=205" defer></script>
+<script src="./cloud.js?v=206" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1597,23 +1597,59 @@ for(const q of quota){pool.filter(r=>castCat(r)[0]===q.c[0]&&!picked.some(x=>x.n
 pool.filter(r=>!picked.some(x=>x.name===r.name)).sort((a,b)=>(recent[a.name]||0)-(recent[b.name]||0)).forEach(add);
 return picked.map(map);}
 const __newsImgCache=new Map();
-/* v190 按新闻内容配图:关键词分类->不同场景插画,同文同图,异文异图 */
-const PAPER_SCENES=[
- ['rain','雨中老街',/雨|暴雨|台风|洪|积水|伞/],['snow','雪落青石',/雪|寒潮|降温|冰冻|冬天|取暖/],
- ['heat','烈日凉棚',/高温|酷暑|中暑|防暑|热浪/],['clinic','镇卫生院',/医|医保|医院|健康|疫苗|体检|药|病|护士|养生/],
- ['school','梧桐校园',/学校|学生|老师|考试|高考|开学|教育|孩子|课堂|读书郎/],['book','旧书店一角',/书|阅读|图书馆|镇志|刻本|文学|小说|诗/],
- ['market','老街市集',/市集|摊|集市|夜市|文商旅|游客|旅游|老街|店铺开张/],['food','灶台烟火',/吃|饭|炒菜|菜肴|面|包子|饺子|火锅|美食|做饭|食堂|厨/],
- ['tea','茶馆窗边',/茶|咖啡|奶茶|酒馆|小酌/],['price','菜价牌前',/物价|菜价|肉价|涨价|便宜|贵|账本|工资|收入|钱|生意|订单|赚钱/],
- ['car','镇口车站',/车|交通|客车|晚点|堵|路|桥|出行|火车|高铁|修车/],['farm','田埂菜园',/农|田|菜园|丰收|麦|稻|果园|种植|浇水/],
- ['pet','巷口猫狗',/猫|狗|宠物|鸟|鱼缸/],['flower','花店门口',/花|草|园艺|春天|桃花|桂花|绿植/],
- ['festival','灯笼高挂',/节|灯笼|烟花|春联|元宵|中秋|端午|春节|过年|婚礼|喜事/],['family','家里灯火',/家|婆婆|爷爷|奶奶|父母|儿女|邻里|街坊|夫妻|老人|长辈/],
- ['work','作坊工具',/工作|上班|加班|老板|工厂|修|手艺|木匠|铁匠|裁缝|理发|工具/],['ai','手机与新玩意',/AI|人工智能|手机|电脑|网络|直播|视频|机器人|科技|软件/],
- ['river','河边石桥',/河|湖|桥|钓鱼|船|水库|溪/],['night','夜色小镇',/夜|星|月亮|深夜|失眠|梦/],
- ['sport','镇口球场',/球|跑步|运动|比赛|健身|广场舞|太极/],['house','新房旧屋',/房|装修|搬家|租房|院子|漏水|修缮/]];
-function paperScene(text){const t=String(text||'');for(const [k,cap,re] of PAPER_SCENES)if(re.test(t))return{key:k,cap};let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;const fb=[['market','老街市集'],['family','家里灯火'],['flower','花店门口'],['river','河边石桥'],['book','旧书店一角'],['food','灶台烟火']];const f=fb[h%fb.length];return{key:f[0],cap:f[1]};}
-function newsImage(text){
- const sc=paperScene(text);let h=7;for(const ch of String(text||''))h=(h*131+ch.charCodeAt(0))>>>0;
- const __k=sc.key+':'+h;if(__newsImgCache.has(__k))return __newsImgCache.get(__k);
+/* v206 按内容配图:具体事物打分选图(饺子/面条/猫/理发各配各的),同场景换构图配色,不再千篇一律 */
+const SCENE_SUBJECTS=[
+ ['food','灶台烟火','饺子',/饺子|水饺|蒸饺/,9],['food','灶台烟火','包子馒头',/包子|馒头|花卷|烧饼|油条/,9],
+ ['food','灶台烟火','面条',/面条|拉面|拌面|汤面|米线|粉条/,9],['food','灶台烟火','火锅',/火锅|涮锅|麻辣烫|串串/,9],
+ ['food','灶台烟火','面包蛋糕',/面包|蛋糕|糕点|点心|饼干/,8],['food','灶台烟火','西瓜',/西瓜|瓜果|水果/,7],
+ ['food','灶台烟火','一桌菜',/炒菜|菜肴|做饭|下厨|灶台|食堂|厨师|蒸|炖|烤|美食|吃饭|晚饭|午饭|早饭/,5],
+ ['tea','茶馆窗边','咖啡',/咖啡|拿铁|美式/,9],['tea','茶馆窗边','奶茶',/奶茶|果茶|珍珠/,9],
+ ['tea','茶馆窗边','小酌',/酒馆|喝酒|啤酒|白酒|小酌|酒杯/,8],['tea','茶馆窗边','一壶茶',/茶馆|喝茶|茶叶|泡茶|茶杯|茶/,5],
+ ['pet','巷口猫狗','猫',/猫|喵/,9],['pet','巷口猫狗','狗',/狗|遛狗|汪/,9],
+ ['pet','巷口猫狗','小鸟',/小鸟|鸟叫|鹦鹉|燕子|麻雀/,8],['pet','巷口猫狗','鱼',/鱼缸|金鱼|养鱼/,8],
+ ['river','河边石桥','钓鱼',/钓鱼|钓竿|鱼竿|钓到/,9],['river','河边石桥','河边石桥',/河边|石桥|湖边|溪边|划船|水库|河流|小河/,6],
+ ['car','镇口车站','自行车',/自行车|骑车|单车/,9],['car','镇口车站','电动车',/电动车|摩托车|电瓶车/,9],
+ ['car','镇口车站','客车',/客车|公交|大巴|车站|晚点/,8],['car','镇口车站','火车',/火车|高铁|铁路|站台/,9],
+ ['car','镇口车站','快递',/快递|包裹|外卖|送货/,8],['car','镇口车站','修车',/修车|补胎|汽车|堵车|交通|出行/,6],
+ ['work','作坊工具','理发',/理发|剪发|发型|理发店/,9],['work','作坊工具','裁缝',/裁缝|缝纫|补衣服|做衣服|针线/,9],
+ ['work','作坊工具','修理',/修理|维修|修好|工具|扳手|木匠|铁匠|手艺|作坊/,7],['work','作坊工具','工厂',/工厂|车间|流水线|工人|厂里/,8],
+ ['work','作坊工具','上班',/上班|加班|老板|工作|开会|办公室|值班/,4],
+ ['market','老街市集','市集摊位',/市集|集市|夜市|摆摊|摊位|赶集|庙会/,8],['market','老街市集','小店开张',/开张|开业|店铺|小店|商店|超市|杂货铺/,7],
+ ['market','老街市集','老街',/老街|游客|旅游|文商旅|街坊逛/,5],
+ ['price','菜价牌前','菜价',/菜价|肉价|物价|价牌|涨价|便宜|贵了/,8],['price','菜价牌前','账本收入',/账本|工资|收入|订单|赚钱|生意|卖了|赚了|钱/,5],
+ ['clinic','镇卫生院','看病',/看病|医院|卫生院|医生|大夫|护士|药房|买药|吃药/,8],['clinic','镇卫生院','体检疫苗',/体检|疫苗|医保|健康|养生|生病|感冒|发烧/,7],
+ ['school','梧桐校园','考试',/考试|高考|中考|成绩|试卷|复习/,8],['school','梧桐校园','校园课堂',/学校|校园|学生|老师|课堂|操场|开学|毕业|孩子上学/,6],
+ ['book','旧书店一角','旧书',/旧书店|书店|图书馆|翻书|刻本|镇志|小说|读书|阅读/,7],['book','旧书店一角','诗文',/诗|文学|写文章|日记|信件|写信/,6],
+ ['farm','田埂菜园','菜园',/菜园|种菜|浇水|蔬菜|黄瓜|西红柿|辣椒/,8],['farm','田埂菜园','田野丰收',/丰收|麦田|稻田|果园|田埂|农田|庄稼|收割|种植/,7],
+ ['flower','花店门口','花开',/花店|桃花|桂花|开花|花开|鲜花|花束|盆栽|绿植|种花/,8],['flower','花店门口','春天草木',/春天|草木|柳树|梧桐|树荫|公园/,5],
+ ['festival','灯笼高挂','婚礼喜事',/婚礼|结婚|喜事|新娘|新郎/,9],['festival','灯笼高挂','生日',/生日|寿辰|过寿/,9],
+ ['festival','灯笼高挂','节日灯笼',/灯笼|烟花|春联|元宵|中秋|端午|春节|过年|节日/,7],
+ ['family','家里灯火','老人长辈',/爷爷|奶奶|婆婆|老人|长辈|父母|爸妈/,7],['family','家里灯火','孩子',/儿子|女儿|孩子|宝宝|孙子|孙女/,6],
+ ['family','家里灯火','家里灯火',/家里|回家|邻里|街坊|夫妻|家人|团圆/,5],
+ ['house','新房旧屋','装修搬家',/装修|搬家|新房|租房|漏水|修缮|院子|房子/,7],
+ ['ai','手机与新玩意','直播视频',/直播|拍视频|短视频|录像/,8],['ai','手机与新玩意','手机电脑',/手机|电脑|网络|机器人|人工智能|AI|软件|科技/,6],
+ ['sport','镇口球场','打球比赛',/打球|球场|篮球|足球|比赛|乒乓球|羽毛球/,8],['sport','镇口球场','晨练',/跑步|晨练|广场舞|太极|健身|运动|散步/,7],
+ ['night','夜色小镇','星空月亮',/星空|月亮|星星|夜色|深夜|失眠|做梦|梦里/,7],['night','夜色小镇','晚霞夕阳',/晚霞|夕阳|日落|黄昏|傍晚/,8],
+ ['heat','烈日凉棚','清晨日出',/清晨|日出|晨光|早上|早晨/,6],['heat','烈日凉棚','烈日凉棚',/高温|酷暑|中暑|防暑|热浪|烈日|凉棚|太热/,7],
+ ['rain','雨中老街','下雨',/下雨|暴雨|大雨|淋雨|雨伞|雨后|彩虹|积水|台风/,8],['snow','雪落青石','下雪',/下雪|雪花|积雪|雪人|寒潮|冰冻|取暖/,8],
+ ['festival','灯笼高挂','唱歌跳舞',/唱歌|跳舞|音乐|弹琴|拉二胡|戏曲|锣鼓/,7],
+ ['family','家里灯火','想念远方',/想念|思念|远方|故乡|离别|送别|告别/,6],
+];
+function paperScene(text,hint){
+ const t=String(text||''),h=String(hint||'');let best=null;
+ for(const [key,cap,subject,re,w] of SCENE_SUBJECTS){
+  const m=t.match(new RegExp(re.source,'g'));const hm=h&&re.test(h);
+  if(!m&&!hm)continue;
+  let score=w*10+Math.min(m?m.length:0,3)*4+(m?m[0].length:0);
+  if(m&&t.indexOf(m[0])<40)score+=6; if(hm)score+=8;
+  if(!best||score>best.score)best={key,cap:subject===cap?cap:subject+' · '+cap,subject,score};
+ }
+ if(best)return best;
+ return {key:'street',cap:'青石镇街景',subject:'老街',score:0};
+}
+function newsImage(text,hint){
+ const sc=paperScene(text,hint);let h=7;for(const ch of String(text||''))h=(h*131+ch.charCodeAt(0))>>>0;
+ const __k=sc.key+':'+sc.subject+':'+h;if(__newsImgCache.has(__k))return __newsImgCache.get(__k);
  const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');
  let sd=h||7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
  const pal={rain:['#9db4c0','#e8eef0','#31556b'],snow:['#cfdce8','#ffffff','#5b6b8c'],heat:['#f7c873','#fff3d6','#c65a2a'],night:['#26324f','#5a6b8c','#f2d492'],festival:['#7a2e35','#f7d9a0','#b03a2a'],market:['#f7d9a0','#fff6e0','#b45a32'],flower:['#f3d9d7','#fff8f2','#c2557a'],river:['#bcd8e8','#eef7f2','#2a6b7a'],farm:['#cfe3b8','#f7f3d6','#5a7a3a']};
@@ -1633,6 +1669,10 @@ function newsImage(text){
  if(sc.key!=='night'&&sc.key!=='rain')circ(540+rnd()*40,58,30,'#f2b64a');
  if(sc.key==='night'){circ(530,62,28,'#f2e3b8');circ(518,54,24,P[0]);for(let i=0;i<40;i++)circ(rnd()*640,rnd()*180,2,'#fff');}
  const k=sc.key;
+ const __tints=['rgba(255,180,90,.10)','rgba(90,140,180,.10)','rgba(200,110,130,.09)','rgba(110,170,110,.10)','rgba(150,120,200,.08)'];
+ x.fillStyle=__tints[h%__tints.length];x.fillRect(0,0,640,360);
+ x.save();const __v=h%4;
+ if(__v===1){x.translate(-58,16);x.scale(1.16,1.16);}else if(__v===2){x.translate(66,-6);x.scale(.9,.9);}else if(__v===3){x.translate(-24,-26);x.scale(1.08,1.08);}
  if(k==='rain'){x.strokeStyle='rgba(49,85,107,.65)';x.lineWidth=3;for(let i=0;i<70;i++){const a=rnd()*640,b=rnd()*280;x.beginPath();x.moveTo(a,b);x.lineTo(a-8,b+22);x.stroke();}
   x.fillStyle=A;x.beginPath();x.arc(320,190,120,Math.PI,0);x.fill();x.strokeStyle=D;x.lineWidth=7;x.beginPath();x.moveTo(320,190);x.lineTo(320,300);x.stroke();person(320,262,.9,'#31556b');}
  else if(k==='snow'){for(let i=0;i<90;i++)circ(rnd()*640,rnd()*320,3,'#fff');circ(320,268,44,W);circ(320,196,32,W);circ(320,146,22,W);circ(313,142,3,D);circ(327,142,3,D);tri(320,148,320,154,344,151,'#e8734a');rect(296,118,48,10,D);rect(306,88,28,32,D);}
@@ -1656,7 +1696,36 @@ function newsImage(text){
  else if(k==='night'){rect(150,190,130,110,'#3a4560');tri(135,192,215,135,295,192,'#26324f');rect(195,225,36,36,'#f2d492');rect(380,205,110,95,'#3a4560');tri(368,207,435,155,502,207,'#26324f');rect(418,232,32,32,'#f2d492');tree(560,240,.9);}
  else if(k==='sport'){circ(320,195,88,W);x.strokeStyle=D;x.lineWidth=6;x.beginPath();x.arc(320,195,88,0,7);x.stroke();x.beginPath();x.moveTo(232,195);x.lineTo(408,195);x.moveTo(320,107);x.lineTo(320,283);x.stroke();x.beginPath();x.arc(320,195,34,0,7);x.stroke();person(130,272,.9,'#c0392b');person(515,272,.9,'#31556b');}
  else if(k==='house'){rect(205,150,230,150,'#efe0c8');tri(180,152,320,72,460,152,'#7a4a3a');rect(292,218,56,82,'#5a3a26');rect(232,182,42,42,'#9fc4d8');rect(368,182,42,42,'#9fc4d8');x.fillStyle='#c0392b';x.beginPath();x.moveTo(320,205);x.bezierCurveTo(285,172,245,205,320,248);x.bezierCurveTo(395,205,355,172,320,205);x.fill();}
+ else if(k==='street'){const cols=['#b45a32','#2a7a6b','#c99a2e','#8a4a6a','#31556b'];for(let i=0;i<5;i++){const bx=28+i*124;rect(bx,168-(i%2)*26,104,132+(i%2)*26,'#f2e3c8');tri(bx-8,170-(i%2)*26,bx+52,118-(i%2)*26,bx+112,170-(i%2)*26,cols[i]);rect(bx+14,196,34,40,'#9fc4d8');rect(bx+60,196,30,104,'#6b4a2a');rect(bx+8,176,88,14,cols[(i+2)%5]);}tree(596,236,.95);person(205+(h%90),286,.78,cols[h%5]);person(430-(h%70),286,.72,cols[(h+2)%5]);}
  else{tree(150,232,1.2);tree(490,232,1.2);person(320,272,1,A);}
+
+ x.restore();
+ /* v206 具体事物前景道具:同场景也一眼分清画的是什么 */
+ (function(){const sub=sc.subject,px=492+(h%3)*22,py=262;
+  const sign=(txt)=>{rect(px-52,py+34,104,30,'#fffdf8');x.strokeStyle='#8a6d1f';x.lineWidth=3;x.strokeRect(px-52,py+34,104,30);x.fillStyle='#5c4a12';x.font='bold 19px serif';x.textAlign='center';x.fillText(txt,px,py+56);};
+  if(sub==='饺子'||sub==='包子馒头'){circ(px,py,42,'#d9b878');circ(px,py-34,36,'#e6c98f');[-20,0,20].forEach(o=>{x.fillStyle=W;x.beginPath();x.ellipse(px+o,py-52,15,10,0,0,7);x.fill();});sign(sub);}
+  else if(sub==='面条'){x.fillStyle='#31556b';x.beginPath();x.arc(px,py-6,46,0,Math.PI);x.fill();x.strokeStyle='#f2d492';x.lineWidth=5;[-24,-8,8,24].forEach(o=>{x.beginPath();x.moveTo(px+o,py-14);x.quadraticCurveTo(px+o+10,py-44,px+o-4,py-62);x.stroke();});x.strokeStyle=D;x.lineWidth=5;x.beginPath();x.moveTo(px+18,py-70);x.lineTo(px+58,py-18);x.moveTo(px+34,py-74);x.lineTo(px+66,py-26);x.stroke();sign('面条');}
+  else if(sub==='火锅'){circ(px,py,46,'#8a2f23');circ(px,py,36,'#c0392b');circ(px-14,py-8,12,'#f2b64a');circ(px+16,py+6,11,'#7ab648');rect(px-58,py+42,116,10,D);sign('火锅');}
+  else if(sub==='面包蛋糕'||sub==='生日'){rect(px-46,py-6,92,48,'#f3d9d7');rect(px-46,py-22,92,18,'#fffdf8');[-26,0,26].forEach(o=>{rect(px+o-3,py-52,6,28,'#c2557a');circ(px+o,py-58,7,'#f2b64a');});sign(sub);}
+  else if(sub==='西瓜'){x.fillStyle='#2f7a3a';x.beginPath();x.arc(px,py,48,0,Math.PI);x.fill();x.fillStyle='#e85a6a';x.beginPath();x.arc(px,py,40,0,Math.PI);x.fill();[-24,0,24].forEach(o=>circ(px+o,py+18,4,D));sign('西瓜');}
+  else if(sub==='咖啡'||sub==='奶茶'){rect(px-30,py-46,60,86,'#fffdf8');rect(px-34,py-56,68,14,A);x.strokeStyle='#c99a2e';x.lineWidth=7;x.beginPath();x.moveTo(px+8,py-54);x.lineTo(px+34,py-92);x.stroke();circ(px-10,py+8,8,D);circ(px+12,py+22,8,D);sign(sub);}
+  else if(sub==='小酌'){rect(px-16,py-70,32,104,'#2a6b4a');rect(px-8,py-96,16,28,'#2a6b4a');rect(px-16,py-34,32,34,'#f7d9a0');sign('小酌');}
+  else if(sub==='猫'||sub==='狗'){sign(sub==='猫'?'小猫':'小狗');}
+  else if(sub==='小鸟'){circ(px,py-30,30,'#5a9ab8');circ(px+26,py-52,20,'#5a9ab8');tri(px+42,py-52,px+66,py-44,px+42,py-36,'#f2b64a');circ(px+30,py-56,4,D);x.strokeStyle='#6b4a2a';x.lineWidth=7;x.beginPath();x.moveTo(px-58,py+18);x.lineTo(px+58,py+2);x.stroke();sign('小鸟');}
+  else if(sub==='鱼'||sub==='钓鱼'){x.fillStyle='#e8734a';x.beginPath();x.ellipse(px,py-24,44,24,0,0,7);x.fill();tri(px-40,py-24,px-70,py-48,px-70,py, '#e8734a');circ(px+22,py-30,5,D);if(sub==='钓鱼'){x.strokeStyle=D;x.lineWidth=5;x.beginPath();x.moveTo(px-70,py-110);x.lineTo(px+30,py-52);x.stroke();}sign(sub);}
+  else if(sub==='自行车'||sub==='电动车'){x.strokeStyle=D;x.lineWidth=7;[px-38,px+38].forEach(cx=>{x.beginPath();x.arc(cx,py+16,26,0,7);x.stroke();});x.strokeStyle=A;x.beginPath();x.moveTo(px-38,py+16);x.lineTo(px-6,py-28);x.lineTo(px+38,py+16);x.lineTo(px+8,py-34);x.moveTo(px-6,py-28);x.lineTo(px+8,py-34);x.stroke();sign(sub);}
+  else if(sub==='火车'){rect(px-62,py-58,124,76,'#31556b');rect(px-62,py-58,124,24,'#c0392b');[-38,0,38].forEach(o=>rect(px+o-14,py-24,28,24,'#cfe4ee'));circ(px-36,py+28,15,D);circ(px+36,py+28,15,D);sign('火车');}
+  else if(sub==='快递'){rect(px-44,py-42,88,78,'#d9a95c');rect(px-44,py-42,88,16,'#b9853f');rect(px-6,py-42,12,78,'#fff3d6');sign('快递');}
+  else if(sub==='理发'){x.strokeStyle=D;x.lineWidth=7;x.beginPath();x.moveTo(px-34,py-66);x.lineTo(px+34,py+18);x.moveTo(px+34,py-66);x.lineTo(px-34,py+18);x.stroke();circ(px-40,py+30,14,'#c0392b');circ(px+40,py+30,14,'#c0392b');sign('理发');}
+  else if(sub==='裁缝'){x.strokeStyle='#c2557a';x.lineWidth=5;x.setLineDash([9,7]);x.beginPath();x.moveTo(px-56,py+22);x.bezierCurveTo(px-20,py-58,px+24,py+34,px+56,py-52);x.stroke();x.setLineDash([]);circ(px+58,py-54,9,'#bbb');sign('裁缝');}
+  else if(sub==='工厂'){rect(px-52,py-18,104,58,'#8a8f98');rect(px-38,py-84,22,68,'#6b7280');rect(px+8,py-66,20,50,'#6b7280');circ(px-27,py-100,16,'rgba(255,255,255,.85)');circ(px+18,py-84,13,'rgba(255,255,255,.8)');sign('工厂');}
+  else if(sub==='婚礼喜事'){x.strokeStyle='#c99a2e';x.lineWidth=9;x.beginPath();x.arc(px-22,py-18,30,0,7);x.stroke();x.beginPath();x.arc(px+26,py-18,30,0,7);x.stroke();circ(px+2,py-58,12,'#e87a9a');sign('喜事');}
+  else if(sub==='唱歌跳舞'){x.fillStyle='#7a2e5a';x.font='bold 92px serif';x.textAlign='center';x.fillText('♪',px,py+6);sign('歌舞');}
+  else if(sub==='直播视频'){rect(px-34,py-64,68,112,'#26324f');tri(px-14,py-34,px-14,py+12,px+24,py-11,'#e85a6a');sign('直播');}
+  else if(sub==='想念远方'||sub==='诗文'){rect(px-54,py-40,108,72,'#fffdf8');x.strokeStyle='#b3a075';x.lineWidth=3;x.strokeRect(px-54,py-40,108,72);x.beginPath();x.moveTo(px-54,py-40);x.lineTo(px,py+2);x.lineTo(px+54,py-40);x.stroke();sign(sub==='诗文'?'诗文':'远方信');}
+  else if(sub==='晚霞夕阳'){circ(px,py-42,40,'#e8734a');rect(px-70,py-4,140,8,'#7a4a3a');sign('晚霞');}
+  else if(sub==='清晨日出'){circ(px,py-30,36,'#f2b64a');[-50,-25,0,25,50].forEach(o=>{x.strokeStyle='#f2b64a';x.lineWidth=6;x.beginPath();x.moveTo(px+o,py-84);x.lineTo(px+o*1.2,py-104);x.stroke();});sign('清晨');}
+ })();
  const __u=c.toDataURL('image/jpeg',0.8);if(__newsImgCache.size>40)__newsImgCache.clear();__newsImgCache.set(__k,__u);return __u;
 }
 
@@ -1726,7 +1795,7 @@ window.openPaper=function(id){
    <div style="display:flex;align-items:baseline;gap:7px;border-bottom:1px solid #cbbd97;padding-bottom:6px;margin-bottom:9px">
     <span style="background:#8a2f23;color:#fdf6e3;font-size:12px;font-weight:900;letter-spacing:.18em;padding:3px 8px 3px 10px">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</span>
     <span style="flex:1;border-top:1px dotted #b3a075"></span><span style="font-size:11px;color:#8a8175">第${i+2}版</span></div>
-   <img src="${newsImage(sec.label+sec.text)}" alt="${esc(paperSecTitle(sec.label))}配图" loading="lazy" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.25);margin-bottom:4px"><div style="font-size:11px;color:#8a8175;text-align:center;margin-bottom:9px">▲ ${esc(paperScene(sec.label+sec.text).cap)} · 本报记者绘</div>
+   <img src="${newsImage(sec.text)}" alt="${esc(paperSecTitle(sec.label))}配图" loading="lazy" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.25);margin-bottom:4px"><div style="font-size:11px;color:#8a8175;text-align:center;margin-bottom:9px">▲ ${esc(paperScene(sec.text).cap)} · 本报记者绘</div>
    <div style="font-size:14px;line-height:1.85;color:#2b2620">${paperParas(sec.text,false)}</div>
   </article>`).join('');
  const toc=pp.secs.map((sec,i)=>`<button onclick="document.getElementById('${i===0?'paper-headline':'paper-sec-'+(i-1)}').scrollIntoView({behavior:'smooth',block:'start'})" style="border:1px solid #cbbd97;background:#fffdf8;color:#5c4a12;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</button>`).join('');
@@ -1785,7 +1854,7 @@ const RESIDENT_VISUAL=[
  [/茶馆|喝茶|咖啡|奶茶|小酌|酒馆/,2],[/旧书店|书店|图书馆|翻书|刻本|镇志/,2],[/校园|学校|课堂|操场|开学|考试/,2],
  [/菜园|田埂|丰收|麦田|稻田|果园|浇水|种菜/,2],[/修车|车站|客车|堵车|骑车|电动车/,2],[/球场|打球|跑步|广场舞|太极|比赛/,2],
  [/装修|搬家|院子|新房|漏水|修缮/,2],[/星空|月亮|夜色|深夜|晚霞|夕阳|日出|晨光/,2],[/卫生院|医院|护士|体检|疫苗/,2],
- [/作坊|木匠|铁匠|裁缝|理发|手艺|工具/,2],[/手机|电脑|直播|机器人/,1],[/菜价|肉价|价牌|账本/,1],[/烈日|酷暑|凉棚|西瓜/,2]
+ [/作坊|木匠|铁匠|裁缝|理发|手艺|工具/,2],[/手机|电脑|直播|机器人/,1],[/菜价|肉价|价牌|账本/,1],[/烈日|酷暑|凉棚|西瓜/,2],[/理发|裁缝|婚礼|生日|唱歌|跳舞|直播|快递|火车|自行车|电动车|工厂|面包|蛋糕|咖啡|奶茶|小鸟|晚霞|夕阳|清晨|日出/,3],[/想念|远方|故乡|写信|诗/,2]
 ];
 function residentPhotoHtml(p){
  if(!p||p.mine||p.news||p.kind||p.image)return '';
@@ -1796,8 +1865,8 @@ function residentPhotoHtml(p){
  const pct=h%100;
  const threshold=score>=3?62:(score===2?38:18);
  if(pct>=threshold)return '';
- const sc=paperScene(t);
- return `<figure style="margin:8px 0 4px"><img src="${newsImage(t)}" alt="${esc(sc.cap)}配图" loading="lazy" style="width:100%;display:block;border-radius:16px;border:1px solid var(--line);cursor:zoom-in" onclick="window.open(this.src,'_blank')"><figcaption style="font-size:11.5px;color:var(--muted);margin-top:5px">📷 ${esc(sc.cap)} · ${esc(p.name)}随手记</figcaption></figure>`;
+ const sc=paperScene(t,p.role);
+ return `<figure style="margin:8px 0 4px"><img src="${newsImage(t,p.role)}" alt="${esc(sc.cap)}配图" loading="lazy" style="width:100%;display:block;border-radius:16px;border:1px solid var(--line);cursor:zoom-in" onclick="window.open(this.src,'_blank')"><figcaption style="font-size:11.5px;color:var(--muted);margin-top:5px">📷 ${esc(sc.cap)} · ${esc(p.name)}随手记</figcaption></figure>`;
 }
 function postCard(p){
 const d=document.createElement('div');
