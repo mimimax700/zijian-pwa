@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=204" defer></script>
+<script src="./cloud.js?v=205" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1556,6 +1556,25 @@ worldsEl.appendChild(b);
 });
 
 function world(){return WORLDS.find(w=>w.id===(S&&S.world))||WORLDS[0];}
+function renderStats(){if(!S)return;
+const set=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
+set('#st-fans',(S.fans??0).toLocaleString());
+set('#st-rep',S.rep??50);
+set('#st-day','第 '+(S.day??1)+' 天');
+set('#st-world',world().name);
+set('#head-sub',(S.name||'')+' · '+(S.persona||'')+' · 住在'+world().name);
+set('#energy','今日精力 '+(S.energy??8)+'/8');
+const aura=S.aura||0;const lv=Math.floor(Math.sqrt(aura/50))+1;
+set('#st-aura','Lv.'+lv);
+const cur=(lv-1)*(lv-1)*50,next=lv*lv*50;const af=$('#aura-fill');if(af)af.style.width=Math.min(100,Math.round((aura-cur)/(next-cur)*100))+'%';
+set('#town-weather',townWeather()+' · 第'+(S.day??1)+'天');
+set('#ai-status',S.aiOnline===null||S.aiOnline===undefined?'':(S.aiOnline?('✦ '+(isEn()?'Resident AI online':'居民 AI 在线')+(S.aiTier?' · '+S.aiTier:'')):('○ '+(isEn()?'Local residents chatting':'本地居民陪聊中'))));
+updateRisk(0);const rl=$('#risk-label'),rf=$('#risk-fill');
+if(rl)rl.textContent=(S.risk<30?'低':S.risk<60?'中':'高')+' · '+S.risk+'%';
+if(rf){rf.style.width=S.risk+'%';rf.style.background=S.risk<30?'#1f6f5c':S.risk<60?'#c99a2e':'#c0392b';}
+const tr=$('#trending');if(tr){tr.innerHTML='';(S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});}
+try{renderStory();}catch(_){}
+}
 const CAST_CATS=[['shop','商铺民生',22,/老板|店|卖|厨师|面馆|烘焙|理发|五金|修车|修手机|摄影|房产|保险|快递|茶厂|木匠|书店|小卖部|花/],['family','家庭邻里',16,/奶奶|婆婆|宝妈|退休|棋友|守庙|戏曲|广播|老太太|全职妈妈|外出务工/],['factory','工厂企业',14,/厂|工人|质检|仓管|货车|电商|主播|会计|工头|建筑工|缝纫|电子工|纺织/],['school','学校教育',12,/校长|老师|幼师|教师/],['health','医疗健康',10,/医生|护士|药师|药店|村医|救护|卫生院|大夫/],['farm','农业乡土',10,/农|果园|鱼塘|养蜂|种粮|蔬菜|返乡|村/],['gov','公共治理',8,/镇长|政府|支书|民警|交警|网格|消防|环卫|银行|电工|水暖|律师|派出所/],['youth','学生青春',8,/学生|初中|高中|小学三年级|少女/]];
 function castCat(r){const t=(r.org||'')+(r.role||'')+(r.name||'');for(const c of CAST_CATS)if(c[3].test(t))return c;return CAST_CATS[1];}
 function residentCast(limit,focus,text){const w=world();const all=w.residents;const map=r=>({name:r.name,role:r.role,org:r.org||'',trait:r.trait,duty:r.duty||'',news:!!r.news,cat:castCat(r)[1],share:castCat(r)[2]});
