@@ -27,3 +27,6 @@ drop trigger if exists parallel_saves_guard_trg on public.parallel_saves;
 create trigger parallel_saves_guard_trg before update on public.parallel_saves
  for each row execute function public.parallel_saves_guard();
 select count(*) as history_rows from public.parallel_saves_history;
+-- v208 fix: 服务端回补以 service_role 写存档,触发器写历史表需授权,否则 PATCH 403 整轮丢失
+grant select, insert, update on public.parallel_saves_history to service_role;
+alter function public.parallel_saves_guard() security definer set search_path = public;
