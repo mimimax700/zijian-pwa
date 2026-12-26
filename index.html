@@ -1118,7 +1118,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <b style="font-family:serif;font-size:17px">先选一个世界住进去</b>
 <p style="color:var(--muted);font-size:13.5px;line-height:1.65;margin:8px 0 0">在这里，你是主角。你发一句话，镇上的人会认真回你——有人捧场，有人抬杠，小报还会报道你。声望涨跌，全看你怎么说话。</p>
 <label class="lab">你的名字</label>
-<input type="text" id="my-name" maxlength="12" placeholder="比如：刘声">
+<input type="text" id="my-name" maxlength="12" placeholder="比如：小禾">
 <label class="lab">你是谁</label>
 <input type="text" id="my-persona" maxlength="40" placeholder="比如：刚搬来小镇的写作者">
 <label class="lab">选择世界</label>
@@ -1353,7 +1353,7 @@ const str=(v,d)=>typeof v==='string'&&v?v:d;
 const arr=v=>Array.isArray(v)?v:[];
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 if(!WORLDS.some(w=>w.id===S.world))S.world='town';
-S.name=str(S.name,'刘声');S.persona=str(S.persona,'新来的居民');
+S.name=str(S.name,'新邻居');S.persona=str(S.persona,'新来的居民');
 S.profile=obj(S.profile);S.profile.avatar=str(S.profile.avatar,'preset:writer');S.profile.bio=str(S.profile.bio,S.persona+'，住在'+(WORLDS.find(w=>w.id===S.world)||WORLDS[0]).name+'。把日子写下来，让镇上的人听见回声。');S.profile.story=str(S.profile.story,'从远方来到这座小镇，带着一支笔和许多没说完的话。白天看人间烟火，夜里把心事写成字。镇上的人渐渐记住了这个名字，而故事，才刚刚开始。');
 S.fans=Math.max(0,num(S.fans,128));S.rep=Math.max(0,Math.min(100,num(S.rep,50)));
 S.day=Math.max(1,Math.floor(num(S.day,1)));S.energy=Math.max(0,Math.min(8,num(S.energy,8)));
@@ -2163,7 +2163,7 @@ feedLimit=15;migrate();safe(dailyReturn);safe(renderStats);safe(renderFeed);
 setTimeout(()=>maybeRandomEvent('enter'),2600);
 }
 $('#start-btn').onclick=()=>{
-const name=$('#my-name').value.trim()||'刘声';
+const name=$('#my-name').value.trim()||'新邻居';
 const persona=$('#my-persona').value.trim()||'新来的居民';
 S={name,persona,world:selWorld,fans:128,rep:50,day:1,energy:8,aura:0,trending:[],posts:[],history:[],memory:[],risk:10,aiOnline:null,friends:[],dms:{},groupMsgs:[],bonds:{},chronicle:[],story:{ch:0,done:[]},lastVisit:'',streak:0,startDate:dateKeyOf(new Date())};migrate();
 const w=world();

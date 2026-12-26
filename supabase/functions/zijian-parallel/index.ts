@@ -201,13 +201,13 @@ function playerContext(state:any,player:any){
   const bonds=Object.entries(state?.bonds||{}).sort((a:any,b:any)=>Number(b[1])-Number(a[1])).slice(0,4).map(([n,v]:any)=>`${n}(好感${Math.round(Number(v)||0)})`).join("、");
   const bits=[`玩家${name}（${String(player?.persona||state?.persona||"居民").slice(0,40)}）已在镇上第${Math.max(1,Number(state?.day)||1)}天`];
   if(Number(state?.streak)>1)bits.push(`连续到访${Number(state.streak)}天`);
-  if(bonds)bits.push(`和他最熟的居民:${bonds}`);
-  if(mine.length)bits.push(`他最近发过:${mine.map((t:string)=>`「${t}」`).join("；")}`);
+  if(bonds)bits.push(`与其最熟的居民:${bonds}`);
+  if(mine.length)bits.push(`对方最近发过:${mine.map((t:string)=>`「${t}」`).join("；")}`);
   return bits.join("；");
 }
 function mentionRule(info:any,scope:string){
   const name=info?.name||"玩家";
-  if(info?.due)return `\n【提到${name}·本轮必须】已经有一阵子没人在话题里提到${name}了。本轮${scope}里必须恰好有一处自然提到${name}（只提一次，不要每条都提）：可以是想起他最近说过的话、路过他常去的地方顺口念叨、做了好吃的想喊他、拿他的小习惯打趣、好奇他今天在忙什么、把镇上新鲜事想讲给他听。优先放在留言或群聊里接话，动态正文只有话题真和他有关时才提；要像街坊邻里惦记一个真人，带具体细节，不要写成汇报、不要硬@、不要夸张表白。其他动态/留言/群聊继续聊居民自己的日子。`;
+  if(info?.due)return `\n【提到${name}·本轮必须】已经有一阵子没人在话题里提到${name}了。本轮${scope}里必须恰好有一处自然提到${name}（只提一次，不要每条都提）：可以是想起对方最近说过的话、路过对方常去的地方顺口念叨、做了好吃的想喊对方、拿对方的小习惯打趣、好奇对方今天在忙什么、把镇上新鲜事想讲给对方听。优先放在留言或群聊里接话，动态正文只有话题真和对方有关时才提；要像街坊邻里惦记一个真人，带具体细节，不要写成汇报、不要硬@、不要夸张表白。其他动态/留言/群聊继续聊居民自己的日子。`;
   return `\n【提到${name}·本轮克制】最近已经有人提到过${name}，本轮${scope}不要再提他的名字，居民先过自己的日子，避免所有人围着玩家转。`;
 }
 function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:number,topics:any[]=[],news:any[]=[],postCount=hourlyTarget(),mention:any=null){
@@ -497,7 +497,7 @@ Input: ${JSON.stringify(texts)}`;
 ${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着玩家转）；'+playerContext({name:body.player?.name,persona:body.player?.persona,day:body.day,streak:body.streak,bonds:body.bondsObj||{},posts:body.recentPosts||[]},body.player||{})+'。'+mentionRule(ambMention,'ambient动态或reactions留言')+'其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'玩家刚发了一条帖子：「'+post+'」'}
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述玩家原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
 同时根据帖子质量和话题性给出声望变化 repDelta（-8到+8整数）和关注者变化 fansDelta（-50到+300整数）。
-另外生成：ambient 一条居民主动发的动态（聊自己的生活、工作、家里事或镇上话题；玩家刚发帖、reactions已在回应他，这条动态不要再提玩家名字，带话题标签）；dm 一条某位居民私下发给玩家的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#，题材彼此不同）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。
+另外生成：ambient 一条居民主动发的动态（聊自己的生活、工作、家里事或镇上话题；玩家刚发帖、reactions已在回应对方，这条动态不要再提玩家名字，带话题标签）；dm 一条某位居民私下发给玩家的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#，题材彼此不同）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。
 只输出 JSON，不要代码块：{"reactions":[{"name":"居民名","text":"回应","likes":数字}],"repDelta":数字,"fansDelta":数字,"event":"一句话事件提示或空字符串","ambient":{"name":"居民名","text":"动态"},"dm":{"name":"居民名","text":"私信"},"trending":["#词条"],"choice":null}`+langRule;
   const errs:string[]=[];
   async function attempt(p:any){
