@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=207" defer></script>
+<script src="./cloud.js?v=208" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2569,8 +2569,11 @@ const plan=hourlyPlan();
 if(plan.bjHour>=1&&plan.bjHour<6)return; /* 凌晨1-6点小镇睡觉,不刷动态 */
 const done=hourlyDone(plan);
 if(done.length>=plan.target)return;
-if(Date.now()<plan.slots[done.length])return;
-if(Date.now()-(S.ambientAt||0)<7*60000)return; /* 错峰补发+失败重试间隔,不连发不烧额度 */
+const slotAt=plan.slots[done.length];
+if(Date.now()<slotAt)return;
+/* v208 迟到打开(时点已过10分钟)加速补齐本轮,不再被7分钟间隔挡到整点结束整轮丢失 */
+const overdue=Date.now()-slotAt>10*60000;
+if(Date.now()-(S.ambientAt||0)<(overdue?90000:7*60000))return;
 const poster=pickHourlyPoster(plan);if(!poster)return;
 S.ambientAt=Date.now();save();
 ambientBusy=true;
@@ -2595,7 +2598,7 @@ post.comments.push({name:cr.name,role:cr.role||'居民',color:cr.color,text:Stri
 });
 
 
-post.at=post.at||Date.now();post.day=post.day||S.day;S.posts.push(post);
+post.at=overdue?slotAt:Date.now();post.day=post.day||S.day;S.posts.push(post);
 S.history.push(r.name+' 发动态：'+post.text.slice(0,60));
 if(Array.isArray(data.trending)&&data.trending.length)S.trending=data.trending.slice(0,4);
 if(Array.isArray(data.topic)&&data.topic.length)S.topicLog=[...(S.topicLog||[]),...data.topic.map(String)].slice(-24);

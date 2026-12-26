@@ -209,14 +209,16 @@ async function genBundle(providers:any[],prompt:string,residents:any[],postCount
   for(const p of orderProviders(providers)){if(cooled(p.name)){errs.push(p.name+"_cooled");continue;}try{const r=await att(p);const q=errs.find((e:string)=>isQuotaErr(e)||/_503\b/.test(e));if(q)r._switchedFrom=q.split("_")[0];if(errs.length)r._errors=errs;return r;}catch(e){const m=String(e).slice(0,160);errs.push(m);markCool(p.name,m);}}
   throw new Error(errs.join("|")||"bundle_fail");
 }
-function applyBundle(state:any,bundle:any,residents:any[],now:number,spreadMs:number){
+function applyBundle(state:any,bundle:any,residents:any[],now:number,spreadMs:number,win?:{start:number,end:number}){
   const byName=new Map(residents.map((r:any)=>[r.name,r]));
   const day=calibrateDayState(state);
   let n=0;
   const __frac=[0.88,0.63,0.37,0.13];
-  (bundle.posts||[]).slice(0,4).forEach((p:any,i:number)=>{
+  const __posts=(bundle.posts||[]).slice(0,4);
+  __posts.forEach((p:any,i:number)=>{
     const r=byName.get(p.name);if(!r)return;
-    const at=now-Math.floor(spreadMs*(__frac[i]??0.1))-((String(p.text||"").length*37)%180000);
+    const at=win?Math.min(win.end-60000,win.start+Math.floor((win.end-win.start)*(i+1)/(__posts.length+1))+((String(p.text||"").length*37)%300000))
+      :now-Math.floor(spreadMs*(__frac[i]??0.1))-((String(p.text||"").length*37)%180000);
     state.posts=Array.isArray(state.posts)?state.posts:[];
     state.posts.push({id:at*1000+Math.floor(Math.random()*900),at,day,name:r.name,role:r.role,color:r.color,news:!!r.news,text:p.text,likes:8+Math.floor(Math.random()*90),
       comments:(p.comments||[]).map((c:any)=>{const cr=byName.get(c.name)||r;return{name:cr.name,role:cr.role,color:cr.color,text:c.text,likes:2+Math.floor(Math.random()*50),replies:(c.replies||[]).map((x:any)=>{const xr=byName.get(x.name)||cr;return{name:xr.name,color:xr.color,to:x.to,text:x.text};})};})});
@@ -237,7 +239,7 @@ function applyBundle(state:any,bundle:any,residents:any[],now:number,spreadMs:nu
   }
   state.groupMsgs=Array.isArray(state.groupMsgs)?state.groupMsgs:[];
   (bundle.group||[]).forEach((m:any,i:number,arr:any[])=>{
-    state.groupMsgs.push({from:m.name,text:m.text,at:now-Math.floor(spreadMs*(1-(i+1)/(arr.length+1)))});
+    state.groupMsgs.push({from:m.name,text:m.text,at:win?win.start+Math.floor((win.end-win.start)*(i+1)/(arr.length+1)):now-Math.floor(spreadMs*(1-(i+1)/(arr.length+1)))});
     n++;
   });
   state.groupMsgs=state.groupMsgs.slice(-300);
@@ -327,7 +329,6 @@ Input: ${JSON.stringify(texts)}`;
       const secret=Deno.env.get("TOWN_CRON_SECRET")||"";
       if(!secret||req.headers.get("x-town-cron")!==secret)return json(origin,401,{error:"unauthorized"});
       const bjHour=new Date(Date.now()+8*3600_000).getUTCHours();
-      if(!body.force&&(bjHour>=1&&bjHour<6))return json(origin,200,{ok:true,skipped:"night",bjHour});
       const sbUrl=Deno.env.get("SUPABASE_URL")||"";
       let svc=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
       if(!svc){try{const ks=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}");svc=ks.default||Object.values(ks)[0]||"";}catch(_){}}
@@ -341,21 +342,32 @@ Input: ${JSON.stringify(texts)}`;
         const st=row.state||{};const w=TOWN_WORLDS[st.world]||TOWN_WORLDS.town;
         const lastLive=Number(st.townLiveAt)||0;
         const __names=new Set(w.residents.filter((r:any)=>!r.news).map((r:any)=>r.name));
-        const __hourCount=(Array.isArray(st.posts)?st.posts:[]).filter((p:any)=>p&&!p.mine&&!p.news&&__names.has(p.name)&&Number(p.at)>now-3600_000).length;
-        const __needed=body.force?hourlyTarget(now):hourlyTarget(now)-__hourCount;
-        if(__needed<=0){results.push({skip:"hourly_full",count:__hourCount});continue;}
+        // v208: 服务端在整点后回补上一整点轮次(前端在线时按时点发,离线/被跳过由这里补齐,永不整轮丢失);
+        // 按北京时间整点窗口数不同作者,不再用滚动1小时计数,也不再因townLiveAt太近整轮跳过。
+        const __bjNow=now+8*3600_000,__hourStart=Math.floor(__bjNow/3600_000)*3600_000-8*3600_000;
+        let __win:any=null,__needed=0,__doneAuthors=new Set<string>();
+        for(const __back of [1,2]){
+          const __ws=__hourStart-__back*3600_000,__we=__ws+3600_000;
+          const __bjH=new Date(__ws+8*3600_000).getUTCHours();
+          if(__bjH>=1&&__bjH<6)continue; // 凌晨1-6点小镇睡觉,不补
+          const __authors=new Set<string>((Array.isArray(st.posts)?st.posts:[]).filter((p:any)=>p&&!p.mine&&!p.news&&__names.has(p.name)&&Number(p.at)>=__ws&&Number(p.at)<__we).map((p:any)=>p.name));
+          const __need=hourlyTarget(__ws+1800_000)-__authors.size;
+          if(__need>0){__win={start:__ws,end:__we,bjHour:__bjH};__needed=__need;__doneAuthors=__authors;break;}
+        }
+        if(!__win||__needed<=0){results.push({skip:"hourly_full",bjHour});continue;}
         if(now-(Date.parse(row.updated_at)||0)>30*86400_000){results.push({skip:"stale"});continue;}
         try{
           const hours=Math.min(24,Math.max(1,(now-(lastLive||Date.parse(row.updated_at)||now))/3600_000));
           const topics=pickTopics(Array.isArray(st.topicLog)?st.topicLog:[],Math.max(3,__needed),w.name+row.user_id);
           const news=await fetchNews();
-          const bundle=await genBundle(providers,townPrompt(w.name,castOf(w.residents,16,st),{name:st.name,persona:st.persona},st,hours,topics,news,__needed),w.residents,__needed);
+          const __pool=w.residents.filter((r:any)=>r.news||!__doneAuthors.has(r.name));
+          const bundle=await genBundle(providers,townPrompt(w.name,castOf(__pool,16,st),{name:st.name,persona:st.persona},st,hours,topics,news,__needed),__pool,__needed);
           bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
-          const count=applyBundle(st,bundle,w.residents,now,50*60_000);
+          const count=applyBundle(st,bundle,w.residents,now,50*60_000,__win);
           const upd=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(row.updated_at),
             {method:"PATCH",headers:{...hdrs,"Prefer":"return=representation"},body:JSON.stringify({state:st,device:"小镇自动",updated_at:new Date(now).toISOString()})});
           const done=upd.ok?(await upd.json()):[];
-          results.push(done.length?{ok:true,count,fresh:bundle.fresh,provider:bundle._provider}:{skip:"conflict"});
+          results.push(done.length?{ok:true,count,backfillHour:__win.bjHour,needed:__needed,fresh:bundle.fresh,provider:bundle._provider}:{skip:"conflict"});
         }catch(e){results.push({error:String(e).slice(0,200)});}
       }
       return json(origin,200,{ok:true,results});
