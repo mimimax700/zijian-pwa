@@ -75,6 +75,16 @@ function topicLine(topics:any[]){
 }
 // 现实新闻：中新网即时新闻 + BBC中文 RSS，只取标题，改编成小镇发生的事
 let newsCache:{at:number,items:any[]}={at:0,items:[]};
+/* v211 镇小报每周5主题轮流:周一至周五五主题各占一天,顺序按周轮换;周末续轮。真实新闻作原型,落点全在小镇 */
+const PAPER_THEMES=[
+ {key:"life",name:"民生烟火",focus:"物价菜价、天气出行、医保养老、街坊吃喝住行",re:/天气|降温|寒潮|降雨|大雪|高温|物价|菜价|医保|养老|交通|火车|高铁|假期|春运|房价|消费|旅游|景区|快递|外卖|电动车|猪肉|鸡蛋|蔬菜|水果|老人|退休|社保|公积金|油价|电价|停电|供暖|冰雪|年货|春节|元旦|跨年|诈骗|安全/},
+ {key:"school",name:"校园青春",focus:"学校教育、考试升学、孩子成长、青年就业梦想",re:/教育|学校|考试|高考|中考|学生|孩子|青年|就业|毕业|大学|教师|图书|博物馆|非遗|比赛|冠军|演唱会|电影|电视剧/},
+ {key:"health",name:"医疗健康",focus:"看病就医、流感疫苗、食品安全、老人孩子健康",re:/健康|食品|流感|疫苗|医院|医生|医保|养老|老人|孩子|安全|消防|地震|降温|寒潮|高温/},
+ {key:"work",name:"工厂商铺",focus:"工厂订单、商铺生意、工资就业、科技产品与小店经营",re:/就业|工资|消费|手机|人工智能|AI|新能源|电动车|快递|外卖|旅游|景区|房价|油价|电价|企业|工厂|市场|经济|科技/},
+ {key:"farm",name:"农业乡土",focus:"农时天气、粮食丰收、菜果价格、乡村生活",re:/丰收|粮食|蔬菜|水果|猪肉|鸡蛋|天气|降雨|大雪|高温|冰雪|农民|农业|乡村|食品|菜价|物价/},
+];
+function paperTheme(now=Date.now()){const bj=new Date(now+8*3600_000);const dow=(bj.getUTCDay()+6)%7;const day=Math.floor((now+8*3600_000)/864e5);const week=Math.floor((day-dow)/7);return PAPER_THEMES[(((day+week)%5)+5)%5];}
+function pickPaperNews(news:any[]){const th=paperTheme();const scored=[...news].sort((a,b)=>((th.re.test(b.title)?10:0)+(b.score||0))-((th.re.test(a.title)?10:0)+(a.score||0)));return scored[0]||null;}
 const NEWS_LIFE=/天气|降温|寒潮|降雨|大雪|高温|物价|菜价|医保|养老|教育|学校|考试|交通|火车|高铁|假期|春运|电影|比赛|冠军|手机|人工智能|AI|健康|食品|流感|疫苗|房价|就业|工资|消费|旅游|景区|快递|外卖|电动车|新能源|丰收|粮食|猪肉|鸡蛋|蔬菜|水果|医院|医生|孩子|老人|退休|社保|公积金|油价|电价|停电|供暖|冰雪|地震|消防|安全|诈骗|演唱会|电视剧|图书|博物馆|非遗|年货|春节|元旦|跨年/;
 async function fetchNews():Promise<any[]>{
   if(Date.now()-newsCache.at<30*60_000&&newsCache.items.length)return newsCache.items;
@@ -84,25 +94,28 @@ async function fetchNews():Promise<any[]>{
     try{
       const r=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0"},signal:AbortSignal.timeout(6000)});
       if(!r.ok)return;const xml=await r.text();
-      const items=xml.split(/<item[ >]/).slice(1,40);
+      const items=xml.split(/<item[ >]/).slice(1,60);
       for(const it of items){
         let title=(it.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)||[])[1]||"";
         title=title.replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').trim();
         if(title.length<8||title.length>70)continue;
+        const pub=((it.match(/<pubDate>([\s\S]*?)<\/pubDate>/)||[])[1]||"").trim();
+        const link=((it.match(/<link>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/)||[])[1]||"").trim();
         const score=(NEWS_LIFE.test(title)?2:0)+(src==="中新网"?1:0);
-        all.push({src,title,score});
+        all.push({src,title,score,pub,link});
       }
     }catch(_){}
   }));
   all.sort((a,b)=>b.score-a.score);
-  const picked=all.slice(0,6);
+  const picked=all.slice(0,12);
   if(picked.length)newsCache={at:Date.now(),items:picked};
   return picked;
 }
 function newsLine(news:any[]){
   if(!news.length)return "（今天没拿到现实新闻，就不要编造任何现实新闻，只聊小镇自己的生活。）";
-  return `现实时事素材（真实新闻标题，仅供改编，不要原样播报）：\n${news.map(n=>`- [${n.src}] ${n.title}`).join("\n")}
-改编要求：挑1条最贴近普通人生活的时事，把它改编成「这个世界里正在发生的事」——以小镇为依据展开：落到具体居民的职业、店铺、家里和街巷上（例如寒潮新闻→菜市场菜价、卫生所夜班、修车铺电动车打不着火、老人添衣；假期出行新闻→快递爆仓、车站人多、谁家孩子要回来）。居民像聊自己身边的事一样讨论它对自家的影响，有人受益有人发愁有人看热闹；不要提新闻来源、不要说「新闻上说」、不要编造标题之外的具体数字人名地名，改编后的事只发生在这个小镇里。`;
+  const th=paperTheme(),proto=pickPaperNews(news);
+  return `现实时事素材（真实世界新闻标题，只许用这些事实作原型，禁止编造标题外数字人名地名）：\n${news.slice(0,6).map(n=>`- [${n.src}] ${n.title}`).join("\n")}
+本期镇小报主题「${th.name}」（${th.focus}）；头条原型已选定这一条真实新闻：[${proto.src}] ${proto.title}。改编要求：新闻本身是真实世界发生的，但报道围绕青石镇展开——把它写成小镇正在经历的同一件事：落到具体居民的职业、店铺、学校/卫生院/工厂/田地和街巷，写清谁受益、谁发愁、谁看热闹、镇上接下来怎么做；居民像聊自己身边的事一样讨论。正文不要说「新闻上说」，现实原型由系统在文末统一标注来源，你不要自己编来源。`;
 }
 
 // v197 现实天数（北京时间）：入镇日为第1天，每位用户按现实日期递增
@@ -164,7 +177,8 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const paperDue=String(state?.paperDate||"")!==today.key;
   const paperNo=(Number(state?.paperNo)||(1000+(Number(state?.day)||1)))+1;
   const paperName=(residents.find((r:any)=>r.news)?.name)||"镇小报";
-  const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期）：title 是头条标题；text 全文400-650字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（把上面一条现实时事改编成小镇正在发生的事，落到具体居民/店铺/街巷，写清对街坊生活的影响，不提新闻来源、不编标题外数字人名）、街坊（家长里短一件小事）、坊间（工作生意里的开心或烦心事）、生活（天气吃喝健康出行提醒，结合本轮话题）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」。paper 的头条不要和 posts 两条动态完全重复，posts 仍聊各自话题。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
+  const th=paperTheme();const proto=pickPaperNews(news);
+  const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文450-700字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
   return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。玩家${player?.name||"玩家"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${r.trait}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着玩家转；居民先过自己的日子，再与玩家产生交集。
 小镇记忆：${memory}
@@ -181,6 +195,7 @@ ${newsLine(news)}
 防复读：不得照抄最近动态/群聊原句，不得同义改写，不得同开头；禁用套话：我在听呢、说得好、慢慢来、你辛苦了。不要提AI。
 只输出JSON：{"fresh":"...","paper":{"title":"头条标题","text":"小报全文"}或null,"posts":[{"name":"居民名","text":"动态","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"被回复者","text":"回复"}]}]}],"group":[{"name":"居民名","text":"群聊"}],"trending":["#词条"],"memory":"..."}`;
 }
+function stampPaper(bundle:any,news:any[]){if(!bundle?.paper)return bundle;const proto=pickPaperNews(news||[]);const th=paperTheme();bundle.paperTheme=th.name;if(proto){bundle.paperSource={src:proto.src,title:proto.title,pub:proto.pub||"",link:proto.link||""};const line=`\n现实原型：[${proto.src}]《${proto.title}》——真实世界新闻，小镇版围绕青石镇展开。`;if(!String(bundle.paper.text).includes("现实原型："))bundle.paper.text=String(bundle.paper.text).replace(/\s*本报记者\s*$/,"")+line+"\n本报记者";}return bundle;}
 function validBundle(b:any,residents:any[],postCount=4){
   const names=new Set(residents.map((r:any)=>r.name));
   if(!b||!Array.isArray(b.posts)||!b.posts.length||!Array.isArray(b.group)||!b.group.length)return false;
@@ -190,7 +205,7 @@ function validBundle(b:any,residents:any[],postCount=4){
   b.group=b.group.map((m:any)=>({name:m.name,text:String(m.text).slice(0,200)}));
   b.trending=(Array.isArray(b.trending)?b.trending:[]).map((t:any)=>String(t).slice(0,40)).filter(Boolean).slice(0,4);
   b.fresh=String(b.fresh||"").slice(0,80);b.memory=String(b.memory||"").slice(0,160);
-  b.paper=(b.paper&&String(b.paper.text||"").trim().length>80)?{title:String(b.paper.title||"").slice(0,80),text:String(b.paper.text).slice(0,1000)}:null;
+  b.paper=(b.paper&&String(b.paper.text||"").trim().length>80)?{title:String(b.paper.title||"").slice(0,80),text:String(b.paper.text).slice(0,1200)}:null;
   return b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2;
 }
 async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4){
@@ -362,7 +377,7 @@ Input: ${JSON.stringify(texts)}`;
           const news=await fetchNews();
           const __pool=w.residents.filter((r:any)=>r.news||!__doneAuthors.has(r.name));
           const bundle=await genBundle(providers,townPrompt(w.name,castOf(__pool,16,st),{name:st.name,persona:st.persona},st,hours,topics,news,__needed),__pool,__needed);
-          bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
+          stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
           let count=applyBundle(st,bundle,w.residents,now,50*60_000,__win);
           const __patch=async(state:any,updAt:string)=>{const u=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(updAt),
             {method:"PATCH",headers:{...hdrs,"Prefer":"return=representation"},body:JSON.stringify({state,device:"小镇自动",updated_at:new Date().toISOString()})});
@@ -392,7 +407,7 @@ Input: ${JSON.stringify(texts)}`;
       const topics=pickTopics(Array.isArray(body.state?.topicLog)?body.state.topicLog:[],Math.max(3,__pc),String(body.world||w.name));
       const news=await fetchNews();
       const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc),residents,__pc);
-      bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
+      stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
       return json(origin,200,{bundle,_provider:bundle._provider,_model:bundle._model,_tier:bundle._tier});
     }catch(e){return json(origin,502,{error:String(e).slice(0,300)});}
   }
