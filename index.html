@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v221 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v222 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=221" defer></script>
+<script src="./cloud.js?v=222" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1055,6 +1055,12 @@ textarea{resize:none;min-height:84px;line-height:1.65}
 body:not(.parallel-open) #composer,body:not(.parallel-open) #p-reply-bar{display:none!important}
 /* v192 私信/群聊等面板打开时隐藏绿色+,不遮发送 */
 body.p-panel-open #composer{display:none!important}
+/* v222 私聊/群聊面板打开时:返回顶端/回复栏等浮动层不得透出压在面板上 */
+body.p-panel-open #p-back-top,body.p-panel-open #p-reply-bar{display:none!important}
+/* v222 面板跟随键盘缩短后,下方(及上方)空隙用同色不透明遮罩盖住动态,不透出不重叠,点空隙也不会误触动态 */
+#p-chat-backdrop{position:fixed;inset:0;background:#fffdf8;z-index:69}
+@media(min-width:900px){#p-chat-backdrop{display:none!important}}
+#p-chat-panel{box-shadow:0 100vh 0 #fffdf8,0 -100vh 0 #fffdf8}
 #p-chat-send{flex:none;white-space:nowrap}
 #p-chat-input{min-width:0}
 #composer-close{border:0;background:none;font:inherit;font-size:16px;color:var(--muted);cursor:pointer;padding:8px 12px;min-height:40px}
@@ -1172,6 +1178,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <textarea id="p-comment-input" rows="1" maxlength="200" placeholder="回复…" oninput="commentDraft.text=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,96)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendComment(commentDraft.postId)}" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:18px;padding:10px 14px;font:inherit;font-size:16px;line-height:1.4;background:#fff;color:var(--ink);resize:none;min-height:44px;max-height:96px;overflow-y:auto"></textarea>
 <button type="button" onclick="sendComment(commentDraft.postId)" style="border:0;border-radius:999px;background:linear-gradient(135deg,#237a63,#185a4a);color:#fff;font-weight:700;padding:11px 20px;cursor:pointer;font:inherit;flex:none;min-height:44px">发送</button></div></div>
 <div class="toast" id="p-toast"></div>
+<div id="p-chat-backdrop" class="hidden" aria-hidden="true"></div>
 <div id="p-chat-panel" class="hidden" style="position:fixed;top:0;left:0;right:0;height:100dvh;overflow:hidden;background:var(--bg);z-index:70;display:flex;flex-direction:column">
 <div style="display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid var(--line);background:#fffdf8">
 <button id="p-chat-back" style="border:0;background:none;font:inherit;font-size:17px;font-weight:700;color:var(--teal);cursor:pointer">‹ 返回</button>
@@ -2396,7 +2403,7 @@ document.addEventListener('focusin',e=>{
   if(e.target.closest('#p-chat-panel')){
     const body=document.querySelector('#p-chat-body');
     __chatStick=!!body&&(body.scrollHeight-body.scrollTop-body.clientHeight<200);
-    [0,150,400,800].forEach(ms=>setTimeout(fitChatPanel,ms));
+    [0,150,400,800,1200,1800].forEach(ms=>setTimeout(fitChatPanel,ms));
     setTimeout(()=>{__chatStick=false;},1000);
   }
 });
@@ -2928,8 +2935,8 @@ setInterval(ambientTick,60000);document.addEventListener('visibilitychange',()=>
 window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(ambientTick,1500);});
 if(S){S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];}
 let chatMode=null,chatPeer=null;
-function openPanel(title){document.body.classList.add('p-panel-open');try{closeTownComposer();}catch(e){}$('#plus-menu')?.classList.add('hidden');$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;if(window.fitChatPanel){fitChatPanel();requestAnimationFrame(fitChatPanel);}}
-function closePanel(){try{hideMentionPanel();}catch(e){}document.body.classList.remove('p-panel-open');const _cp=$('#p-chat-panel');_cp.classList.add('hidden');_cp.style.top='';_cp.style.height='';chatMode=null;chatPeer=null;save();}
+function openPanel(title){document.body.classList.add('p-panel-open');try{closeTownComposer();}catch(e){}try{if(window.closeReplyBar)closeReplyBar();}catch(e){}$('#plus-menu')?.classList.add('hidden');$('#p-chat-backdrop')?.classList.remove('hidden');$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;if(window.fitChatPanel){fitChatPanel();requestAnimationFrame(fitChatPanel);}}
+function closePanel(){try{hideMentionPanel();}catch(e){}document.body.classList.remove('p-panel-open');$('#p-chat-backdrop')?.classList.add('hidden');const _cp=$('#p-chat-panel');_cp.classList.add('hidden');_cp.style.top='';_cp.style.height='';chatMode=null;chatPeer=null;save();}
 $('#p-chat-back').onclick=()=>{$('#p-emoji-panel').classList.add('hidden');if(chatMode==='paper'){closePaper();}else if(chatMode==='profile'){if(profileFrom==='paper'&&paperPostId){openPaper(paperPostId);}else if(profileFrom==='friends')showFriends();else if(profileFrom==='group'){$('#group-btn').click();}else if(profileFrom==='dm'&&profilePrevPeer){openDM(profilePrevPeer);}else closePanel();}else if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
 
 /* v195 左边缘右滑返回上一页: 面板/主页/小报/私聊/群聊按原返回逻辑, 广场滑回字间; 只认左边缘起手+横向占优, 不抢竖向滚动 */
@@ -3492,6 +3499,6 @@ html[lang="en"] .avatar,html[lang="en"] .av{font-size:15px!important;letter-spac
 #feed>div{max-width:100%}
 </style>
 <button id="p-back-top" type="button" aria-label="返回顶端" title="返回顶端" style="position:fixed;right:max(16px,calc(50vw - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#e7dfd2);background:rgba(255,253,248,.96);color:#1f6f5c;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(33,29,24,.18);display:none;place-items:center;padding:0;z-index:9996">↑</button>
-<script>(function(){var b=document.getElementById('p-back-top'),pa=document.getElementById('parallel-app');if(!b||!pa)return;function upd(){var open=pa.style.display!=='none'&&location.hash==='#parallel';var comp=document.getElementById('composer');var typing=comp&&comp.classList.contains('open');b.style.display=(open&&!typing&&pa.scrollTop>600)?'grid':'none';}pa.addEventListener('scroll',upd,{passive:true});window.addEventListener('hashchange',upd);setInterval(upd,800);b.onclick=function(){pa.scrollTo({top:0,behavior:'smooth'});};upd();})();</script>
+<script>(function(){var b=document.getElementById('p-back-top'),pa=document.getElementById('parallel-app');if(!b||!pa)return;function upd(){var open=pa.style.display!=='none'&&location.hash==='#parallel';var comp=document.getElementById('composer');var typing=comp&&comp.classList.contains('open');var panelOpen=document.body.classList.contains('p-panel-open');b.style.display=(open&&!typing&&!panelOpen&&pa.scrollTop>600)?'grid':'none';}pa.addEventListener('scroll',upd,{passive:true});window.addEventListener('hashchange',upd);setInterval(upd,800);b.onclick=function(){pa.scrollTo({top:0,behavior:'smooth'});};upd();})();</script>
 </body>
 </html>
