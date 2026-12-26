@@ -166,7 +166,51 @@ members.slice(0,n).forEach((r:any)=>{if(out.length<limit)out.push(r);});}
 const rest=pool.filter((r:any)=>!out.some((x:any)=>x.name===r.name)).sort((a:any,b:any)=>(recent.get(a.name)||0)-(recent.get(b.name)||0));
 for(const r of rest){if(out.length>=limit)break;out.push(r);}
 return out;}
-function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:number,topics:any[]=[],news:any[]=[],postCount=hourlyTarget()){
+
+// v214 居民时不时提到玩家:按最近居民动态/留言/群聊算节奏,久未提及才要求本轮自然提一次,刚提过则本轮不提,避免围着玩家转
+function mentionInfo(state:any,playerName:any,now=Date.now()){
+  const name=String(playerName||state?.name||"").trim();
+  if(!name)return {name:"",due:false,lastAt:0,postsSince:0,recent:0};
+  const items:any[]=[];
+  (Array.isArray(state?.posts)?state.posts:[]).forEach((p:any)=>{
+    if(!p||p.mine||p.news)return;
+    const at=Number(p.at)||0;
+    items.push({at,text:String(p.text||""),post:true});
+    (Array.isArray(p.comments)?p.comments:[]).forEach((c:any)=>{
+      if(c&&c.name!==name)items.push({at:Number(c.at)||at,text:String(c.text||""),post:false});
+      (Array.isArray(c?.replies)?c.replies:[]).forEach((r:any)=>{if(r&&r.name!==name)items.push({at:Number(r.at)||at,text:String(r.text||""),post:false});});
+    });
+  });
+  (Array.isArray(state?.groupMsgs)?state.groupMsgs:[]).forEach((m:any)=>{if(m&&m.from!==name)items.push({at:Number(m.at)||0,text:String(m.text||""),post:false});});
+  items.sort((a,b)=>b.at-a.at);
+  let lastAt=0,postsSince=0,recent=0;
+  for(const it of items){
+    const hit=it.text.includes(name)||it.text.includes("@"+name);
+    if(hit){recent++;if(!lastAt)lastAt=it.at;}
+    if(!lastAt&&it.post)postsSince++;
+    if(recent>=3&&lastAt)break;
+  }
+  const due=!lastAt||postsSince>=6||(now-lastAt>3*3600_000);
+  return {name,due,lastAt,postsSince,recent};
+}
+function countMentions(texts:any[],name:string){if(!name)return 0;return texts.reduce((n,t)=>n+(String(t||"").includes(name)?1:0),0);}
+function bundleTexts(b:any){const out:any[]=[];(b?.posts||[]).forEach((p:any)=>{out.push(p?.text);(p?.comments||[]).forEach((c:any)=>{out.push(c?.text);(c?.replies||[]).forEach((r:any)=>out.push(r?.text));});});(b?.group||[]).forEach((m:any)=>out.push(m?.text));return out;}
+function playerContext(state:any,player:any){
+  const name=String(player?.name||state?.name||"玩家").slice(0,20);
+  const mine=(Array.isArray(state?.posts)?state.posts:[]).filter((p:any)=>p&&(p.mine||p.name===name)).slice(-2).map((p:any)=>String(p.text||"").slice(0,90)).filter(Boolean);
+  const bonds=Object.entries(state?.bonds||{}).sort((a:any,b:any)=>Number(b[1])-Number(a[1])).slice(0,4).map(([n,v]:any)=>`${n}(好感${Math.round(Number(v)||0)})`).join("、");
+  const bits=[`玩家${name}（${String(player?.persona||state?.persona||"居民").slice(0,40)}）已在镇上第${Math.max(1,Number(state?.day)||1)}天`];
+  if(Number(state?.streak)>1)bits.push(`连续到访${Number(state.streak)}天`);
+  if(bonds)bits.push(`和他最熟的居民:${bonds}`);
+  if(mine.length)bits.push(`他最近发过:${mine.map((t:string)=>`「${t}」`).join("；")}`);
+  return bits.join("；");
+}
+function mentionRule(info:any,scope:string){
+  const name=info?.name||"玩家";
+  if(info?.due)return `\n【提到${name}·本轮必须】已经有一阵子没人在话题里提到${name}了。本轮${scope}里必须恰好有一处自然提到${name}（只提一次，不要每条都提）：可以是想起他最近说过的话、路过他常去的地方顺口念叨、做了好吃的想喊他、拿他的小习惯打趣、好奇他今天在忙什么、把镇上新鲜事想讲给他听。优先放在留言或群聊里接话，动态正文只有话题真和他有关时才提；要像街坊邻里惦记一个真人，带具体细节，不要写成汇报、不要硬@、不要夸张表白。其他动态/留言/群聊继续聊居民自己的日子。`;
+  return `\n【提到${name}·本轮克制】最近已经有人提到过${name}，本轮${scope}不要再提他的名字，居民先过自己的日子，避免所有人围着玩家转。`;
+}
+function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:number,topics:any[]=[],news:any[]=[],postCount=hourlyTarget(),mention:any=null){
   const posts=(state?.posts||[]).slice(-6).map((p:any)=>`${p.name}：${String(p.text||"").slice(0,90)}`).join("\n");
   const group=(state?.groupMsgs||[]).slice(-6).map((m:any)=>`${m.from}：${String(m.text||"").slice(0,70)}`).join("\n");
   const memory=(state?.memory||[]).slice(-10).join("；").slice(0,900);
@@ -177,10 +221,11 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const paperDue=String(state?.paperDate||"")!==today.key;
   const paperNo=(Number(state?.paperNo)||(1000+(Number(state?.day)||1)))+1;
   const paperName=(residents.find((r:any)=>r.news)?.name)||"镇小报";
-  const th=paperTheme();const proto=pickPaperNews(news);
-  const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文450-700字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
+  const th=paperTheme();const proto=pickPaperNews(news);const mInfo=mention&&mention.name?mention:mentionInfo(state,player?.name);
+  const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文450-700字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提玩家硬提，只有与本轮话题自然相关时才可顺带提玩家一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
   return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。玩家${player?.name||"玩家"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${r.trait}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着玩家转；居民先过自己的日子，再与玩家产生交集。
+${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
 小镇记忆：${memory}
 当前热搜：${trending}
 最近动态：\n${posts}\n大群最近：\n${group}
@@ -190,13 +235,13 @@ ${newsLine(news)}
 任务：生成这一段时间居民自己发生的生活，话题要杂、要像真人过日子：${paperRule}
 1) fresh：一句话概括本轮最值得记的一件小事（可以是时事改编落到小镇的那件事，也可以是家长里短）；
 2) posts：${postCount}条居民动态，分别落在上面${postCount}个不同话题上、作者互不相同且来自${postCount}个不同类别（全部必须是普通居民按各自侧重点聊自家/工作/心情的日常，小报只出 paper 不占 posts 名额，不要报道同一件事；若用了时事改编，只让其中1条或群聊承接，其余聊完全无关的生活话题），每条带2-3条留言，至少1条留言有嵌套回复（居民互相回复、抬杠或接梗），留言贴合职业性格、口语、有具体细节，有开心有烦心，不要全是夸夸；
-3) group：大群里5-6条居民群聊，至少4个不同类别的人，互相@接话，先聊其中一个话题、自然岔到另一个话题或时事改编那件事，有人起哄有人认真有人吐槽自家事，可偶尔惦记玩家但不要每条都提；
+3) group：大群里5-6条居民群聊，至少4个不同类别的人，互相@接话，先聊其中一个话题、自然岔到另一个话题或时事改编那件事，有人起哄有人认真有人吐槽自家事；提到玩家只按上面的节奏规则来，不要每条都提；
 4) trending：3个热搜词条带#，分别来自不同话题，不要三个都围着同一件事；5) memory：一句值得记住的后续（记人物和事，不要记话题名）。
 防复读：不得照抄最近动态/群聊原句，不得同义改写，不得同开头；禁用套话：我在听呢、说得好、慢慢来、你辛苦了。不要提AI。
 只输出JSON：{"fresh":"...","paper":{"title":"头条标题","text":"小报全文"}或null,"posts":[{"name":"居民名","text":"动态","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"被回复者","text":"回复"}]}]}],"group":[{"name":"居民名","text":"群聊"}],"trending":["#词条"],"memory":"..."}`;
 }
 function stampPaper(bundle:any,news:any[]){if(!bundle?.paper)return bundle;const proto=pickPaperNews(news||[]);const th=paperTheme();bundle.paperTheme=th.name;if(proto){bundle.paperSource={src:proto.src,title:proto.title,pub:proto.pub||"",link:proto.link||""};const line=`\n现实原型：[${proto.src}]《${proto.title}》——真实世界新闻，小镇版围绕青石镇展开。`;if(!String(bundle.paper.text).includes("现实原型："))bundle.paper.text=String(bundle.paper.text).replace(/\s*本报记者\s*$/,"")+line+"\n本报记者";}return bundle;}
-function validBundle(b:any,residents:any[],postCount=4){
+function validBundle(b:any,residents:any[],postCount=4,mention:any=null){
   const names=new Set(residents.map((r:any)=>r.name));
   if(!b||!Array.isArray(b.posts)||!b.posts.length||!Array.isArray(b.group)||!b.group.length)return false;
   const __seen=new Set<string>();b.posts=b.posts.filter((p:any)=>{if(!names.has(p?.name)||!String(p?.text||"").trim()||__seen.has(p.name))return false;__seen.add(p.name);return true;}).slice(0,Math.max(1,Math.min(4,postCount)));
@@ -206,9 +251,11 @@ function validBundle(b:any,residents:any[],postCount=4){
   b.trending=(Array.isArray(b.trending)?b.trending:[]).map((t:any)=>String(t).slice(0,40)).filter(Boolean).slice(0,4);
   b.fresh=String(b.fresh||"").slice(0,80);b.memory=String(b.memory||"").slice(0,160);
   b.paper=(b.paper&&String(b.paper.text||"").trim().length>80)?{title:String(b.paper.title||"").slice(0,80),text:String(b.paper.text).slice(0,1200)}:null;
-  return b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2;
+  if(!(b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2))return false;
+  if(mention?.name){const mc=countMentions(bundleTexts(b),mention.name);if(mention.due&&mc!==1)return false;if(!mention.due&&mc>0)return false;}
+  return true;
 }
-async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4){
+async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4,mention:any=null){
   const errs:string[]=[];
   async function att(p:any){
     const res=await fetch(p.url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
@@ -217,7 +264,7 @@ async function genBundle(providers:any[],prompt:string,residents:any[],postCount
     const data=await res.json();const text=data?.choices?.[0]?.message?.content||"";
     let raw=text.replace(/```json|```/g,"").trim();const a=raw.indexOf("{"),bb=raw.lastIndexOf("}");if(a>=0&&bb>a)raw=raw.slice(a,bb+1);raw=raw.replace(/,\s*([}\]])/g,"$1");
     const parsed=JSON.parse(raw);
-    if(!validBundle(parsed,residents,postCount))throw new Error(p.name+"_badbundle");
+    if(!validBundle(parsed,residents,postCount,mention))throw new Error(p.name+"_badbundle");
     parsed._provider=p.name;parsed._model=p.model;parsed._tier=modelTier(p.name,p.model);return parsed;
   }
   // v201 单轮有序切换 Gemini->Groq->DeepSeek->... 不再两轮重试耗光前端超时
@@ -376,7 +423,7 @@ Input: ${JSON.stringify(texts)}`;
           const topics=pickTopics(Array.isArray(st.topicLog)?st.topicLog:[],Math.max(3,__needed),w.name+row.user_id);
           const news=await fetchNews();
           const __pool=w.residents.filter((r:any)=>r.news||!__doneAuthors.has(r.name));
-          const bundle=await genBundle(providers,townPrompt(w.name,castOf(__pool,16,st),{name:st.name,persona:st.persona},st,hours,topics,news,__needed),__pool,__needed);
+          const __mention=mentionInfo(st,st.name,now);const bundle=await genBundle(providers,townPrompt(w.name,castOf(__pool,16,st),{name:st.name,persona:st.persona},st,hours,topics,news,__needed,__mention),__pool,__needed,__mention);
           stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
           let count=applyBundle(st,bundle,w.residents,now,50*60_000,__win);
           const __patch=async(state:any,updAt:string)=>{const u=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(updAt),
@@ -406,7 +453,7 @@ Input: ${JSON.stringify(texts)}`;
       const __pc=Math.max(1,Math.min(4,Number(body.postCount)||hourlyTarget()));
       const topics=pickTopics(Array.isArray(body.state?.topicLog)?body.state.topicLog:[],Math.max(3,__pc),String(body.world||w.name));
       const news=await fetchNews();
-      const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc),residents,__pc);
+      const __mention=(body.state?.mention&&body.state.mention.name)?body.state.mention:mentionInfo(body.state||{},body.player?.name);const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc,__mention),residents,__pc,__mention);
       stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
       return json(origin,200,{bundle,_provider:bundle._provider,_model:bundle._model,_tier:bundle._tier});
     }catch(e){return json(origin,502,{error:String(e).slice(0,300)});}
@@ -442,14 +489,15 @@ Input: ${JSON.stringify(texts)}`;
 玩家刚说：「${post}」
 要求：让3-4位居民在群里接话。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧；谁被问到自己本行的问题，谁就多讲两句行内门道，其他人起哄补充。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-90字。防复读硬规则：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
 只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null);
+  const ambMention=ambientMode?((body.mention&&body.mention.name)?body.mention:mentionInfo({name:body.player?.name,posts:body.recentPosts||[],groupMsgs:body.recentGroup||[]},body.player?.name)):null;
   const prompt=chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 玩家：${String(body.player?.name||"玩家").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应，已按占比配额+久未露面排轮值，排前面的优先当本轮主角）：${residents.map((r:any)=>`${r.name}（${r.role}，${r.trait}${r.news?"，小报/爆料号":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}
 小镇记忆（延续人物关系和未完的故事线，自然提起旧事）：${memory}\n今日天气/节日：${weather}，ambient/trending 要带上这个氛围。塌房风险 ${risk}%（高时小报更犀利、居民更敢质疑；低时更捧场）。\n最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
-${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着玩家转）；其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'玩家刚发了一条帖子：「'+post+'」'}
+${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着玩家转）；'+playerContext({name:body.player?.name,persona:body.player?.persona,day:body.day,streak:body.streak,bonds:body.bondsObj||{},posts:body.recentPosts||[]},body.player||{})+'。'+mentionRule(ambMention,'ambient动态或reactions留言')+'其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'玩家刚发了一条帖子：「'+post+'」'}
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述玩家原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
 同时根据帖子质量和话题性给出声望变化 repDelta（-8到+8整数）和关注者变化 fansDelta（-50到+300整数）。
-另外生成：ambient 一条居民主动发的动态（聊自己的生活、工作、家里事或镇上话题，偶尔才提到玩家，带话题标签）；dm 一条某位居民私下发给玩家的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#，题材彼此不同）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。
+另外生成：ambient 一条居民主动发的动态（聊自己的生活、工作、家里事或镇上话题；玩家刚发帖、reactions已在回应他，这条动态不要再提玩家名字，带话题标签）；dm 一条某位居民私下发给玩家的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#，题材彼此不同）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。
 只输出 JSON，不要代码块：{"reactions":[{"name":"居民名","text":"回应","likes":数字}],"repDelta":数字,"fansDelta":数字,"event":"一句话事件提示或空字符串","ambient":{"name":"居民名","text":"动态"},"dm":{"name":"居民名","text":"私信"},"trending":["#词条"],"choice":null}`+langRule;
   const errs:string[]=[];
   async function attempt(p:any){
@@ -464,6 +512,7 @@ ${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自�
     const parsed=JSON.parse(raw);
     if(!Array.isArray(parsed.reactions)||!parsed.reactions.length)throw new Error(p.name+"_bad");
     if(ambientMode&&body.poster?.name&&parsed.ambient?.name!==body.poster.name)throw new Error(p.name+"_poster");
+    if(ambientMode&&ambMention?.name&&outLang!=="en"){const mc=countMentions([parsed.ambient?.text,...(parsed.reactions||[]).map((r:any)=>r?.text)],ambMention.name);if(ambMention.due&&mc!==1)throw new Error(p.name+"_mention");if(!ambMention.due&&mc>0)throw new Error(p.name+"_mention");}
     const seen=new Set<string>();
     parsed.reactions=parsed.reactions.filter((r:any)=>{const key=String(r?.text||"").replace(/[\s，。！？、,.!?~～…·:：;；"'“”‘’]/g,"").toLowerCase();if(!key||seen.has(key))return false;seen.add(key);return true;});
     if(!parsed.reactions.length)throw new Error(p.name+"_dup");

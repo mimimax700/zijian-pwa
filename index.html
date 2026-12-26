@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=213" defer></script>
+<script src="./cloud.js?v=214" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2735,7 +2735,7 @@ async function townCatchUp(){
     const w=world();const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),110000);
     const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
       body:JSON.stringify({mode:'townlive',worldId:S.world,world:w.name,player:{name:S.name,persona:S.persona},residents:residentCast(16,null,''),hours:Math.min(24,Math.max(2,away/3600000)),
-        state:{posts:S.posts.slice(-6),groupMsgs:S.groupMsgs.slice(-6),memory:(S.memory||[]).slice(-10),trending:S.trending||[],topicLog:(S.topicLog||[]).slice(-12),paperDate:S.paperDate||'',paperNo:S.paperNo||0,day:S.day,startDate:S.startDate||'',lastVisit:S.lastVisit||'',streak:S.streak||0}})});
+        state:{posts:S.posts.slice(-10),groupMsgs:S.groupMsgs.slice(-8),memory:(S.memory||[]).slice(-10),trending:S.trending||[],topicLog:(S.topicLog||[]).slice(-12),paperDate:S.paperDate||'',paperNo:S.paperNo||0,day:S.day,startDate:S.startDate||'',lastVisit:S.lastVisit||'',streak:S.streak||0,mention:mentionInfo(),bonds:S.bonds||{},persona:S.persona,name:S.name}})});
     clearTimeout(timer);if(!res.ok)throw new Error('townlive');
     const data=await res.json();noteAi(data);
     const spread=55*60000;
@@ -2747,6 +2747,23 @@ async function townCatchUp(){
 setTimeout(townCatchUp,6000);
 window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(townCatchUp,3500);});
 
+
+/* v214 居民时不时提到用户:久未提及(>=6条居民动态或>3小时)下一轮自然提一次,刚提过则克制 */
+function mentionInfo(){
+  const name=String(S?.name||'').trim();if(!name)return {name:'',due:false,lastAt:0,postsSince:0,recent:0};
+  const items=[];
+  (S.posts||[]).forEach(p=>{if(!p||p.mine||p.news)return;const at=Number(p.at)||0;items.push({at,text:String(p.text||''),post:true});
+    (p.comments||[]).forEach(c=>{if(c&&c.name!==name)items.push({at:Number(c.at)||at,text:String(c.text||''),post:false});
+      (c?.replies||[]).forEach(r=>{if(r&&r.name!==name)items.push({at:Number(r.at)||at,text:String(r.text||''),post:false});});});});
+  (S.groupMsgs||[]).forEach(m=>{if(m&&m.from!==name)items.push({at:Number(m.at)||0,text:String(m.text||''),post:false});});
+  items.sort((a,b)=>b.at-a.at);
+  let lastAt=0,postsSince=0,recent=0;
+  for(const it of items){const hit=it.text.includes(name)||it.text.includes('@'+name);
+    if(hit){recent++;if(!lastAt)lastAt=it.at;}
+    if(!lastAt&&it.post)postsSince++;
+    if(recent>=3&&lastAt)break;}
+  return {name,due:!lastAt||postsSince>=6||(Date.now()-lastAt>3*3600000),lastAt,postsSince,recent};
+}
 let ambientBusy=false;
 /* v207 每小时3-4人轮换发状态:北京时间整点为一轮,3或4个不定时错峰时点,久未露面优先,同小时不重人 */
 function hourlyPlan(now=Date.now()){
@@ -2799,7 +2816,7 @@ const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
 body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona},
 residents:residentCast(16,poster.name,''),poster:{name:poster.name,role:poster.role,org:poster.org||'',trait:poster.trait},hourly:{target:plan.target,done:done.length},
-post:'',topicLog:(S.topicLog||[]).slice(-12),history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[(S.story&&S.story.ch)||0]||{}).title||'镇志留名'})});
+post:'',topicLog:(S.topicLog||[]).slice(-12),history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,mention:mentionInfo(),day:S.day,streak:S.streak||0,bondsObj:S.bonds||{},recentPosts:S.posts.slice(-10),recentGroup:S.groupMsgs.slice(-8),bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[(S.story&&S.story.ch)||0]||{}).title||'镇志留名'})});
 clearTimeout(timer);
 if(!res.ok)throw new Error('ai');
 const data=await res.json();noteAi(data);
