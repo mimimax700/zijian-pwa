@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v184 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v189 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=188" defer></script>
+<script src="./cloud.js?v=189" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1488,21 +1488,113 @@ function commentsHtml(p){const __all=p.comments||[];const __show=window.__expC.h
 return __show.map((c,ci)=>`<div style="display:flex;gap:8px;padding:10px 0 0 8px">${avHtml(c.name,c.color,'width:30px;height:30px;font-size:12px')}<div style="flex:1;min-width:0"><div style="font-size:13.5px;line-height:1.6"><b>${esc(c.name)}</b> ${esc(c.text)}</div><div style="color:var(--muted);font-size:11.5px;margin-top:2px">♥ ${c.likes||0} <button data-reply="comment" data-pid="${p.id}" data-ci="${ci}" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:12px 14px;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent">${isEn()?'Reply':'回复'}</button></div>${(c.replies||[]).map((r,ri)=>`<div style="display:flex;gap:7px;margin:8px 0 0 2px;padding-left:8px;border-left:2px solid var(--line);font-size:13px;line-height:1.6">${avHtml(r.name,r.color||'#1f6f5c','width:24px;height:24px;font-size:10px')}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b>${r.to?' '+(isEn()?'reply':'回复')+' <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" data-reply="nested" data-pid="${p.id}" data-ci="${ci}" data-ri="${ri}" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:12px 14px;font-size:13px;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent">${isEn()?'Reply':'回复'}</button></div></div>`).join('')}</div></div>`).join('')+(__all.length>4&&!window.__expC.has(p.id)?`<button type="button" onclick="expandComments(${p.id})" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:10px 12px 10px 44px;font-size:13px;font-weight:700">${isEn()?'Show all ':'展开全部 '}${__all.length}${isEn()?' comments':' 条留言'}</button>`:'');
 }
 function postDate(p){let t=p.at||p.ts||p.createdAt||(p.id>1e12?p.id:0);if(typeof t==='string')t=Date.parse(t);t=Number(t);if(t>1e14)t=Math.floor(t/1000);else if(t>0&&t<1e11)t=t*1000;if(t&&t>Date.UTC(2020,0,1)&&t<Date.now()+864e5){const d=new Date(t);const pad=n=>String(n).padStart(2,'0');return (isEn()?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()):d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+pad(d.getHours())+':'+pad(d.getMinutes()));}return isEn()?'Town day '+(p.day||(S?S.day:1)):'小镇第'+(p.day||(S?S.day:1))+'天';}
+
+/* v189 镇小报整版报纸排版 */
+let paperPostId=null;
+const PAPER_ICON={'头条':'🗞','头条·时事小镇版':'🗞','街坊':'🏘','坊间':'🧾','生活':'🌿','校园':'🎓','江湖':'⚔️','快讯':'⚡','花絮':'🌸'};
+function parsePaper(p){
+ const raw=String(p.text||'').trim();let issue='',dateLabel='';
+ const head=raw.match(/【([^】]+)】/);
+ if(head){const parts=head[1].split('·').map(x=>x.trim());issue=parts.find(x=>/第.+期/.test(x))||'';dateLabel=parts[parts.length-1]&&!/第.+期/.test(parts[parts.length-1])?parts[parts.length-1]:'';}
+ let body=raw.replace(/【[^】]+】/,'').replace(/\n?\s*本报记者\s*$/,'').trim();
+ const re=/(头条·时事小镇版|头条|街坊|坊间|生活|校园|江湖|快讯|花絮)\s*[：:]/g;
+ const secs=[];let m,last=null;
+ while((m=re.exec(body))){if(last)secs.push({label:last.label,text:body.slice(last.end,m.index).trim()});last={label:m[1],end:re.lastIndex};}
+ if(last)secs.push({label:last.label,text:body.slice(last.end).trim()});
+ const clean=secs.filter(x=>x.text);
+ const list=clean.length?clean:[{label:'头条',text:body}];
+ const headline=(list[0].text.split(/[。！？\n]/)[0]||'').slice(0,44);
+ return {issue,dateLabel,secs:list,headline};
+}
+function paperSecTitle(label){return label==='头条·时事小镇版'?'头条 · 时事小镇版':label;}
+function paperParas(text,dropCap){
+ const parts=String(text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const arr=parts.length?parts:[String(text||'')];
+ return arr.map((t,i)=>`<p style="margin:0 0 9px;text-align:justify;text-indent:${i===0&&dropCap?'0':'2em'}">${i===0&&dropCap?`<span style="float:left;font-size:42px;line-height:.92;font-weight:900;color:#8a2f23;margin:4px 8px 0 0">${esc(t[0]||'')}</span>${esc(t.slice(1))}`:esc(t)}</p>`).join('');
+}
+window.openPaper=function(id){
+ if(!S)return;const p=(S.posts||[]).find(x=>String(x.id)===String(id));if(!p)return;
+ paperPostId=p.id;chatMode='paper';chatPeer=p.name;openPanel(p.name+' · 今日整版');const _c=$('#composer');if(_c)_c.style.visibility='hidden';
+ const row=$('#p-p-chat-input-row');row.classList.add('hidden');row.style.display='none';
+ const pp=parsePaper(p);const seed=p.id||String(p.text).length*13;
+ const lead=pp.secs[0].text.split(/[。！？]/).slice(0,2).join('。')+'。';
+ const rest=pp.secs.slice(1);
+ const secHtml=rest.map((sec,i)=>`
+  <article id="paper-sec-${i}" style="break-inside:avoid;border-top:2px solid #211d18;padding-top:8px">
+   <div style="display:flex;align-items:baseline;gap:7px;border-bottom:1px solid #cbbd97;padding-bottom:6px;margin-bottom:9px">
+    <span style="background:#8a2f23;color:#fdf6e3;font-size:12px;font-weight:900;letter-spacing:.18em;padding:3px 8px 3px 10px">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</span>
+    <span style="flex:1;border-top:1px dotted #b3a075"></span><span style="font-size:11px;color:#8a8175">第${i+2}版</span></div>
+   ${i===0?`<img src="${newsImage(seed+99)}" alt="街坊配图" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.25);margin-bottom:4px"><div style="font-size:11px;color:#8a8175;text-align:center;margin-bottom:9px">▲ 街巷一角 · 本报记者绘</div>`:''}
+   <div style="font-size:14px;line-height:1.85;color:#2b2620">${paperParas(sec.text,false)}</div>
+  </article>`).join('');
+ const toc=pp.secs.map((sec,i)=>`<button onclick="document.getElementById('${i===0?'paper-headline':'paper-sec-'+(i-1)}').scrollIntoView({behavior:'smooth',block:'start'})" style="border:1px solid #cbbd97;background:#fffdf8;color:#5c4a12;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</button>`).join('');
+ $('#p-chat-body').innerHTML=`
+ <div style="max-width:700px;margin:0 auto;font-family:'Songti SC','STSong',serif">
+  <button onclick="closePaper()" style="border:1px solid var(--line);background:#fffdf8;color:var(--teal);border-radius:999px;padding:9px 18px 9px 14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(64,52,32,.10);min-height:44px">‹ 返回平行字间</button>
+  <div style="position:relative;background:linear-gradient(180deg,#fdf8ec,#fbf2dc);border:1px solid #d8c9a3;box-shadow:0 10px 34px rgba(90,70,20,.16);padding:22px 20px 18px;margin-top:14px">
+   <div style="position:absolute;top:66px;right:14px;transform:rotate(8deg);border:2px solid #b03a2a;color:#b03a2a;border-radius:6px;padding:3px 7px;font-size:13px;font-weight:900;letter-spacing:.3em;opacity:.85">号外</div>
+   <div style="display:flex;justify-content:space-between;font-size:11px;color:#8a6d1f;letter-spacing:.14em;border-bottom:1px solid #cbbd97;padding-bottom:7px"><span>${esc(pp.issue||'今日一期')}</span><span>${esc(pp.dateLabel||postDate(p))}</span><span>零售价 · 一个好心情</span></div>
+   <div style="text-align:center;padding:14px 0 10px;border-bottom:4px double #5c4a12">
+    <div style="display:flex;justify-content:center;margin-bottom:7px">${avHtml(p.name,p.color,'width:44px;height:44px')}</div>
+    <div style="font-size:40px;font-weight:900;letter-spacing:.34em;text-indent:.34em;color:#211d18;line-height:1.15">${esc(p.name)}</div>
+    <div style="font-size:11.5px;color:#8a6d1f;letter-spacing:.34em;text-indent:.34em;margin-top:7px">${esc(p.role)} · 每日一期 · 街坊必读</div>
+   </div>
+   <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:12px 0 2px">${toc}</div>
+   <h2 id="paper-headline" style="font-size:27px;line-height:1.4;font-weight:900;color:#211d18;margin:14px 0 10px;text-align:center">${esc(pp.headline)}</h2>
+   <div style="text-align:center;font-size:12px;color:#8a8175;letter-spacing:.2em;margin-bottom:12px">本报记者 讯 · ${postDate(p)}</div>
+   <img src="${newsImage(seed)}" alt="头条配图" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.2)">
+   <div style="font-size:11.5px;color:#8a8175;text-align:center;margin:6px 0 14px">▲ ${esc(pp.headline.slice(0,24))} · 本报记者现场绘制</div>
+   <div style="background:#fffdf8;border-left:4px solid #8a2f23;padding:12px 14px;font-size:15px;line-height:1.85;color:#3a332a;margin-bottom:16px"><b style="color:#8a2f23">导读</b>　${esc(lead)}</div>
+   <div style="border-top:2px solid #211d18;padding-top:8px;margin-bottom:18px">
+    <div style="display:flex;align-items:baseline;gap:7px;border-bottom:1px solid #cbbd97;padding-bottom:6px;margin-bottom:10px">
+     <span style="background:#211d18;color:#fdf6e3;font-size:12px;font-weight:900;letter-spacing:.18em;padding:3px 8px 3px 10px">🗞 ${esc(paperSecTitle(pp.secs[0].label))}</span>
+     <span style="flex:1;border-top:1px dotted #b3a075"></span><span style="font-size:11px;color:#8a8175">头版</span></div>
+    <div class="news-body" style="font-size:15px;line-height:1.9;color:#2b2620">${paperParas(pp.secs[0].text,true)}</div>
+   </div>
+   <blockquote style="margin:0 0 18px;padding:14px 18px;border-top:1px solid #cbbd97;border-bottom:1px solid #cbbd97;text-align:center;font-size:17px;font-weight:700;line-height:1.7;color:#5c4a12">“${esc(pp.headline)}”</blockquote>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px">${secHtml}</div>
+   <div style="text-align:center;margin-top:20px;border-top:4px double #5c4a12;padding-top:12px">
+    <div style="font-size:13px;letter-spacing:.3em;color:#5c4a12">本报记者 · 完</div>
+    <div style="font-size:11px;color:#8a8175;margin-top:5px">◆ ${esc(p.name)} ${esc(pp.issue)} · 明日同一时间再见 ◆</div>
+   </div>
+  </div>
+  <div class="p-meta" style="justify-content:center;gap:22px;margin:16px 0 4px">
+   <button onclick="actResident(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:10px;min-height:44px">♥ ${p.likes||0}</button>
+   <button data-reply="open" data-pid="${p.id}" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:10px;min-height:44px">💬 ${isEn()?'Comments':'留言'} ${(p.comments||[]).length}</button>
+  </div>
+  ${commentsHtml(p)}${commentBox(p)}
+  <button onclick="closePaper()" style="display:block;margin:22px auto 10px;border:0;background:#1f6f5c;color:#fff;border-radius:999px;padding:13px 34px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;min-height:48px">‹ 返回平行字间</button>
+  <div style="height:26px"></div>
+ </div>`;
+ $('#p-chat-body').scrollTop=0;
+ try{const u=new URL(location.href);u.searchParams.set('paper',p.id);history.replaceState(null,'',u);}catch(e){}
+};
+window.closePaper=function(){
+ paperPostId=null;const _c=$('#composer');if(_c)_c.style.visibility='';
+ try{const u=new URL(location.href);u.searchParams.delete('paper');history.replaceState(null,'',u);}catch(e){}
+ closePanel();
+};
+(function(){try{const pid=new URLSearchParams(location.search).get('paper');if(!pid)return;let tries=0;const t=setInterval(()=>{tries++;if(S&&(S.posts||[]).some(x=>String(x.id)===String(pid))){clearInterval(t);openPaper(pid);}else if(tries>24)clearInterval(t);},500);}catch(e){}})();
+
 function postCard(p){
 const d=document.createElement('div');
 if(p.news){
 d.className='card post';
-d.style.cssText='background:#fdf8ec;border:1px solid #d8c9a3;border-radius:6px;box-shadow:0 4px 16px rgba(90,70,20,.12);font-family:serif';
+d.style.cssText='background:linear-gradient(180deg,#fdf8ec,#fbf2dc);border:1px solid #d8c9a3;border-radius:6px;box-shadow:0 4px 16px rgba(90,70,20,.12);font-family:serif;cursor:pointer';
 const seed=p.id||String(p.text).length*13;
-const headline=String(p.text).split(/[。！？]/)[0];
-d.innerHTML=`<div style="text-align:center;border-bottom:3px double #8a6d1f;padding-bottom:8px"><div class="news-av" style="display:flex;justify-content:center;margin-bottom:6px">${avHtml(p.name,p.color,'width:46px;height:46px')}</div>
-<div style="font-size:26px;font-weight:900;letter-spacing:.35em;color:#5c4a12">${esc(p.name)}</div>
-<div style="font-size:11px;color:#8a6d1f;letter-spacing:.2em;margin-top:2px">${esc(p.role)} · 号外 · 本报讯 · ${postDate(p)}</div></div>
-<div style="font-size:19px;font-weight:900;line-height:1.45;margin:12px 0 8px;color:#211d18">${esc(headline)}</div>
-<img src="${newsImage(seed)}" style="width:100%;border-radius:4px;border:1px solid #d8c9a3;display:block" alt="新闻配图">
-<div style="font-size:11.5px;color:#8a8175;text-align:center;margin:5px 0 8px">▲ 本报记者现场绘制</div>
-<div style="font-size:14.5px;line-height:1.8;" class="news-body">${esc(p.text)}</div>
-<div class="p-meta"><button onclick="actResident(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:0">♥ ${p.likes||0}</button><button data-reply="open" data-pid="${p.id}" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:0">💬 ${isEn()?'Comments':'留言'} ${(p.comments||[]).length}</button><span>🗞 今日头条</span></div>${commentsHtml(p)}${commentBox(p)}`;
+const pp=parsePaper(p);
+const teasers=pp.secs.slice(1,4).map(sec=>`<div style="flex:1;min-width:0;border-top:2px solid #211d18;padding-top:6px"><div style="font-size:12px;font-weight:900;color:#8a2f23;letter-spacing:.12em">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</div><div style="font-size:12.5px;line-height:1.6;color:#4a4234;margin-top:3px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(sec.text)}</div></div>`).join('');
+d.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:11px;color:#8a6d1f;letter-spacing:.14em;border-bottom:1px solid #cbbd97;padding-bottom:6px"><span>${esc(pp.issue||'今日一期')}</span><span>${esc(pp.dateLabel||postDate(p))}</span><span>每日一期</span></div>
+<div style="text-align:center;border-bottom:4px double #5c4a12;padding:10px 0 8px"><div style="display:flex;justify-content:center;margin-bottom:5px">${avHtml(p.name,p.color,'width:40px;height:40px')}</div>
+<div style="font-size:30px;font-weight:900;letter-spacing:.34em;text-indent:.34em;color:#211d18;line-height:1.2">${esc(p.name)}</div>
+<div style="font-size:11px;color:#8a6d1f;letter-spacing:.26em;text-indent:.26em;margin-top:4px">${esc(p.role)} · 号外 · 本报讯</div></div>
+<div style="font-size:21px;font-weight:900;line-height:1.45;margin:13px 0 9px;color:#211d18;text-align:center">${esc(pp.headline)}</div>
+<img src="${newsImage(seed)}" style="width:100%;border:1px solid #d8c9a3;display:block;filter:sepia(.2)" alt="头条配图">
+<div style="font-size:11.5px;color:#8a8175;text-align:center;margin:5px 0 10px">▲ 本报记者现场绘制 · ${postDate(p)}</div>
+${teasers?`<div style="display:flex;gap:14px;margin-bottom:6px">${teasers}</div>`:''}
+<button onclick="openPaper(${p.id})" style="display:block;width:100%;margin-top:12px;border:1px solid #8a6d1f;background:#211d18;color:#fdf6e3;border-radius:4px;padding:12px;font:inherit;font-size:15px;font-weight:900;letter-spacing:.24em;text-indent:.24em;cursor:pointer;min-height:48px">展开整版阅读 →</button>
+<div class="p-meta"><button onclick="actResident(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:10px;min-height:44px">♥ ${p.likes||0}</button><button data-reply="open" data-pid="${p.id}" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:10px;min-height:44px">💬 ${isEn()?'Comments':'留言'} ${(p.comments||[]).length}</button><span style="align-self:center">🗞 今日头条</span></div>${commentsHtml(p)}${commentBox(p)}`;
+d.addEventListener('click',e=>{if(e.target.closest('button,[data-profile],[data-reply],a,input,textarea'))return;openPaper(p.id);});
 return d;
 }
 if(p.mine){
@@ -2186,7 +2278,7 @@ if(S){S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];}
 let chatMode=null,chatPeer=null;
 function openPanel(title){$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;}
 function closePanel(){$('#p-chat-panel').classList.add('hidden');chatMode=null;chatPeer=null;save();}
-$('#p-chat-back').onclick=()=>{$('#p-emoji-panel').classList.add('hidden');if(chatMode==='profile'){if(profileFrom==='friends')showFriends();else if(profileFrom==='group'){$('#group-btn').click();}else if(profileFrom==='dm'&&profilePrevPeer){openDM(profilePrevPeer);}else closePanel();}else if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
+$('#p-chat-back').onclick=()=>{$('#p-emoji-panel').classList.add('hidden');if(chatMode==='paper'){closePaper();}else if(chatMode==='profile'){if(profileFrom==='paper'&&paperPostId){openPaper(paperPostId);}else if(profileFrom==='friends')showFriends();else if(profileFrom==='group'){$('#group-btn').click();}else if(profileFrom==='dm'&&profilePrevPeer){openDM(profilePrevPeer);}else closePanel();}else if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
 function bubble(m){
 const mine=m.from===S.name;
 const r=world().residents.find(x=>x.name===m.from);
