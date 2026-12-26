@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v183 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v184 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -941,7 +941,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
   function updateCount() {
     const length = [...input.value].length;
     $('#char-count').textContent = String(length); const ring=$('#char-ring-fg'); if(ring){const c=97.4; ring.style.strokeDashoffset=String(c*(1-Math.min(length,2800)/2800)); ring.style.stroke=length>2600?'#c94f6d':'';}
-    submit.disabled = !input.value.trim() || length > 2800;
+    submit.disabled = (!input.value.trim() && !window.__zjHasPostImage) || length > 2800;
   }
   function addPost(text, parent) {
     const record = {id:`u${Date.now()}`,name:'留声',handle:'@liusheng',avatar:'声',avatarClass:'you',time:'刚刚',text,likes:0,replies:0,reposts:0,liked:false,reposted:false,rank:0,mine:true};
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=183" defer></script>
+<script src="./cloud.js?v=184" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1664,7 +1664,7 @@ window.clearTownImage=function(){townImageData='';const w=$('#p-post-image-wrap'
 $('#post-btn').onclick=async()=>{
 migrate();if(!S){toast('先选一个世界住进去');return;}
 const input=$('#p-post-input');let text=input.value.trim();
-if(!text&&!townImageData){toast('先写一句话或加张配图');return;}if(!text)text='分享了一张图片';
+if(!text&&!townImageData){toast('先写一句话或加张配图');return;}const _pureImg=!text;
 if(S.energy<=0){toast('今天精力用完了，明天再来（点发布可进入下一天）');S.day++;S.energy=8;save();safe(renderStats);return;}
 input.value='';S.energy--;closeTownComposer();
 const _img=townImageData;clearTownImage();S.posts.push({id:uid(),at:Date.now(),day:S.day,mine:true,name:S.name,role:S.persona,color:'#1f6f5c',text,image:_img||undefined,likes:0,comments:[]});
@@ -1675,7 +1675,7 @@ $('#typing').classList.remove('hidden');
 $('#post-btn').disabled=true;
 const myPost=S.posts[S.posts.length-1];
 try{
-const data=await aiReact(text+(_img?'（这条帖子还配了一张图片，请结合配图聊聊）':''));
+const data=await aiReact((text||'分享了一张图片')+(_img?'（这条帖子还配了一张图片，请结合配图聊聊）':''));
 const reactions=data._ai?(data.reactions||[]).slice(0,5):[];if(!data._ai)toast('镇上信号不好，居民稍后再回');
 let totalLikes=0;
 for(const r of reactions){

@@ -661,7 +661,7 @@ window.clearTownImage=function(){townImageData='';const w=$('#p-post-image-wrap'
 $('#post-btn').onclick=async()=>{
 migrate();if(!S){toast('先选一个世界住进去');return;}
 const input=$('#p-post-input');let text=input.value.trim();
-if(!text&&!townImageData){toast('先写一句话或加张配图');return;}if(!text)text='分享了一张图片';
+if(!text&&!townImageData){toast('先写一句话或加张配图');return;}const _pureImg=!text;
 if(S.energy<=0){toast('今天精力用完了，明天再来（点发布可进入下一天）');S.day++;S.energy=8;save();safe(renderStats);return;}
 input.value='';S.energy--;closeTownComposer();
 const _img=townImageData;clearTownImage();S.posts.push({id:uid(),at:Date.now(),day:S.day,mine:true,name:S.name,role:S.persona,color:'#1f6f5c',text,image:_img||undefined,likes:0,comments:[]});
@@ -672,7 +672,7 @@ $('#typing').classList.remove('hidden');
 $('#post-btn').disabled=true;
 const myPost=S.posts[S.posts.length-1];
 try{
-const data=await aiReact(text+(_img?'（这条帖子还配了一张图片，请结合配图聊聊）':''));
+const data=await aiReact((text||'分享了一张图片')+(_img?'（这条帖子还配了一张图片，请结合配图聊聊）':''));
 const reactions=data._ai?(data.reactions||[]).slice(0,5):[];if(!data._ai)toast('镇上信号不好，居民稍后再回');
 let totalLikes=0;
 for(const r of reactions){
