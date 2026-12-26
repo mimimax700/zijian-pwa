@@ -2536,7 +2536,7 @@ let ambientBusy=false;
 /* v207 每小时3-4人轮换发状态:北京时间整点为一轮,3或4个不定时错峰时点,久未露面优先,同小时不重人 */
 function hourlyPlan(now=Date.now()){
   const bj=now+8*3600000,hourStart=Math.floor(bj/3600000)*3600000-8*3600000;
-  let seed=(Math.floor(bj/3600000)*2654435761)>>>0;
+  let seed=Math.floor(bj/3600000)>>>0;seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   const target=3+(rnd()<0.5?0:1),seg=60/target,slots=[];
   for(let i=0;i<target;i++)slots.push(hourStart+Math.round((i*seg+3+rnd()*(seg-6))*60000));

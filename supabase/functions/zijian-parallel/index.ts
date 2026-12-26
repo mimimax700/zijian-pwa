@@ -121,7 +121,7 @@ function calibrateDayState(state:any){if(!state||typeof state!=="object")return 
  state.day=Math.max(1,Math.round((Date.UTC(y2,m2-1,d2)-Date.UTC(y1,m1-1,d1))/864e5)+1);return state.day;}
 function bjToday(){const bj=new Date(Date.now()+8*3600_000);return {key:`${bj.getUTCFullYear()}-${bj.getUTCMonth()+1}-${bj.getUTCDate()}`,label:`${bj.getUTCMonth()+1}月${bj.getUTCDate()}日`};}
 /* v207 每小时3-4人轮换发状态:本小时目标3或4(按小时确定性轮换),同小时作者不重复 */
-function hourlyTarget(now=Date.now()){let seed=(Math.floor((now+8*3600_000)/3600_000)*2654435761)>>>0;seed=(seed*1664525+1013904223)>>>0;return 3+(seed/4294967296<0.5?0:1);}
+function hourlyTarget(now=Date.now()){let seed=Math.floor((now+8*3600_000)/3600_000)>>>0;seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;seed=(seed*1664525+1013904223)>>>0;return 3+(seed/4294967296<0.5?0:1);}
 
 
 // v202 80居民轮流发帖：类别侧重点+内容占比+久未露面优先
