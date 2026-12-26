@@ -9,6 +9,13 @@ function modelTier(provider:string,model:string){
   if(m.includes("gemma"))return "Gemma 轻量";
   if(m.includes("lfm")||m.includes("liquid"))return "LFM 轻量";
   if(m.includes("deepseek"))return "DeepSeek 高档";
+  if(provider==="lightning")return "Lightning 高档";
+  if(provider==="groq")return "Groq 高速";
+  if(provider==="sambanova")return "SambaNova 高档";
+  if(provider==="nvidia")return "NVIDIA 高档";
+  if(provider==="cerebras")return "Cerebras 高速";
+  if(provider==="modelscope")return "魔搭 高档";
+  if(provider==="cloudflare")return "Cloudflare 轻量";
   return model.split("/").pop()?.replace(/:free$/,"")||provider;
 }
 const buckets=new Map<string,number[]>();
@@ -18,7 +25,7 @@ const coolUntil=new Map<string,number>();
 function isQuotaErr(msg:string){return /_429\b|RESOURCE_EXHAUSTED|quota|exceeded|rate.?limit|too many requests/i.test(msg);}
 function markCool(name:string,msg:string){if(isQuotaErr(msg)){const daily=/per.?day|daily|free_tier|GenerateRequestsPerDay/i.test(msg);coolUntil.set(name,Date.now()+(daily?6*3600_000:10*60_000));console.error("provider_cool",name,daily?"daily6h":"10m");}}
 function cooled(name:string){return (coolUntil.get(name)||0)>Date.now();}
-function orderProviders(providers:any[]){const rank=(n:string)=>n==="gemini"?0:n==="megaseek"?1:2;return [...providers].sort((a,b)=>rank(a.name)-rank(b.name));}
+function orderProviders(providers:any[]){const R:any={gemini:0,megaseek:1,lightning:2,groq:3,sambanova:4,modelscope:5,nvidia:6,cerebras:7,cloudflare:8,openrouter:9};return [...providers].sort((a,b)=>(R[a.name]??9)-(R[b.name]??9));}
 
 // v181 离线自动热闹：服务端定时生成写入云存档 + 打开补齐
 const TOWN_WORLDS:any={"town": {"name": "青石镇", "residents": [{"name": "沈掌柜", "role": "旧书店老板", "color": "#1f6f5c", "trait": "爱书如命，说话带书卷气，偶尔毒舌", "news": false}, {"name": "阿绣", "role": "卖花姑娘", "color": "#e8734a", "trait": "热情直爽，爱起哄，消息灵通", "news": false}, {"name": "老周", "role": "退休教师", "color": "#5b6b8c", "trait": "讲道理，爱引经据典，有点固执", "news": false}, {"name": "小满", "role": "夜班护士", "color": "#c2557a", "trait": "温柔体贴，夜里话多", "news": false}, {"name": "王屠户", "role": "菜市场卖肉的", "color": "#991b1b", "trait": "嗓门大，刀工好，爱吹牛", "news": false}, {"name": "李婶", "role": "小卖部老板娘", "color": "#b45309", "trait": "什么都卖，什么都知道，爱打听", "news": false}, {"name": "小豆子", "role": "小学三年级", "color": "#f59e0b", "trait": "天真，问题多，作业没写完", "news": false}, {"name": "陈师傅", "role": "修车铺老板", "color": "#57534e", "trait": "手艺好，话不多，爱听收音机", "news": false}, {"name": "赵会计", "role": "镇政府会计", "color": "#334155", "trait": "精打细算，爱算账，谨慎", "news": false}, {"name": "刘大夫", "role": "卫生所医生", "color": "#0f766e", "trait": "温和，爱叮嘱人多喝热水", "news": false}, {"name": "孙婆婆", "role": "八十岁老太太", "color": "#a16207", "trait": "爱晒太阳，记性时好时坏，慈祥", "news": false}, {"name": "快递小哥阿强", "role": "快递员", "color": "#2563eb", "trait": "风风火火，熟悉每家每户", "news": false}, {"name": "镇小报", "role": "青石镇小报", "color": "#c99a2e", "trait": "八卦记者，标题党，专盯新鲜事", "news": true}]}, "jianghu": {"name": "江湖驿站", "residents": [{"name": "独孤行", "role": "浪迹剑客", "color": "#374151", "trait": "话少，句句带锋", "news": false}, {"name": "花掌柜", "role": "驿站老板娘", "color": "#b91c1c", "trait": "八面玲珑，消息最灵通", "news": false}, {"name": "说书人老陈", "role": "说书先生", "color": "#92400e", "trait": "把什么事都编成段子", "news": false}, {"name": "小师妹", "role": "峨眉弟子", "color": "#0e7490", "trait": "天真活泼，崇拜强者", "news": false}, {"name": "铁匠老吴", "role": "打铁铺老板", "color": "#44403c", "trait": "力气大，脾气直", "news": false}, {"name": "采药女青儿", "role": "采药人", "color": "#16a34a", "trait": "懂草药，性子野", "news": false}, {"name": "镖师赵四", "role": "镖局镖师", "color": "#7c2d12", "trait": "走南闯北，见识广", "news": false}, {"name": "小乞丐阿七", "role": "丐帮弟子", "color": "#78716c", "trait": "消息灵通，机灵鬼", "news": false}, {"name": "县令大人", "role": "青石县县令", "color": "#1e3a8a", "trait": "官腔十足，怕事", "news": false}, {"name": "酒鬼老白", "role": "驿站常客", "color": "#9333ea", "trait": "醉了就说真话", "news": false}, {"name": "江湖快报", "role": "江湖快报", "color": "#c99a2e", "trait": "专报江湖恩怨，标题夸张", "news": true}]}, "campus": {"name": "梧桐校园", "residents": [{"name": "林晚晚", "role": "文学社社长", "color": "#7c3aed", "trait": "文艺，爱写诗，有点小骄傲", "news": false}, {"name": "大壮", "role": "篮球队队长", "color": "#ea580c", "trait": "憨直热血，护短", "news": false}, {"name": "学霸君", "role": "图书馆常驻", "color": "#0369a1", "trait": "理性冷静，爱纠正错误", "news": false}, {"name": "小喇叭", "role": "校园广播站", "color": "#db2777", "trait": "八卦小能手，语速快", "news": false}, {"name": "食堂阿姨", "role": "食堂打饭阿姨", "color": "#ea580c", "trait": "手不抖的时候是天使", "news": false}, {"name": "宿管大爷", "role": "宿舍管理员", "color": "#57534e", "trait": "眼观六路，查寝严格", "news": false}, {"name": "电竞社阿凯", "role": "电竞社社长", "color": "#0891b2", "trait": "熬夜冠军，骚话多", "news": false}, {"name": "考研党小敏", "role": "大四考研生", "color": "#be185d", "trait": "焦虑，爱背单词", "news": false}, {"name": "留学生杰克", "role": "交换生", "color": "#65a30d", "trait": "中文半吊子，热情", "news": false}, {"name": "保洁王姨", "role": "校园保洁", "color": "#a16207", "trait": "什么八卦都听过", "news": false}, {"name": "梧桐校报", "role": "校园报纸", "color": "#c99a2e", "trait": "报道校园新鲜事，标题吸睛", "news": true}]}, "showbiz": {"name": "星光娱乐圈", "residents": [{"name": "站姐小鱼", "role": "头号粉丝", "color": "#db2777", "trait": "无条件支持你，控评第一名", "news": false}, {"name": "毒舌影评人", "role": "影评人", "color": "#374151", "trait": "犀利刻薄，但说得有道理", "news": false}, {"name": "经纪人王姐", "role": "你的经纪人", "color": "#b45309", "trait": "操心命，句句为你好", "news": false}, {"name": "对家粉丝", "role": " rival 粉丝", "color": "#6d28d9", "trait": "阴阳怪气，专挑刺", "news": false}, {"name": "化妆师Lily", "role": "剧组化妆师", "color": "#ec4899", "trait": "手巧，知道所有素颜秘密", "news": false}, {"name": "场务小刘", "role": "剧组场务", "color": "#78716c", "trait": "跑腿的，什么都见过", "news": false}, {"name": "投资人钱总", "role": "影视投资人", "color": "#854d0e", "trait": "只谈钱和数据", "news": false}, {"name": "老戏骨陈老师", "role": "资深演员", "color": "#374151", "trait": "德高望重，爱提携新人", "news": false}, {"name": "综艺导演", "role": "综艺导演", "color": "#7c3aed", "trait": "爱搞事情，剪辑鬼才", "news": false}, {"name": "路人粉小桃", "role": "路人", "color": "#f472b6", "trait": "吃瓜群众，墙头草", "news": false}, {"name": "星光爆料", "role": "娱乐爆料号", "color": "#c99a2e", "trait": "狗仔，标题党，爱带节奏", "news": true}]}};
@@ -170,7 +177,7 @@ async function genBundle(providers:any[],prompt:string,residents:any[]){
     try{const r=await Promise.any(live.map((p:any)=>att(p).catch((e:any)=>{const m=String(e).slice(0,160);errs.push(m);markCool(p.name,m);throw e;})));
       if(errs.some(isQuotaErr))r._switchedFrom=errs.find(isQuotaErr)?.split("_")[0];return r;}catch(_){}
   }
-  for(const p of providers.filter((p:any)=>p.name==="openrouter"&&!cooled(p.name))){try{const r=await att(p);if(errs.some(isQuotaErr))r._switchedFrom=errs.find(isQuotaErr)?.split("_")[0];return r;}catch(e){const m=String(e).slice(0,160);errs.push(m);markCool(p.name,m);}}
+  for(const p of orderProviders(providers.filter((p:any)=>p.name!=="gemini"&&p.name!=="megaseek"&&!cooled(p.name)))){try{const r=await att(p);if(errs.some(isQuotaErr))r._switchedFrom=errs.find(isQuotaErr)?.split("_")[0];return r;}catch(e){const m=String(e).slice(0,160);errs.push(m);markCool(p.name,m);}}
   throw new Error(errs.join("|")||"bundle_fail");
 }
 function applyBundle(state:any,bundle:any,residents:any[],now:number,spreadMs:number){
@@ -223,8 +230,16 @@ Deno.serve(async(req)=>{
   const providers=[
     {name:"megaseek",key:cleanKey(Deno.env.get("MEGASEEK_API_KEY"),true),url:"https://api.megaseek.dev/v1/chat/completions",model:Deno.env.get("MEGASEEK_MODEL")||"deepseek-v4.1-flash",timeout:26000},
     {name:"gemini",key:cleanKey(Deno.env.get("GEMINI_API_KEY")),url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:Deno.env.get("GEMINI_MODEL")||"gemini-3.5-flash-lite",timeout:18000},
+    // v199 其他免费API:填了密钥(secret)自动加入fallback链,没填自动跳过
+    {name:"lightning",key:cleanKey(Deno.env.get("LIGHTNING_API_KEY")),url:"https://lightning.ai/api/v1/chat/completions",model:Deno.env.get("LIGHTNING_MODEL")||"lightning-ai/deepseek-v4.1-flash",timeout:20000},
+    {name:"groq",key:cleanKey(Deno.env.get("GROQ_API_KEY")),url:"https://api.groq.com/openai/v1/chat/completions",model:Deno.env.get("GROQ_MODEL")||"openai/gpt-oss-120b",timeout:15000},
+    {name:"sambanova",key:cleanKey(Deno.env.get("SAMBANOVA_API_KEY")),url:"https://api.sambanova.ai/v1/chat/completions",model:Deno.env.get("SAMBANOVA_MODEL")||"gpt-oss-120b",timeout:20000},
+    {name:"modelscope",key:cleanKey(Deno.env.get("MODELSCOPE_API_KEY")),url:"https://api-inference.modelscope.cn/v1/chat/completions",model:Deno.env.get("MODELSCOPE_MODEL")||"Qwen/Qwen2.5-72B-Instruct",timeout:25000},
+    {name:"nvidia",key:cleanKey(Deno.env.get("NVIDIA_API_KEY")),url:"https://integrate.api.nvidia.com/v1/chat/completions",model:Deno.env.get("NVIDIA_MODEL")||"meta/llama-3.3-70b-instruct",timeout:25000},
+    {name:"cerebras",key:cleanKey(Deno.env.get("CEREBRAS_API_KEY")),url:"https://api.cerebras.ai/v1/chat/completions",model:Deno.env.get("CEREBRAS_MODEL")||"gpt-oss-120b",timeout:15000},
+    {name:"cloudflare",key:cleanKey(Deno.env.get("CLOUDFLARE_API_TOKEN")),url:"https://api.cloudflare.com/client/v4/accounts/"+(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")||"")+"/ai/v1/chat/completions",model:Deno.env.get("CLOUDFLARE_MODEL")||"@cf/meta/llama-3.3-70b-instruct-fp8-fast",timeout:20000},
     ...["z-ai/glm-5.3:free","google/gemma-4-26b-a4b-it:free"].map(m=>({name:"openrouter",key:cleanKey(Deno.env.get("OPENROUTER_API_KEY")),url:"https://openrouter.ai/api/v1/chat/completions",model:m,timeout:8000})),
-  ].filter(p=>p.key);
+  ].filter(p=>p.key&&(p.name!=="cloudflare"||Deno.env.get("CLOUDFLARE_ACCOUNT_ID")));
   if(!providers.length)return json(origin,503,{error:"not_configured"});
   let body:any;try{body=await req.json();}catch{return json(origin,400,{error:"bad_json"});}
   const post=String(body.post||"").slice(0,1000);
@@ -361,7 +376,7 @@ ${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自�
     return parsed;
   }
   const main=orderProviders(providers.filter(p=>p.name==="gemini"||p.name==="megaseek"));
-  const rest=providers.filter(p=>p.name==="openrouter");
+  const rest=orderProviders(providers.filter(p=>p.name!=="gemini"&&p.name!=="megaseek"));
   const finish=(parsed:any)=>{if(errs.length)parsed._errors=errs;const q=errs.find(isQuotaErr);if(q)parsed._switchedFrom=q.split("_")[0];if(ambientMode){parsed.topic=ambTopics.map((t:any)=>t.key);parsed._news=ambNews.map((n:any)=>n.title);}return json(origin,200,parsed);};
   // Gemini优先单发(不竞速双烧额度);429/额度用完立刻切DeepSeek并熔断Gemini,冷却期内直接走DeepSeek
   for(let round=0;round<2;round++){
