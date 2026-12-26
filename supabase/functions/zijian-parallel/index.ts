@@ -89,6 +89,21 @@ function newsLine(news:any[]){
   return `现实时事素材（真实新闻标题，仅供改编，不要原样播报）：\n${news.map(n=>`- [${n.src}] ${n.title}`).join("\n")}
 改编要求：挑1条最贴近普通人生活的时事，把它改编成「这个世界里正在发生的事」——以小镇为依据展开：落到具体居民的职业、店铺、家里和街巷上（例如寒潮新闻→菜市场菜价、卫生所夜班、修车铺电动车打不着火、老人添衣；假期出行新闻→快递爆仓、车站人多、谁家孩子要回来）。居民像聊自己身边的事一样讨论它对自家的影响，有人受益有人发愁有人看热闹；不要提新闻来源、不要说「新闻上说」、不要编造标题之外的具体数字人名地名，改编后的事只发生在这个小镇里。`;
 }
+
+// v197 现实天数（北京时间）：入镇日为第1天，每位用户按现实日期递增
+function bjKeyOf(ms:number){const d=new Date(ms+8*3600_000);const p=(n:number)=>String(n).padStart(2,"0");return `${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())}`;}
+function parseKey(v:any){const m=String(v||"").match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${String(+m[2]).padStart(2,"0")}-${String(+m[3]).padStart(2,"0")}`;const d=new Date(String(v||""));return isNaN(d.getTime())?null:bjKeyOf(d.getTime());}
+function shiftKey(key:string,n:number){const [y,m,d]=key.split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d+n));const p=(x:number)=>String(x).padStart(2,"0");return `${dt.getUTCFullYear()}-${p(dt.getUTCMonth()+1)}-${p(dt.getUTCDate())}`;}
+function calibrateDayState(state:any){if(!state||typeof state!=="object")return 1;const today=bjKeyOf(Date.now());
+ if(!parseKey(state.startDate)){const cands:string[]=[];const lv=parseKey(state.lastVisit);if(lv&&Number(state.streak)>0)cands.push(shiftKey(lv,-(Number(state.streak)-1)));
+  const stamps:number[]=[];const pushAt=(v:any)=>{let x=Number(v);if(!Number.isFinite(x)||x<=0)return;if(x>1e14)x=Math.floor(x/1000);else if(x<1e11)x=x*1000;if(x>=Date.UTC(2024,0,1)&&x<=Date.now()+864e5)stamps.push(x);};
+  (state.posts||[]).forEach((p:any)=>p&&p.mine&&pushAt(p.at));(state.groupMsgs||[]).forEach((p:any)=>p&&p.from===state.name&&pushAt(p.at));Object.values(state.dms||{}).forEach((a:any)=>(a||[]).forEach((p:any)=>p&&p.from===state.name&&pushAt(p.at)));
+  if(stamps.length)cands.push(bjKeyOf(Math.min(...stamps)));
+  cands.push(shiftKey(today,-(Math.max(1,Math.floor(Number(state.day)||1))-1)));
+  state.startDate=cands.filter(k=>k<=today).sort()[0]||today;}
+ state.startDate=parseKey(state.startDate)||today;if(state.startDate>today)state.startDate=today;
+ const [y1,m1,d1]=state.startDate.split("-").map(Number);const [y2,m2,d2]=today.split("-").map(Number);
+ state.day=Math.max(1,Math.round((Date.UTC(y2,m2-1,d2)-Date.UTC(y1,m1-1,d1))/864e5)+1);return state.day;}
 function bjToday(){const bj=new Date(Date.now()+8*3600_000);return {key:`${bj.getUTCFullYear()}-${bj.getUTCMonth()+1}-${bj.getUTCDate()}`,label:`${bj.getUTCMonth()+1}月${bj.getUTCDate()}日`};}
 function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:number,topics:any[]=[],news:any[]=[]){
   const posts=(state?.posts||[]).slice(-6).map((p:any)=>`${p.name}：${String(p.text||"").slice(0,90)}`).join("\n");
@@ -149,7 +164,7 @@ async function genBundle(providers:any[],prompt:string,residents:any[]){
 }
 function applyBundle(state:any,bundle:any,residents:any[],now:number,spreadMs:number){
   const byName=new Map(residents.map((r:any)=>[r.name,r]));
-  const day=Math.max(1,Number(state.day)||1);
+  const day=calibrateDayState(state);
   let n=0;
   (bundle.posts||[]).forEach((p:any,i:number)=>{
     const r=byName.get(p.name);if(!r)return;
