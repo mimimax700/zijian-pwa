@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=189" defer></script>
+<script src="./cloud.js?v=190" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1450,21 +1450,67 @@ renderStory();
 (S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});
 }
 const __newsImgCache=new Map();
-function newsImage(seed){const __k=seed||7;if(__newsImgCache.has(__k))return __newsImgCache.get(__k);
-const c=document.createElement('canvas');c.width=480;c.height=270;const x=c.getContext('2d');x.scale(0.75,0.75);
-let sd=seed||7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
-const skies=[['#f7d9a0','#e8734a'],['#bcd8cc','#1f6f5c'],['#f6e3c5','#c99a2e'],['#dbe7f3','#5b6b8c'],['#f3d9d7','#c2557a']];
-const sky=skies[Math.floor(rnd()*skies.length)];
-const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,sky[0]);g.addColorStop(1,'#fffdf8');
-x.fillStyle=g;x.fillRect(0,0,640,360);
-x.fillStyle=sky[1];x.beginPath();x.arc(90+rnd()*460,60+rnd()*60,34+rnd()*22,0,7);x.fill();
-for(let i=0;i<9;i++){const w=50+rnd()*80,h=90+rnd()*170,bx=i*72+rnd()*20;
-x.fillStyle='rgba(33,29,24,'+(0.55+rnd()*0.4)+')';x.fillRect(bx,360-h,w,h);
-x.beginPath();x.moveTo(bx-6,360-h);x.lineTo(bx+w/2,360-h-26-rnd()*20);x.lineTo(bx+w+6,360-h);x.fill();
-x.fillStyle='rgba(255,220,130,.9)';
-for(let wy=0;wy<Math.floor(h/34);wy++)for(let wx=0;wx<Math.floor(w/24);wx++)if(rnd()>.45)x.fillRect(bx+8+wx*24,360-h+14+wy*34,10,13);}
-x.fillStyle='rgba(33,29,24,.85)';x.fillRect(0,344,640,16);
-const __u=c.toDataURL('image/jpeg',0.72);if(__newsImgCache.size>40)__newsImgCache.clear();__newsImgCache.set(__k,__u);return __u;
+/* v190 按新闻内容配图:关键词分类->不同场景插画,同文同图,异文异图 */
+const PAPER_SCENES=[
+ ['rain','雨中老街',/雨|暴雨|台风|洪|积水|伞/],['snow','雪落青石',/雪|寒潮|降温|冰冻|冬天|取暖/],
+ ['heat','烈日凉棚',/高温|酷暑|中暑|防暑|热浪/],['clinic','镇卫生院',/医|医保|医院|健康|疫苗|体检|药|病|护士|养生/],
+ ['school','梧桐校园',/学校|学生|老师|考试|高考|开学|教育|孩子|课堂|读书郎/],['book','旧书店一角',/书|阅读|图书馆|镇志|刻本|文学|小说|诗/],
+ ['market','老街市集',/市集|摊|集市|夜市|文商旅|游客|旅游|老街|店铺开张/],['food','灶台烟火',/吃|饭|炒菜|菜肴|面|包子|饺子|火锅|美食|做饭|食堂|厨/],
+ ['tea','茶馆窗边',/茶|咖啡|奶茶|酒馆|小酌/],['price','菜价牌前',/物价|菜价|肉价|涨价|便宜|贵|账本|工资|收入|钱|生意|订单|赚钱/],
+ ['car','镇口车站',/车|交通|客车|晚点|堵|路|桥|出行|火车|高铁|修车/],['farm','田埂菜园',/农|田|菜园|丰收|麦|稻|果园|种植|浇水/],
+ ['pet','巷口猫狗',/猫|狗|宠物|鸟|鱼缸/],['flower','花店门口',/花|草|园艺|春天|桃花|桂花|绿植/],
+ ['festival','灯笼高挂',/节|灯笼|烟花|春联|元宵|中秋|端午|春节|过年|婚礼|喜事/],['family','家里灯火',/家|婆婆|爷爷|奶奶|父母|儿女|邻里|街坊|夫妻|老人|长辈/],
+ ['work','作坊工具',/工作|上班|加班|老板|工厂|修|手艺|木匠|铁匠|裁缝|理发|工具/],['ai','手机与新玩意',/AI|人工智能|手机|电脑|网络|直播|视频|机器人|科技|软件/],
+ ['river','河边石桥',/河|湖|桥|钓鱼|船|水库|溪/],['night','夜色小镇',/夜|星|月亮|深夜|失眠|梦/],
+ ['sport','镇口球场',/球|跑步|运动|比赛|健身|广场舞|太极/],['house','新房旧屋',/房|装修|搬家|租房|院子|漏水|修缮/]];
+function paperScene(text){const t=String(text||'');for(const [k,cap,re] of PAPER_SCENES)if(re.test(t))return{key:k,cap};let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;const fb=[['market','老街市集'],['family','家里灯火'],['flower','花店门口'],['river','河边石桥'],['book','旧书店一角'],['food','灶台烟火']];const f=fb[h%fb.length];return{key:f[0],cap:f[1]};}
+function newsImage(text){
+ const sc=paperScene(text);let h=7;for(const ch of String(text||''))h=(h*131+ch.charCodeAt(0))>>>0;
+ const __k=sc.key+':'+h;if(__newsImgCache.has(__k))return __newsImgCache.get(__k);
+ const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');
+ let sd=h||7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
+ const pal={rain:['#9db4c0','#e8eef0','#31556b'],snow:['#cfdce8','#ffffff','#5b6b8c'],heat:['#f7c873','#fff3d6','#c65a2a'],night:['#26324f','#5a6b8c','#f2d492'],festival:['#7a2e35','#f7d9a0','#b03a2a'],market:['#f7d9a0','#fff6e0','#b45a32'],flower:['#f3d9d7','#fff8f2','#c2557a'],river:['#bcd8e8','#eef7f2','#2a6b7a'],farm:['#cfe3b8','#f7f3d6','#5a7a3a']};
+ const P=pal[sc.key]||['#f2dfba','#fffaf0','#8a5a2a'];
+ const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,P[0]);g.addColorStop(1,P[1]);x.fillStyle=g;x.fillRect(0,0,640,360);
+ // distant roofs (faint, varies)
+ x.fillStyle='rgba(60,48,36,.28)';
+ for(let i=0;i<8;i++){const w=70+rnd()*60,hh=60+rnd()*80,bx=i*82-10;x.fillRect(bx,300-hh,w,hh);x.beginPath();x.moveTo(bx-6,300-hh);x.lineTo(bx+w/2,300-hh-24);x.lineTo(bx+w+6,300-hh);x.fill();}
+ x.fillStyle=sc.key==='snow'?'#ffffff':'#d9c49a';x.fillRect(0,300,640,60);
+ x.fillStyle='rgba(60,48,36,.5)';x.fillRect(0,300,640,4);
+ const A=P[2],D='#33302a',W='#fffdf8';
+ const circ=(cx,cy,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();};
+ const rect=(a,b,w,hh,col)=>{x.fillStyle=col;x.fillRect(a,b,w,hh);};
+ const tri=(a,b,c2,d,e,f,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(a,b);x.lineTo(c2,d);x.lineTo(e,f);x.closePath();x.fill();};
+ const person=(cx,cy,s,col)=>{circ(cx,cy-34*s,13*s,'#e8b98a');rect(cx-14*s,cy-22*s,28*s,44*s,col);rect(cx-13*s,cy+22*s,10*s,30*s,D);rect(cx+3*s,cy+22*s,10*s,30*s,D);};
+ const tree=(cx,cy,s)=>{rect(cx-5*s,cy,10*s,52*s,'#6b4a2a');circ(cx,cy-16*s,34*s,'#4a7a4a');circ(cx-26*s,cy+2*s,24*s,'#5a8a52');circ(cx+26*s,cy+2*s,24*s,'#3f6f42');};
+ if(sc.key!=='night'&&sc.key!=='rain')circ(540+rnd()*40,58,30,'#f2b64a');
+ if(sc.key==='night'){circ(530,62,28,'#f2e3b8');circ(518,54,24,P[0]);for(let i=0;i<40;i++)circ(rnd()*640,rnd()*180,2,'#fff');}
+ const k=sc.key;
+ if(k==='rain'){x.strokeStyle='rgba(49,85,107,.65)';x.lineWidth=3;for(let i=0;i<70;i++){const a=rnd()*640,b=rnd()*280;x.beginPath();x.moveTo(a,b);x.lineTo(a-8,b+22);x.stroke();}
+  x.fillStyle=A;x.beginPath();x.arc(320,190,120,Math.PI,0);x.fill();x.strokeStyle=D;x.lineWidth=7;x.beginPath();x.moveTo(320,190);x.lineTo(320,300);x.stroke();person(320,262,.9,'#31556b');}
+ else if(k==='snow'){for(let i=0;i<90;i++)circ(rnd()*640,rnd()*320,3,'#fff');circ(320,268,44,W);circ(320,196,32,W);circ(320,146,22,W);circ(313,142,3,D);circ(327,142,3,D);tri(320,148,320,154,344,151,'#e8734a');rect(296,118,48,10,D);rect(306,88,28,32,D);}
+ else if(k==='heat'){circ(320,120,62,'#f28c3a');circ(320,120,44,'#f7b64a');tri(140,300,320,190,500,300,'#c65a2a');rect(150,300,340,10,D);person(270,272,.85,'#2a7a6b');person(370,272,.85,'#c2557a');}
+ else if(k==='clinic'){rect(200,110,240,190,W);tri(180,112,320,58,460,112,A);rect(300,140,40,110,'#c0392b');rect(265,175,110,40,'#c0392b');person(150,272,.9,W);person(492,272,.9,'#5b8ca8');}
+ else if(k==='school'){rect(170,130,300,170,'#e8dcc0');tri(150,132,320,70,490,132,'#8a4a3a');rect(292,216,56,84,'#6b4a2a');[205,255,355,405].forEach(a=>rect(a,160,36,44,'#9fc4d8'));tree(105,238,1);tree(535,238,1);person(250,282,.7,'#c2557a');person(395,282,.7,'#31556b');}
+ else if(k==='book'){rect(190,90,260,210,'#6b4a2a');[0,1,2].forEach(r=>{rect(205,112+r*62,230,8,'#4a3320');for(let i=0;i<9;i++)rect(212+i*25,72+r*62+ (i%3)*4,17,40,['#b03a2a','#2a6b7a','#c99a2e','#4a7a4a','#7a4a8a'][i%5]);});person(120,272,.95,'#31556b');circ(520,150,34,'#f2d492');rect(514,180,12,90,D);}
+ else if(k==='market'){[110,320,530].forEach((cx,i)=>{tri(cx-95,170,cx,105,cx+95,170,['#b03a2a','#2a7a6b','#c99a2e'][i]);rect(cx-80,230,160,14,'#6b4a2a');rect(cx-70,244,12,56,D);rect(cx+58,244,12,56,D);for(let j=0;j<6;j++)circ(cx-55+j*22,218,13,['#e8734a','#f2b64a','#7ab648','#c2557a'][j%4]);});person(215,286,.75,'#31556b');person(430,286,.75,'#8a2f23');}
+ else if(k==='food'){x.fillStyle=D;x.beginPath();x.arc(320,215,125,0,Math.PI);x.fill();rect(185,205,270,16,'#b03a2a');x.strokeStyle='rgba(90,90,90,.7)';x.lineWidth=7;x.lineCap='round';[-60,0,60].forEach(o=>{x.beginPath();x.moveTo(320+o,180);x.bezierCurveTo(300+o,140,345+o,120,320+o,78);x.stroke();});circ(275,196,17,'#7ab648');circ(330,190,15,'#e8734a');circ(375,198,13,'#f2d492');}
+ else if(k==='tea'){x.fillStyle=A;x.beginPath();x.ellipse(310,225,105,72,0,0,7);x.fill();tri(405,205,478,178,408,248,A);x.strokeStyle=A;x.lineWidth=16;x.beginPath();x.arc(205,222,42,1.2,4.6);x.stroke();rect(272,138,76,20,D);circ(310,132,14,D);x.strokeStyle='rgba(90,90,90,.6)';x.lineWidth=6;[-30,25].forEach(o=>{x.beginPath();x.moveTo(310+o,120);x.bezierCurveTo(295+o,92,330+o,80,312+o,52);x.stroke();});rect(140,300,360,10,'#6b4a2a');}
+ else if(k==='price'){rect(215,80,210,220,W);rect(215,80,210,46,A);x.fillStyle=W;x.font='bold 30px serif';x.textAlign='center';x.fillText('今日价',320,114);x.fillStyle=D;x.font='24px serif';['青菜 2.5','猪肉 16','鸡蛋 5.8','豆腐 3'].forEach((t,i)=>x.fillText(t,320,168+i*36));person(130,272,.9,'#4a7a4a');person(515,272,.9,'#b45a32');}
+ else if(k==='car'){rect(60,282,520,14,D);for(let i=0;i<8;i++)rect(80+i*66,287,34,4,W);rect(150,170,340,105,'#c65a2a');rect(185,118,250,62,'#e8734a');[205,270,335,400].forEach(a=>rect(a,130,48,40,'#cfe4ee'));circ(225,282,34,D);circ(225,282,16,'#bbb');circ(425,282,34,D);circ(425,282,16,'#bbb');rect(150,232,340,10,W);}
+ else if(k==='farm'){for(let i=0;i<7;i++){x.fillStyle=i%2?'#7ab648':'#5a9a42';x.beginPath();x.moveTo(40+i*86,360);x.lineTo(120+i*60,235);x.lineTo(175+i*60,235);x.lineTo(150+i*86,360);x.fill();}for(let i=0;i<26;i++)circ(60+rnd()*520,255+rnd()*85,9,'#f2b64a');person(320,262,.9,'#c99a2e');}
+ else if(k==='pet'){circ(300,235,62,'#e8a24a');circ(300,160,44,'#e8a24a');tri(268,132,282,92,300,126,'#e8a24a');tri(332,132,318,92,300,126,'#e8a24a');circ(284,156,6,D);circ(316,156,6,D);x.strokeStyle='#e8a24a';x.lineWidth=17;x.lineCap='round';x.beginPath();x.moveTo(358,262);x.bezierCurveTo(430,250,435,175,395,150);x.stroke();circ(470,262,34,'#8a6a4a');circ(470,212,26,'#8a6a4a');circ(450,208,5,D);circ(490,208,5,D);}
+ else if(k==='flower'){[150,320,490].forEach((cx,i)=>{rect(cx-42,238,84,62,'#b45a32');x.strokeStyle='#4a7a4a';x.lineWidth=7;x.beginPath();x.moveTo(cx,240);x.lineTo(cx,165);x.stroke();for(let j=0;j<6;j++){const a=j*Math.PI/3;circ(cx+Math.cos(a)*30,140+Math.sin(a)*30,24,['#e87a9a','#f2b64a','#c2557a'][i]);}circ(cx,140,20,'#f7e3a0');});}
+ else if(k==='festival'){x.strokeStyle=D;x.lineWidth=4;x.beginPath();x.moveTo(0,70);x.quadraticCurveTo(320,130,640,70);x.stroke();[110,230,350,470,570].forEach((cx,i)=>{const cy=92+Math.sin(i)*8;x.fillStyle=i%2?'#f2b64a':'#c0392b';x.beginPath();x.ellipse(cx,cy+48,40,50,0,0,7);x.fill();rect(cx-16,cy-6,32,10,D);x.strokeStyle='#c99a2e';x.lineWidth=5;x.beginPath();x.moveTo(cx,cy+98);x.lineTo(cx,cy+140);x.stroke();});person(250,288,.8,'#b03a2a');person(395,288,.8,'#31556b');}
+ else if(k==='family'){rect(190,165,260,135,'#f2e3c8');tri(165,168,320,82,475,168,'#8a4a3a');rect(292,222,56,78,'#6b4a2a');rect(222,196,44,44,'#f2d492');rect(378,196,44,44,'#f2d492');tree(115,238,1.05);person(205,288,.72,'#c2557a');person(440,288,.72,'#31556b');}
+ else if(k==='work'){rect(120,240,400,18,'#6b4a2a');rect(150,258,16,44,D);rect(474,258,16,44,D);x.strokeStyle=A;x.lineWidth=22;x.lineCap='round';x.beginPath();x.moveTo(250,225);x.lineTo(385,95);x.stroke();circ(398,84,34,A);circ(398,84,18,P[1]);rect(180,190,90,50,'#c99a2e');person(140,272,.85,'#31556b');}
+ else if(k==='ai'){rect(245,55,150,260,'#26324f');rect(258,78,124,200,'#cfe4ee');circ(320,160,40,'#2a7a6b');circ(304,152,7,W);circ(336,152,7,W);x.strokeStyle=W;x.lineWidth=6;x.beginPath();x.arc(320,168,18,.3,2.8);x.stroke();x.strokeStyle='#2a7a6b';x.lineWidth=5;[120,520].forEach(cx=>{circ(cx,150,12,'#2a7a6b');x.beginPath();x.moveTo(cx,150);x.lineTo(cx<320?245:395,180);x.stroke();});}
+ else if(k==='river'){x.fillStyle='#5a9ab8';x.fillRect(0,235,640,125);x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=4;for(let i=0;i<9;i++){x.beginPath();x.arc(50+i*72,275+(i%3)*26,26,Math.PI,0);x.stroke();}x.strokeStyle='#6b4a2a';x.lineWidth=20;x.beginPath();x.arc(320,300,230,Math.PI*1.12,Math.PI*1.88);x.stroke();person(320,168,.8,'#b03a2a');}
+ else if(k==='night'){rect(150,190,130,110,'#3a4560');tri(135,192,215,135,295,192,'#26324f');rect(195,225,36,36,'#f2d492');rect(380,205,110,95,'#3a4560');tri(368,207,435,155,502,207,'#26324f');rect(418,232,32,32,'#f2d492');tree(560,240,.9);}
+ else if(k==='sport'){circ(320,195,88,W);x.strokeStyle=D;x.lineWidth=6;x.beginPath();x.arc(320,195,88,0,7);x.stroke();x.beginPath();x.moveTo(232,195);x.lineTo(408,195);x.moveTo(320,107);x.lineTo(320,283);x.stroke();x.beginPath();x.arc(320,195,34,0,7);x.stroke();person(130,272,.9,'#c0392b');person(515,272,.9,'#31556b');}
+ else if(k==='house'){rect(205,150,230,150,'#efe0c8');tri(180,152,320,72,460,152,'#7a4a3a');rect(292,218,56,82,'#5a3a26');rect(232,182,42,42,'#9fc4d8');rect(368,182,42,42,'#9fc4d8');x.fillStyle='#c0392b';x.beginPath();x.moveTo(320,205);x.bezierCurveTo(285,172,245,205,320,248);x.bezierCurveTo(395,205,355,172,320,205);x.fill();}
+ else{tree(150,232,1.2);tree(490,232,1.2);person(320,272,1,A);}
+ const __u=c.toDataURL('image/jpeg',0.8);if(__newsImgCache.size>40)__newsImgCache.clear();__newsImgCache.set(__k,__u);return __u;
 }
 
 function uid(){return Date.now()*1000+Math.floor(Math.random()*1000);}
@@ -1524,7 +1570,7 @@ window.openPaper=function(id){
    <div style="display:flex;align-items:baseline;gap:7px;border-bottom:1px solid #cbbd97;padding-bottom:6px;margin-bottom:9px">
     <span style="background:#8a2f23;color:#fdf6e3;font-size:12px;font-weight:900;letter-spacing:.18em;padding:3px 8px 3px 10px">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</span>
     <span style="flex:1;border-top:1px dotted #b3a075"></span><span style="font-size:11px;color:#8a8175">第${i+2}版</span></div>
-   <img src="${newsImage(seed+99*(i+1))}" alt="${esc(paperSecTitle(sec.label))}配图" loading="lazy" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.25);margin-bottom:4px"><div style="font-size:11px;color:#8a8175;text-align:center;margin-bottom:9px">▲ ${esc({'街坊':'街巷一角','坊间':'市集摊位','生活':'镇上晨光'}[sec.label]||'镇上一景')} · 本报记者绘</div>
+   <img src="${newsImage(sec.label+sec.text)}" alt="${esc(paperSecTitle(sec.label))}配图" loading="lazy" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.25);margin-bottom:4px"><div style="font-size:11px;color:#8a8175;text-align:center;margin-bottom:9px">▲ ${esc(paperScene(sec.label+sec.text).cap)} · 本报记者绘</div>
    <div style="font-size:14px;line-height:1.85;color:#2b2620">${paperParas(sec.text,false)}</div>
   </article>`).join('');
  const toc=pp.secs.map((sec,i)=>`<button onclick="document.getElementById('${i===0?'paper-headline':'paper-sec-'+(i-1)}').scrollIntoView({behavior:'smooth',block:'start'})" style="border:1px solid #cbbd97;background:#fffdf8;color:#5c4a12;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</button>`).join('');
@@ -1542,8 +1588,8 @@ window.openPaper=function(id){
    <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:12px 0 2px">${toc}</div>
    <h2 id="paper-headline" style="font-size:27px;line-height:1.4;font-weight:900;color:#211d18;margin:14px 0 10px;text-align:center">${esc(pp.headline)}</h2>
    <div style="text-align:center;font-size:12px;color:#8a8175;letter-spacing:.2em;margin-bottom:12px">本报记者 讯 · ${postDate(p)}</div>
-   <img src="${newsImage(seed)}" alt="头条配图" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.2)">
-   <div style="font-size:11.5px;color:#8a8175;text-align:center;margin:6px 0 14px">▲ ${esc(pp.headline.slice(0,24))} · 本报记者现场绘制</div>
+   <img src="${newsImage(pp.headline+pp.secs[0].text)}" alt="头条配图" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.2)">
+   <div style="font-size:11.5px;color:#8a8175;text-align:center;margin:6px 0 14px">▲ ${esc(paperScene(pp.headline+pp.secs[0].text).cap)} · 本报记者现场绘制</div>
    <div style="background:#fffdf8;border-left:4px solid #8a2f23;padding:12px 14px;font-size:15px;line-height:1.85;color:#3a332a;margin-bottom:16px"><b style="color:#8a2f23">导读</b>　${esc(lead)}</div>
    <div style="border-top:2px solid #211d18;padding-top:8px;margin-bottom:18px">
     <div style="display:flex;align-items:baseline;gap:7px;border-bottom:1px solid #cbbd97;padding-bottom:6px;margin-bottom:10px">
@@ -1589,8 +1635,8 @@ d.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:11
 <div style="font-size:30px;font-weight:900;letter-spacing:.34em;text-indent:.34em;color:#211d18;line-height:1.2">${esc(p.name)}</div>
 <div style="font-size:11px;color:#8a6d1f;letter-spacing:.26em;text-indent:.26em;margin-top:4px">${esc(p.role)} · 号外 · 本报讯</div></div>
 <div style="font-size:21px;font-weight:900;line-height:1.45;margin:13px 0 9px;color:#211d18;text-align:center">${esc(pp.headline)}</div>
-<img src="${newsImage(seed)}" style="width:100%;border:1px solid #d8c9a3;display:block;filter:sepia(.2)" alt="头条配图">
-<div style="font-size:11.5px;color:#8a8175;text-align:center;margin:5px 0 10px">▲ 本报记者现场绘制 · ${postDate(p)}</div>
+<img src="${newsImage(pp.headline+pp.secs[0].text)}" style="width:100%;border:1px solid #d8c9a3;display:block;filter:sepia(.2)" alt="头条配图">
+<div style="font-size:11.5px;color:#8a8175;text-align:center;margin:5px 0 10px">▲ ${esc(paperScene(pp.headline+pp.secs[0].text).cap)} · 本报记者现场绘制 · ${postDate(p)}</div>
 ${teasers?`<div style="display:flex;gap:14px;margin-bottom:6px">${teasers}</div>`:''}
 <button onclick="openPaper(${p.id})" style="display:block;width:100%;margin-top:12px;border:1px solid #8a6d1f;background:#211d18;color:#fdf6e3;border-radius:4px;padding:12px;font:inherit;font-size:15px;font-weight:900;letter-spacing:.24em;text-indent:.24em;cursor:pointer;min-height:48px">展开整版阅读 →</button>
 <div class="p-meta"><button onclick="actResident(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:10px;min-height:44px">♥ ${p.likes||0}</button><button data-reply="open" data-pid="${p.id}" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:10px;min-height:44px">💬 ${isEn()?'Comments':'留言'} ${(p.comments||[]).length}</button><span style="align-self:center">🗞 今日头条</span></div>${commentsHtml(p)}${commentBox(p)}`;
