@@ -805,12 +805,12 @@
     if(!file.type.startsWith('image/')){toast('请选择图片文件');return;}
     if(file.size>20*1024*1024){toast('图片太大了，请选 20MB 以内的');return;}
     try{
-      const img=await createImageBitmap(file);
+      let img;try{img=await createImageBitmap(file);}catch(_){img=await new Promise((res,rej)=>{const i=new Image();const u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i);};i.onerror=rej;i.src=u;});}
       const scale=Math.min(1,1600/Math.max(img.width,img.height));
       const canvas=document.createElement('canvas');
       canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
       canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-      postImageBlob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.85));
+      postImageBlob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.85));if(!postImageBlob)throw new Error('blob');
       if(postImagePreview)URL.revokeObjectURL(postImagePreview);
       postImagePreview=URL.createObjectURL(postImageBlob);
       let w=document.querySelector('#post-image-wrap');
@@ -828,7 +828,7 @@
       input.onchange=()=>pickPostImage(input.files?.[0]);input.click();
     }
   },true);
-  async function createPost(){if(!clientUser||!profile){openAuth();return;}const input=$('#post-input'),btn=$('#submit-post');let text=input.value.trim();if(!text&&!postImageBlob){toast('写一句话或加张图片');return;}
+  async function createPost(){if(!clientUser||!profile){openAuth();return;}const input=$('#post-input'),btn=$('#submit-post');let text=input.value.trim();if(document.querySelector('#post-image-wrap')&&!postImageBlob){toast('配图没选好，请重新选一张图再发布');return;}if(!text&&!postImageBlob){toast('写一句话或加张图片');return;}
     if(editingPost){btn.disabled=true;try{const {error}=await sb.from('posts').update({content:text}).eq('id',editingPost.id).eq('author_id',clientUser.id);if(error)throw error;editingPost=null;btn.textContent='发布';document.querySelector('#close-modal')?.click();await fetchCloud();toast('动态已更新');}catch(e){toast('保存失败：'+friendlyError(e));}finally{btn.disabled=false;}return;}
     const parent=replyTarget;btn.disabled=true;try{let image_url=null;if(postImageBlob){btn.textContent='上传图片…';const path=`${clientUser.id}/post-${Date.now()}.jpg`;const up=await sb.storage.from('post-images').upload(path,postImageBlob,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;image_url=sb.storage.from('post-images').getPublicUrl(path).data.publicUrl;btn.textContent='发布';}const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text,image_url,visibility:parent?'public':composerVisibility,expires_at:(!parent&&composerExpiry)?new Date(Date.now()+composerExpiry*60000).toISOString():null});if(error)throw error;try{localStorage.removeItem('zijian-draft');}catch(_){}clearPostImage();document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();toast(parent?'回复已发布':(composerVisibility==='private'?'已保存为仅自己可见':'动态已发布到云端'));}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
   async function toggleInteraction(p,kind){if(!clientUser||!profile){openAuth();return;}const table=kind==='like'?'post_likes':'post_reposts',field=kind==='like'?'liked':'reposted';try{let result;if(p[field])result=await sb.from(table).delete().eq('post_id',p.id).eq('user_id',clientUser.id);else result=await sb.from(table).insert({post_id:p.id,user_id:clientUser.id});if(result.error)throw result.error;await fetchCloud();toast(kind==='like'?(p[field]?'已取消赞':'已点赞'):(p[field]?'已取消转发':'已转发'));}catch(e){toast('互动失败：'+friendlyError(e));}}

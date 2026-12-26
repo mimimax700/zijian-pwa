@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=184" defer></script>
+<script src="./cloud.js?v=185" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2209,7 +2209,7 @@ if(!S){toast('先选一个世界住进去，就有你的主页了');return;}if(c
 chatMode='profile';chatPeer='__me__';openPanel('我的主页');
 $('#p-p-chat-input-row').classList.add('hidden');$('#p-p-chat-input-row').style.display='none';
 migrate();myEditAvatar=S.profile.avatar;
-const myPosts=(S.posts||[]).filter(p=>p.mine||p.name===S.name);
+const myPosts=(S.posts||[]).filter(p=>p.mine||p.name===S.name).slice().sort((a,b)=>(b.at||0)-(a.at||0));
 const inp='width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;font-size:16px;background:#fff;color:var(--ink);box-sizing:border-box';
 const lab='display:block;font-weight:800;font-size:13px;margin:14px 0 6px';
 $('#p-chat-body').innerHTML=`
@@ -2235,7 +2235,7 @@ ${edit?`
 <div style="background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:14px 0 10px"><div style="font-weight:800;font-size:14px;margin-bottom:6px">简介</div><div style="font-size:14.5px;line-height:1.7">${esc(S.profile.bio)}</div></div>
 <div style="background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px"><div style="font-weight:800;font-size:14px;margin-bottom:6px">背景故事</div><div style="font-size:14.5px;line-height:1.85;white-space:pre-wrap">${esc(S.profile.story)}</div></div>`}
 <div style="font-weight:800;font-size:14px;margin:16px 2px 8px">我的动态（${myPosts.length}）</div>
-${myPosts.length?myPosts.slice(0,10).map(p=>`<div style="background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px"><div style="color:var(--muted);font-size:12px">${esc(postDate(p))} · ♥ ${p.likes||0}</div><div style="font-size:14.5px;line-height:1.7;margin-top:4px">${esc(p.text)}</div>${p.image?`<img src="${esc(p.image)}" alt="帖子配图" loading="lazy" style="width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin-top:8px;display:block">`:''}</div>`).join(''):'<div style="color:var(--muted);font-size:13px;padding:6px 2px">还没有发过动态，去广场说一句话吧。</div>'}
+${myPosts.length?myPosts.slice(0,20).map(p=>`<div style="background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px"><div style="color:var(--muted);font-size:12px">${esc(postDate(p))} · ♥ ${p.likes||0}</div><div style="font-size:14.5px;line-height:1.7;margin-top:4px">${esc(p.text)}</div>${p.image?`<img src="${esc(p.image)}" alt="帖子配图" loading="lazy" style="width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin-top:8px;display:block">`:''}</div>`).join(''):'<div style="color:var(--muted);font-size:13px;padding:6px 2px">还没有发过动态，去广场说一句话吧。</div>'}
 <div style="height:20px"></div>`;
 $('#p-chat-body').scrollTop=0;
 };
@@ -2260,7 +2260,7 @@ if(chatMode!=='profile'){profileFrom=chatMode;profilePrevPeer=chatPeer;}
 chatMode='profile';chatPeer=name;openPanel(name+' · 主页');
 $('#p-p-chat-input-row').classList.add('hidden');$('#p-p-chat-input-row').style.display='none';
 const st=STORIES[name]||[r.trait,''];
-const myPosts=(S.posts||[]).filter(p=>p.name===name);
+const myPosts=(S.posts||[]).filter(p=>p.name===name).slice().sort((a,b)=>(b.at||0)-(a.at||0));
 const myComments=[];(S.posts||[]).forEach(p=>{(p.comments||[]).forEach(c=>{if(c.name===name)myComments.push(c.text);(c.replies||[]).forEach(x=>{if(x.name===name)myComments.push(x.text);});});});
 const isF=S.friends.includes(name);
 $('#p-chat-body').innerHTML=`
@@ -2280,7 +2280,7 @@ ${r.news?'':(isF?`<button class="btn" style="padding:9px 22px" onclick="openDM('
 <div style="font-weight:800;font-size:14px;margin-bottom:6px">背景故事</div>
 <div style="font-size:14.5px;line-height:1.85">${esc(st[1])}</div></div>
 <div style="font-weight:800;font-size:14px;margin:16px 2px 8px">TA 的动态（${myPosts.length}）</div>
-${myPosts.length?myPosts.slice(0,10).map(p=>`<div style="background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px"><div style="color:var(--muted);font-size:12px">${esc(postDate(p))} · ♥ ${p.likes||0}</div><div style="font-size:14.5px;line-height:1.7;margin-top:4px">${esc(p.text)}</div></div>`).join(''):'<div style="color:var(--muted);font-size:13px;padding:6px 2px">还没有发过动态，等等镇上热闹起来。</div>'}
+${myPosts.length?myPosts.slice(0,20).map(p=>`<div style="background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px"><div style="color:var(--muted);font-size:12px">${esc(postDate(p))} · ♥ ${p.likes||0}</div><div style="font-size:14.5px;line-height:1.7;margin-top:4px">${esc(p.text)}</div>${p.image?`<img src="${esc(p.image)}" alt="帖子配图" loading="lazy" style="width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin-top:8px;display:block">`:''}</div>`).join(''):'<div style="color:var(--muted);font-size:13px;padding:6px 2px">还没有发过动态，等等镇上热闹起来。</div>'}
 ${myComments.length?`<div style="font-weight:800;font-size:14px;margin:16px 2px 8px">最近留言</div>`+myComments.slice(-5).reverse().map(t=>`<div style="background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;font-size:14px;line-height:1.65">${esc(t)}</div>`).join(''):''}
 <div style="height:20px"></div>`;
 $('#p-chat-body').scrollTop=0;
