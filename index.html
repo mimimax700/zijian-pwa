@@ -719,7 +719,7 @@ body{overflow-x:visible;overflow-y:visible}
 #parallel-app{overflow-y:auto;scrollbar-gutter:auto}
 html.parallel-open,body.parallel-open{overflow:hidden!important}
 </style>
-<script>(function(){try{var V='180';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
+<script>(function(){try{var V='181';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:24px;font-family:serif;line-height:1.8"><h1>字间 · 让想法有回声</h1><p>字间是一个纯文字社交小广场：没有图片，没有视频，只有文字。可以发日常、写思考、写仅自己可见的日记，帖子能设定时消失，互相关注才能私信，还能建群聊。还有「平行字间」——搬进文字小镇，和 AI 居民一起生活。</p><p>联系我们 / 反馈问题：<a href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a>。请开启 JavaScript 后访问 <a href="https://zijian.duckdns.org/">zijian.duckdns.org</a>。</p></div></noscript>
 <noscript><div lang="en" style="max-width:640px;margin:24px auto;padding:20px;font-family:serif;line-height:1.7"><h1>Zijian — where thoughts echo</h1><p>A text-only social square: no photos, no videos, just words. Post your days and thoughts, keep a private diary, set posts to disappear, message mutual followers, chat in groups, and visit Parallel Zijian, a little town of AI residents. The interface is available in English; posts and residents currently speak Chinese.</p></div></noscript>
@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v180 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v181 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=180" defer></script>
+<script src="./cloud.js?v=181" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1274,7 +1274,7 @@ c.replies=arr(c.replies).filter(r=>r&&typeof r==='object').map(r=>({...r,name:st
 S.bonds=obj(S.bonds);Object.keys(S.bonds).forEach(k=>{S.bonds[k]=Math.max(0,Math.min(100,num(S.bonds[k],0)));});
 S.chronicle=arr(S.chronicle).filter(c=>c&&typeof c==='object').map(c=>({day:Math.max(1,num(c.day,S.day)),t:String(c.t??'')})).filter(c=>c.t);
 S.story=obj(S.story);S.story.ch=Math.max(0,Math.min(4,Math.floor(num(S.story.ch,0))));S.story.done=arr(S.story.done).map(n=>num(n,-1)).filter(n=>n>=0);
-S.lastVisit=typeof S.lastVisit==='string'?S.lastVisit:'';S.streak=Math.max(0,Math.floor(num(S.streak,0)));S.ambientAt=num(S.ambientAt,0);
+S.lastVisit=typeof S.lastVisit==='string'?S.lastVisit:'';S.streak=Math.max(0,Math.floor(num(S.streak,0)));S.ambientAt=num(S.ambientAt,0);S.townLiveAt=num(S.townLiveAt,0);
 S.eventLog=obj(S.eventLog);S.eventLog.day=Math.max(0,Math.floor(num(S.eventLog.day,0)));S.eventLog.count=Math.max(0,Math.floor(num(S.eventLog.count,0)));
 S.eventSeen=arr(S.eventSeen).map(String);S.eventQueue=arr(S.eventQueue).filter(q=>q&&typeof q==='object'&&q.tpl&&Array.isArray(q.tpl.opts)).map(q=>({dueDay:Math.max(1,num(q.dueDay,S.day+1)),tpl:q.tpl,a:str(q.a,'居民'),b:str(q.b,'居民')}));
 S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[]).length*2);});
@@ -2060,6 +2060,52 @@ save();
 if(typeof chatMode!=='undefined'&&chatMode==='group')renderChat();
 toast(isEn()?'The town group chat is lively':'大群里居民们聊起来了');
 }
+
+// v181 离线自动热闹：服务端每小时写入云存档；未登录/云端没更新时，打开补齐离线动态
+let townCatchBusy=false;
+function applyTownBundle(bundle,spreadMs){
+  if(!S||!bundle)return 0;const w=world();const byName=new Map(w.residents.map(r=>[r.name,r]));const now=Date.now();let n=0;
+  (bundle.posts||[]).forEach((p,i)=>{const r=byName.get(p.name);if(!r)return;
+    const at=now-Math.floor(spreadMs*(0.75-i*0.3))-Math.floor(Math.random()*300000);
+    S.posts.push({id:at*1000+Math.floor(Math.random()*900),at,day:S.day,name:r.name,role:r.role,color:r.color,news:!!r.news,text:String(p.text||'').slice(0,300),likes:8+Math.floor(Math.random()*90),
+      comments:(p.comments||[]).map(c=>{const cr=byName.get(c.name)||r;return{name:cr.name,role:cr.role,color:cr.color,text:String(c.text||'').slice(0,200),likes:2+Math.floor(Math.random()*50),replies:(c.replies||[]).map(x=>{const xr=byName.get(x.name)||cr;return{name:xr.name,color:xr.color,to:x.to||c.name,text:String(x.text||'').slice(0,200)};})};})});
+    n+=1+(p.comments||[]).length+(p.comments||[]).reduce((a,c)=>a+(c.replies||[]).length,0);
+    S.history=[...(S.history||[]),r.name+' 发动态：'+String(p.text||'').slice(0,60)].slice(-60);});
+  (bundle.group||[]).forEach((m,i,arr)=>{if(!byName.has(m.name))return;
+    S.groupMsgs.push({from:m.name,text:String(m.text||'').slice(0,200),at:now-Math.floor(spreadMs*(1-(i+1)/(arr.length+1)))});n++;});
+  S.groupMsgs=S.groupMsgs.slice(-300);
+  if(bundle.trending&&bundle.trending.length)S.trending=bundle.trending.slice(0,4);
+  if(bundle.memory)S.memory=[...(S.memory||[]),String(bundle.memory).slice(0,160)].slice(-30);
+  if(bundle.fresh)chronicle(String(bundle.fresh).slice(0,80));
+  S.townLiveAt=now;S.ambientAt=now;
+  return n;
+}
+async function townCatchUp(){
+  if(!S||!S.world||townCatchBusy||document.hidden)return;
+  if(location.hash!=='#parallel'&&!location.pathname.endsWith('parallel.html'))return;
+  const last=Math.max(S.townLiveAt||0,S.ambientAt||0);
+  const away=Date.now()-last;
+  if(last&&away<2*3600000)return;
+  const attemptAt=Number(localStorage.getItem('parallel-town-catch-at')||0);
+  if(Date.now()-attemptAt<30*60000)return;
+  localStorage.setItem('parallel-town-catch-at',String(Date.now()));
+  townCatchBusy=true;
+  try{
+    const w=world();const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),60000);
+    const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
+      body:JSON.stringify({mode:'townlive',worldId:S.world,world:w.name,player:{name:S.name,persona:S.persona},residents:w.residents,hours:Math.min(24,Math.max(2,away/3600000)),
+        state:{posts:S.posts.slice(-6),groupMsgs:S.groupMsgs.slice(-6),memory:(S.memory||[]).slice(-10),trending:S.trending||[]}})});
+    clearTimeout(timer);if(!res.ok)throw new Error('townlive');
+    const data=await res.json();noteAi(data);
+    const spread=Math.min(Math.max(away,3600000),12*3600000);
+    const n=applyTownBundle(data.bundle,spread);
+    if(n){save();safe(renderStats);safe(renderFeed);toast(isEn()?'While you were away, the town kept chatting · '+n+' new':'你不在时，镇上自己热闹了一阵 · 新动态 '+n+' 条');}
+  }catch(e){/* 安静失败，ambient 仍会工作 */}
+  townCatchBusy=false;
+}
+setTimeout(townCatchUp,6000);
+window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(townCatchUp,3500);});
+
 let ambientBusy=false;
 async function ambientTick(){migrate();
 if(!S||!S.world||ambientBusy||document.hidden)return;
@@ -2111,7 +2157,7 @@ const mine=m.from===S.name;
 const r=world().residents.find(x=>x.name===m.from);
 return `<div style="display:flex;gap:8px;margin-bottom:12px;${mine?'flex-direction:row-reverse':''}">
 <div class="av" style="background:${mine?'#1f6f5c':(r?r.color:'#8a8175')};width:34px;height:34px;font-size:13px">${esc(m.from[0])}</div>
-<div style="max-width:72%">${mine?'':`<div style="font-size:11.5px;color:var(--muted);margin-bottom:2px">${esc(m.from)}</div>`}
+<div style="max-width:72%">${mine?'':`<div style="font-size:11.5px;color:var(--muted);margin-bottom:2px">${esc(m.from)}${m.at?' · '+new Date(m.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</div>`}
 <div style="background:${mine?'#1f6f5c':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid var(--line);border-radius:16px;padding:9px 13px;line-height:1.6;font-size:14.5px">${esc(m.text)}</div></div></div>`;
 }
 function showFriends(){

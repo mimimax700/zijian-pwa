@@ -271,7 +271,7 @@ c.replies=arr(c.replies).filter(r=>r&&typeof r==='object').map(r=>({...r,name:st
 S.bonds=obj(S.bonds);Object.keys(S.bonds).forEach(k=>{S.bonds[k]=Math.max(0,Math.min(100,num(S.bonds[k],0)));});
 S.chronicle=arr(S.chronicle).filter(c=>c&&typeof c==='object').map(c=>({day:Math.max(1,num(c.day,S.day)),t:String(c.t??'')})).filter(c=>c.t);
 S.story=obj(S.story);S.story.ch=Math.max(0,Math.min(4,Math.floor(num(S.story.ch,0))));S.story.done=arr(S.story.done).map(n=>num(n,-1)).filter(n=>n>=0);
-S.lastVisit=typeof S.lastVisit==='string'?S.lastVisit:'';S.streak=Math.max(0,Math.floor(num(S.streak,0)));S.ambientAt=num(S.ambientAt,0);
+S.lastVisit=typeof S.lastVisit==='string'?S.lastVisit:'';S.streak=Math.max(0,Math.floor(num(S.streak,0)));S.ambientAt=num(S.ambientAt,0);S.townLiveAt=num(S.townLiveAt,0);
 S.eventLog=obj(S.eventLog);S.eventLog.day=Math.max(0,Math.floor(num(S.eventLog.day,0)));S.eventLog.count=Math.max(0,Math.floor(num(S.eventLog.count,0)));
 S.eventSeen=arr(S.eventSeen).map(String);S.eventQueue=arr(S.eventQueue).filter(q=>q&&typeof q==='object'&&q.tpl&&Array.isArray(q.tpl.opts)).map(q=>({dueDay:Math.max(1,num(q.dueDay,S.day+1)),tpl:q.tpl,a:str(q.a,'居民'),b:str(q.b,'居民')}));
 S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[]).length*2);});
@@ -1057,6 +1057,52 @@ save();
 if(typeof chatMode!=='undefined'&&chatMode==='group')renderChat();
 toast(isEn()?'The town group chat is lively':'大群里居民们聊起来了');
 }
+
+// v181 离线自动热闹：服务端每小时写入云存档；未登录/云端没更新时，打开补齐离线动态
+let townCatchBusy=false;
+function applyTownBundle(bundle,spreadMs){
+  if(!S||!bundle)return 0;const w=world();const byName=new Map(w.residents.map(r=>[r.name,r]));const now=Date.now();let n=0;
+  (bundle.posts||[]).forEach((p,i)=>{const r=byName.get(p.name);if(!r)return;
+    const at=now-Math.floor(spreadMs*(0.75-i*0.3))-Math.floor(Math.random()*300000);
+    S.posts.push({id:at*1000+Math.floor(Math.random()*900),at,day:S.day,name:r.name,role:r.role,color:r.color,news:!!r.news,text:String(p.text||'').slice(0,300),likes:8+Math.floor(Math.random()*90),
+      comments:(p.comments||[]).map(c=>{const cr=byName.get(c.name)||r;return{name:cr.name,role:cr.role,color:cr.color,text:String(c.text||'').slice(0,200),likes:2+Math.floor(Math.random()*50),replies:(c.replies||[]).map(x=>{const xr=byName.get(x.name)||cr;return{name:xr.name,color:xr.color,to:x.to||c.name,text:String(x.text||'').slice(0,200)};})};})});
+    n+=1+(p.comments||[]).length+(p.comments||[]).reduce((a,c)=>a+(c.replies||[]).length,0);
+    S.history=[...(S.history||[]),r.name+' 发动态：'+String(p.text||'').slice(0,60)].slice(-60);});
+  (bundle.group||[]).forEach((m,i,arr)=>{if(!byName.has(m.name))return;
+    S.groupMsgs.push({from:m.name,text:String(m.text||'').slice(0,200),at:now-Math.floor(spreadMs*(1-(i+1)/(arr.length+1)))});n++;});
+  S.groupMsgs=S.groupMsgs.slice(-300);
+  if(bundle.trending&&bundle.trending.length)S.trending=bundle.trending.slice(0,4);
+  if(bundle.memory)S.memory=[...(S.memory||[]),String(bundle.memory).slice(0,160)].slice(-30);
+  if(bundle.fresh)chronicle(String(bundle.fresh).slice(0,80));
+  S.townLiveAt=now;S.ambientAt=now;
+  return n;
+}
+async function townCatchUp(){
+  if(!S||!S.world||townCatchBusy||document.hidden)return;
+  if(location.hash!=='#parallel'&&!location.pathname.endsWith('parallel.html'))return;
+  const last=Math.max(S.townLiveAt||0,S.ambientAt||0);
+  const away=Date.now()-last;
+  if(last&&away<2*3600000)return;
+  const attemptAt=Number(localStorage.getItem('parallel-town-catch-at')||0);
+  if(Date.now()-attemptAt<30*60000)return;
+  localStorage.setItem('parallel-town-catch-at',String(Date.now()));
+  townCatchBusy=true;
+  try{
+    const w=world();const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),60000);
+    const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
+      body:JSON.stringify({mode:'townlive',worldId:S.world,world:w.name,player:{name:S.name,persona:S.persona},residents:w.residents,hours:Math.min(24,Math.max(2,away/3600000)),
+        state:{posts:S.posts.slice(-6),groupMsgs:S.groupMsgs.slice(-6),memory:(S.memory||[]).slice(-10),trending:S.trending||[]}})});
+    clearTimeout(timer);if(!res.ok)throw new Error('townlive');
+    const data=await res.json();noteAi(data);
+    const spread=Math.min(Math.max(away,3600000),12*3600000);
+    const n=applyTownBundle(data.bundle,spread);
+    if(n){save();safe(renderStats);safe(renderFeed);toast(isEn()?'While you were away, the town kept chatting · '+n+' new':'你不在时，镇上自己热闹了一阵 · 新动态 '+n+' 条');}
+  }catch(e){/* 安静失败，ambient 仍会工作 */}
+  townCatchBusy=false;
+}
+setTimeout(townCatchUp,6000);
+window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(townCatchUp,3500);});
+
 let ambientBusy=false;
 async function ambientTick(){migrate();
 if(!S||!S.world||ambientBusy||document.hidden)return;
@@ -1108,7 +1154,7 @@ const mine=m.from===S.name;
 const r=world().residents.find(x=>x.name===m.from);
 return `<div style="display:flex;gap:8px;margin-bottom:12px;${mine?'flex-direction:row-reverse':''}">
 <div class="av" style="background:${mine?'#1f6f5c':(r?r.color:'#8a8175')};width:34px;height:34px;font-size:13px">${esc(m.from[0])}</div>
-<div style="max-width:72%">${mine?'':`<div style="font-size:11.5px;color:var(--muted);margin-bottom:2px">${esc(m.from)}</div>`}
+<div style="max-width:72%">${mine?'':`<div style="font-size:11.5px;color:var(--muted);margin-bottom:2px">${esc(m.from)}${m.at?' · '+new Date(m.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</div>`}
 <div style="background:${mine?'#1f6f5c':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid var(--line);border-radius:16px;padding:9px 13px;line-height:1.6;font-size:14.5px">${esc(m.text)}</div></div></div>`;
 }
 function showFriends(){
