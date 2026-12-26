@@ -201,7 +201,7 @@ Deno.serve(async(req)=>{
   ].filter(p=>p.key);
   if(!providers.length)return json(origin,503,{error:"not_configured"});
   let body:any;try{body=await req.json();}catch{return json(origin,400,{error:"bad_json"});}
-  const post=String(body.post||"").slice(0,500);
+  const post=String(body.post||"").slice(0,1000);
   const outLang=body.lang==="en"?"en":"zh";
   const langRule=outLang==="en"?"\nIMPORTANT: Write ALL generated text (reactions, ambient, dm, trending, choice, event) in natural English only. Keep resident names exactly as given in the name fields (Chinese names are identifiers), but no Chinese characters anywhere else. Hashtags in English.":"";
 
@@ -284,12 +284,28 @@ Input: ${JSON.stringify(texts)}`;
   const risk=Number(body.risk)||0;
   if(!post&&!ambientMode&&!chatMode)return json(origin,400,{error:"empty"});
   const residents=Array.isArray(body.residents)?body.residents.slice(0,16):[];
-  const chatPrompt=chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
+  // v191 好友私聊:按居民职业与行业认知详细解答;群聊仍是短句接话
+  const peerInfo=(chatMode&&body.peer&&body.peerInfo&&typeof body.peerInfo==="object")?body.peerInfo:null;
+  const peerName=String(body.peer||"").slice(0,20);
+  const peerResident=residents.find((r:any)=>r.name===peerName)||{};
+  const dmPrompt=(chatMode&&peerName)?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民${peerName}，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里一对一私聊。只让${peerName}一个人回复。
+你的档案：职业「${String(peerInfo?.role||peerResident.role||"居民").slice(0,40)}」，性格「${String(peerInfo?.trait||peerResident.trait||"").slice(0,80)}」${peerInfo?.bio?`，简介「${String(peerInfo.bio).slice(0,80)}」`:""}${peerInfo?.story?`，背景故事「${String(peerInfo.story).slice(0,300)}」`:""}。你和玩家的关系：${String(peerInfo?.bondLabel||"朋友").slice(0,10)}（好感${Number(peerInfo?.bond)||30}），越亲近越掏心窝子、越不藏私。
+镇上其他居民（只能用这些名字，可推荐玩家去问更对口的人）：${residents.map((r:any)=>`${r.name}（${r.role}）`).join("；")}
+小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).map((h:any)=>String(h).slice(0,400)).join("\n").slice(0,2500)}
+玩家刚说：「${post}」
+先判断玩家这句话属于哪一类，再按对应方式回复：
+1) 问的是你本行、本专业的问题（你的职业每天打交道的事）：立刻调动你这个行业的真实认知详细解答，像老师傅带徒弟、像朋友掏经验。讲清：为什么会这样（原理/行内门道）、具体怎么做（分步骤、给数字和经验值、先后顺序）、容易踩的坑（行内人一眼看穿的外行误区）、结合你自己店里/工作里的真实例子。可以用换行分段、用「第一…第二…」或短句排开，200-550字，把问题真正答透，不要敷衍成一两句。最后反问一句确认玩家的具体情况，方便接着帮他细化。
+2) 问的是和你职业沾边、或生活里能用上你经验的问题：从你的职业视角给实在建议，讲你行里的做法能怎么借鉴，100-300字，有具体细节。
+3) 问的是完全超出你行业、你确实不懂的问题：老实说这不是你的本行，别硬编、别装懂；凭生活经验聊两句看法，再推荐镇上最对口的那位居民去问（说清他为什么懂），语气自然。
+4) 只是闲聊、打招呼、聊心情家长里短：像真人微信聊天，口语短句10-70字，可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情），会反问、会自然岔到日常话题，不要长篇大论。
+共同要求：始终是${peerName}本人在说话——用你的性格口吻讲专业内容，带你职业的用词习惯和具体细节，不要变成客服腔、百科腔，不要说教，不要提及AI，不要自称AI助手。涉及健康医疗只给一般性生活建议、提醒不舒服去卫生所/医院当面看，不确诊不开药不报剂量；涉及钱和合同只讲经验和注意事项，不冒充专业人士下结论；危险或违法的事要劝阻并给正道办法。防复读：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，换角度换句式。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
+只输出 JSON：{"reactions":[{"name":"${peerName}","text":"回复（可含换行分段）","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null;
+  const chatPrompt=dmPrompt||(chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（职业：${r.role}，性格：${r.trait}）`).join("；")}
 小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。塌房风险 ${risk}%。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).join("\n").slice(0,1500)}
 玩家刚说：「${post}」
-要求：${body.peer?`只让${String(body.peer).slice(0,20)}一个人回复`:"让3-4位居民在群里接话"}。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-70字。防复读硬规则：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
-只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null;
+要求：让3-4位居民在群里接话。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧；谁被问到自己本行的问题，谁就多讲两句行内门道，其他人起哄补充。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-90字。防复读硬规则：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
+只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null);
   const prompt=chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 玩家：${String(body.player?.name||"玩家").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应）：${residents.map((r:any)=>`${r.name}（${r.role}，${r.trait}${r.news?"，小报/爆料号":""}）`).join("；")}
@@ -303,7 +319,7 @@ ${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自�
   async function attempt(p:any){
     const res=await fetch(p.url,{method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
-      body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.85,response_format:{type:"json_object"},max_tokens:chatMode?700:1500}),
+      body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.85,response_format:{type:"json_object"},max_tokens:(chatMode&&peerName)?1600:(chatMode?800:1500)}),
       signal:AbortSignal.timeout(p.timeout)});
     if(!res.ok){const d=(await res.text()).slice(0,200);throw new Error(p.name+"_"+res.status+":"+d);}
     const data=await res.json();

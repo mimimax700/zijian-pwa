@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=190" defer></script>
+<script src="./cloud.js?v=191" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2331,7 +2331,7 @@ const r=world().residents.find(x=>x.name===m.from);
 return `<div style="display:flex;gap:8px;margin-bottom:12px;${mine?'flex-direction:row-reverse':''}">
 ${avHtml(m.from,mine?'#1f6f5c':(r?r.color:'#8a8175'),'width:34px;height:34px;font-size:13px')}
 <div style="max-width:72%">${mine?'':`<div style="font-size:11.5px;color:var(--muted);margin-bottom:2px">${esc(m.from)}${m.at?' · '+new Date(m.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</div>`}
-<div style="background:${mine?'#1f6f5c':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid var(--line);border-radius:16px;padding:9px 13px;line-height:1.6;font-size:14.5px">${esc(m.text)}</div></div></div>`;
+<div style="background:${mine?'#1f6f5c':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid var(--line);border-radius:16px;padding:9px 13px;line-height:1.65;font-size:14.5px;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div></div></div>`;
 }
 function showFriends(){
 chatMode='friends';chatPeer=null;openPanel('好友');
@@ -2462,9 +2462,12 @@ S.groupMsgs.push({from:news.name,text:'欢迎 '+S.name+' 加入'+world().name+'�
 renderChat();
 };
 async function aiChat(peer,history,text){migrate();
-const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),60000);
+/* v191 私聊带上居民档案(职业/性格/简介/背景/好感),后端按职业专长详细解答 */
+const _pr=peer?world().residents.find(r=>r.name===peer):null;const _pst=_pr?(STORIES[_pr.name]||[]):[];
+const peerInfo=_pr?{name:_pr.name,role:_pr.role,trait:_pr.trait,bio:_pst[0]||'',story:_pst[1]||'',bond:bondOf(_pr.name),bondLabel:bondLabel(bondOf(_pr.name))}:null;
+const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),90000);
 const res=await fetch(FN_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},signal:ctrl.signal,
-body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'chat',peer:peer||'',world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[(S.story&&S.story.ch)||0]||{}).title||'镇志留名'})});
+body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'chat',peer:peer||'',peerInfo:peerInfo,world:world().name,player:{name:S.name,persona:S.persona},residents:world().residents,post:text,history:history,memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[(S.story&&S.story.ch)||0]||{}).title||'镇志留名'})});
 clearTimeout(timer);
 if(!res.ok)throw new Error('ai');
 const data=await res.json();noteAi(data);return data;
@@ -2478,7 +2481,7 @@ try{
 const hist=(S.dms[chatPeer]||[]).slice(-10).map(m=>m.from+'：'+m.text);
 const data=await aiChat(chatPeer,hist,text);
 const r=(data.reactions||[]).find(x=>x.name===chatPeer)||(data.reactions||[])[0];
-if(r&&r.text){S.dms[chatPeer].push({from:chatPeer,text:String(r.text).slice(0,300)});addBond(chatPeer,3);}
+if(r&&r.text){S.dms[chatPeer].push({from:chatPeer,text:String(r.text).slice(0,1500)});addBond(chatPeer,3);}
 }catch(e){noteLocalAi();S.dms[chatPeer].push({from:chatPeer,text:'嗯嗯，我在听呢。'});}$('#p-typing').classList.add('hidden');
 save();if(chatMode==='dm')renderChat();
 }else if(chatMode==='group'){
