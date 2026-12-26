@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=200" defer></script>
+<script src="./cloud.js?v=201" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1614,6 +1614,15 @@ function uid(){return Date.now()*1000+Math.floor(Math.random()*1000);}
 function isEn(){return (window.__zijianLang||localStorage.getItem('zijian-lang')||'zh')==='en';}
 function noteAi(data){if(!S)return;S.aiOnline=true;S.aiModel=String((data&&data._model)||'');S.aiProvider=String((data&&data._provider)||'');S.aiTier=String((data&&data._tier)||'');if(data&&data._switchedFrom&&data._switchedFrom!==data._provider)S.aiTier+='（已自动切换）';}
 function noteLocalAi(){if(!S)return;S.aiOnline=false;S.aiModel='';S.aiProvider='';S.aiTier='';}
+let __aiPingAt=0;
+async function aiPing(){if(!S||Date.now()-__aiPingAt<120000)return;__aiPingAt=Date.now();
+ try{const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),45000);
+  const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},body:JSON.stringify({mode:'ping'})});
+  clearTimeout(timer);if(!res.ok)throw new Error('ping');
+  const data=await res.json();noteAi(data);save();safe(renderStats);
+ }catch(_){noteLocalAi();safe(renderStats);}}
+setTimeout(()=>{if(location.hash==='#parallel')aiPing();},2500);
+window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(aiPing,1200);});
 function usedLines(){const u=new Set();try{(S.posts||[]).forEach(p=>{(p.comments||[]).forEach(c=>{u.add(String(c.text||''));(c.replies||[]).forEach(r=>u.add(String(r.text||'')));});});(S.groupMsgs||[]).forEach(m=>u.add(String(m.text||'')));(S.tplUsed||[]).forEach(x=>u.add(String(x)));}catch(e){}return u;}
 function pickFresh(arr,a){const used=usedLines();const fresh=(arr||[]).map(x=>String(x).replace('{a}',a||'')).filter(x=>x&&!used.has(x));if(!fresh.length)return null;const line=pick(fresh);try{S.tplUsed=[...(S.tplUsed||[]),line].slice(-80);}catch(e){}return line;}
 let commentDraft={postId:null,ci:null,ri:null,targetName:null,targetText:'',text:''};
@@ -1889,7 +1898,7 @@ function localReact(text){
 async function aiReact(text){migrate();
   try{
     const w=world();
-    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),60000);
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),110000);
     const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
       body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),world:w.name,player:{name:S.name,persona:S.persona},
@@ -2369,7 +2378,7 @@ async function townCatchUp(){
   localStorage.setItem(attemptKey,String(Date.now()));
   townCatchBusy=true;
   try{
-    const w=world();const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),60000);
+    const w=world();const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),110000);
     const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
       body:JSON.stringify({mode:'townlive',worldId:S.world,world:w.name,player:{name:S.name,persona:S.persona},residents:residentCast(16,null,''),hours:Math.min(24,Math.max(2,away/3600000)),
         state:{posts:S.posts.slice(-6),groupMsgs:S.groupMsgs.slice(-6),memory:(S.memory||[]).slice(-10),trending:S.trending||[],topicLog:(S.topicLog||[]).slice(-12),paperDate:S.paperDate||'',paperNo:S.paperNo||0,day:S.day,startDate:S.startDate||'',lastVisit:S.lastVisit||'',streak:S.streak||0}})});
@@ -2393,7 +2402,7 @@ S.ambientAt=Date.now();save();
 ambientBusy=true;
 try{
 const w=world();
-const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),50000);
+const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),100000);
 const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
 body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona},
