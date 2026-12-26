@@ -485,7 +485,7 @@ d.className='card post';
 d.style.cssText='background:#fdf8ec;border:1px solid #d8c9a3;border-radius:6px;box-shadow:0 4px 16px rgba(90,70,20,.12);font-family:serif';
 const seed=p.id||String(p.text).length*13;
 const headline=String(p.text).split(/[。！？]/)[0];
-d.innerHTML=`<div style="text-align:center;border-bottom:3px double #8a6d1f;padding-bottom:8px">
+d.innerHTML=`<div style="text-align:center;border-bottom:3px double #8a6d1f;padding-bottom:8px"><div class="news-av" style="display:flex;justify-content:center;margin-bottom:6px">${avHtml(p.name,p.color,'width:46px;height:46px')}</div>
 <div style="font-size:26px;font-weight:900;letter-spacing:.35em;color:#5c4a12">${esc(p.name)}</div>
 <div style="font-size:11px;color:#8a6d1f;letter-spacing:.2em;margin-top:2px">${esc(p.role)} · 号外 · 本报讯 · ${postDate(p)}</div></div>
 <div style="font-size:19px;font-weight:900;line-height:1.45;margin:12px 0 8px;color:#211d18">${esc(headline)}</div>
@@ -1152,7 +1152,7 @@ if(S){S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];}
 let chatMode=null,chatPeer=null;
 function openPanel(title){$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;}
 function closePanel(){$('#p-chat-panel').classList.add('hidden');chatMode=null;chatPeer=null;save();}
-$('#p-chat-back').onclick=()=>{$('#p-emoji-panel').classList.add('hidden');if(chatMode==='profile'){if(profileFrom==='friends')showFriends();else if(profileFrom==='group'){$('#group-btn').click();}else closePanel();}else if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
+$('#p-chat-back').onclick=()=>{$('#p-emoji-panel').classList.add('hidden');if(chatMode==='profile'){if(profileFrom==='friends')showFriends();else if(profileFrom==='group'){$('#group-btn').click();}else if(profileFrom==='dm'&&profilePrevPeer){openDM(profilePrevPeer);}else closePanel();}else if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
 function bubble(m){
 const mine=m.from===S.name;
 const r=world().residents.find(x=>x.name===m.from);
@@ -1178,10 +1178,10 @@ ${isF?`<button class="btn" style="padding:8px 16px" onclick="openDM('${r.name}')
 </div>`;}).join('');
 }
 
-let profileFrom=null;
+let profileFrom=null,profilePrevPeer=null;
 window.openProfile=function(name){
 if(!S)return;const r=world().residents.find(x=>x.name===name);if(!r)return;
-if(chatMode!=='profile')profileFrom=chatMode;
+if(chatMode!=='profile'){profileFrom=chatMode;profilePrevPeer=chatPeer;}
 chatMode='profile';chatPeer=name;openPanel(name+' · 主页');
 $('#p-p-chat-input-row').classList.add('hidden');$('#p-p-chat-input-row').style.display='none';
 const st=STORIES[name]||[r.trait,''];
