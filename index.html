@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=201" defer></script>
+<script src="./cloud.js?v=202" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1517,35 +1517,27 @@ worldsEl.appendChild(b);
 });
 
 function world(){return WORLDS.find(w=>w.id===(S&&S.world))||WORLDS[0];}
-function residentCast(limit,focus,text){const w=world();const all=w.residents;if(all.length<=limit)return all.map(r=>({name:r.name,role:r.role,org:r.org||'',trait:r.trait,duty:r.duty||'',news:!!r.news}));
+const CAST_CATS=[['shop','商铺民生',22,/老板|店|卖|厨师|面馆|烘焙|理发|五金|修车|修手机|摄影|房产|保险|快递|茶厂|木匠|书店|小卖部|花/],['family','家庭邻里',16,/奶奶|婆婆|宝妈|退休|棋友|守庙|戏曲|广播|老太太|全职妈妈|外出务工/],['factory','工厂企业',14,/厂|工人|质检|仓管|货车|电商|主播|会计|工头|建筑工|缝纫|电子工|纺织/],['school','学校教育',12,/校长|老师|幼师|教师/],['health','医疗健康',10,/医生|护士|药师|药店|村医|救护|卫生院|大夫/],['farm','农业乡土',10,/农|果园|鱼塘|养蜂|种粮|蔬菜|返乡|村/],['gov','公共治理',8,/镇长|政府|支书|民警|交警|网格|消防|环卫|银行|电工|水暖|律师|派出所/],['youth','学生青春',8,/学生|初中|高中|小学三年级|少女/]];
+function castCat(r){const t=(r.org||'')+(r.role||'')+(r.name||'');for(const c of CAST_CATS)if(c[3].test(t))return c;return CAST_CATS[1];}
+function residentCast(limit,focus,text){const w=world();const all=w.residents;const map=r=>({name:r.name,role:r.role,org:r.org||'',trait:r.trait,duty:r.duty||'',news:!!r.news,cat:castCat(r)[1],share:castCat(r)[2]});
+if(all.length<=limit)return all.map(map);
 const picked=[];const add=r=>{if(r&&!picked.some(x=>x.name===r.name)&&picked.length<limit)picked.push(r);};
 add(all.find(r=>r.name===focus));add(all.find(r=>r.news));
-Object.entries((S&&S.bonds)||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([n])=>add(all.find(r=>r.name===n)));
-if(text){const t=String(text);all.filter(r=>!r.news&&((r.role&&t.includes(r.role.slice(0,2)))||(r.org&&t.includes(r.org.slice(0,2)))||(r.duty&&r.duty.split(/[、和]/).some(k=>k.length>1&&t.includes(k.slice(0,2)))))).slice(0,5).forEach(add);}
-const pool=all.filter(r=>!r.news);const off=Math.floor(Date.now()/3600000)%pool.length;
-for(let i=0;i<pool.length&&picked.length<limit;i++)add(pool[(off+i)%pool.length]);
-return picked.map(r=>({name:r.name,role:r.role,org:r.org||'',trait:r.trait,duty:r.duty||'',news:!!r.news}));}
-
-function renderStats(){if(!S)return;calibrateDay();
-$('#st-fans').textContent=S.fans.toLocaleString();
-$('#st-rep').textContent=S.rep;
-$('#st-day').textContent='第 '+S.day+' 天';
-$('#st-world').textContent=world().name;
-$('#head-sub').textContent=S.name+' · '+S.persona+' · 住在'+world().name;
-$('#energy').textContent='今日精力 '+S.energy+'/8';
-const aura=S.aura||0;const lv=Math.floor(Math.sqrt(aura/50))+1;
-$('#st-aura').textContent='Lv.'+lv;
-const cur=(lv-1)*(lv-1)*50,next=lv*lv*50;
-$('#aura-fill').style.width=Math.min(100,Math.round((aura-cur)/(next-cur)*100))+'%';
-const tw=$('#town-weather');if(tw)tw.textContent=townWeather()+' · 第'+S.day+'天';
-const aiEl=$('#ai-status');if(aiEl)aiEl.textContent=S.aiOnline===null?'':(S.aiOnline?('✦ '+(isEn()?'Resident AI online':'居民 AI 在线')+(S.aiTier?' · '+S.aiTier:'')):('○ '+(isEn()?'Resident AI offline — will retry':'居民 AI 暂时离线 · 稍后自动重试')));
-updateRisk(0);const rl=$('#risk-label'),rf=$('#risk-fill');
-if(rl)rl.textContent=(S.risk<30?'低':S.risk<60?'中':'高')+' · '+S.risk+'%';
-if(rf){rf.style.width=S.risk+'%';rf.style.background=S.risk<30?'#1f6f5c':S.risk<60?'#c99a2e':'#c0392b';}
-const tr=$('#trending');tr.innerHTML='';
-renderStory();
-(S.trending||[]).slice(0,4).forEach(t=>{const c=document.createElement('span');c.textContent='🔥 '+t;c.style.cssText='background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600';tr.appendChild(c);});
-}
+// 久未露面优先：最近帖子/群聊作者降权
+const recent={};const bump=(n,w)=>{if(n)recent[n]=(recent[n]||0)+w;};
+((S&&S.posts)||[]).slice(-40).forEach((p,i)=>{bump(p.name,1+i/40);(p.comments||[]).forEach(c=>bump(c.name,.4));});
+((S&&S.groupMsgs)||[]).slice(-40).forEach((m,i)=>bump(m.from,.6+i/60));
+if(text){const t=String(text);all.filter(r=>!r.news&&((r.role&&t.includes(r.role.slice(0,2)))||(r.org&&t.includes(r.org.slice(0,2))))).slice(0,3).forEach(add);}
+Object.entries((S&&S.bonds)||{}).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([n])=>add(all.find(r=>r.name===n)));
+const pool=all.filter(r=>!r.news);const hour=Math.floor(Date.now()/3600000);
+const slots=Math.max(1,limit-picked.length);
+const quota=CAST_CATS.map(c=>({c,n:Math.max(1,Math.round(slots*c[2]/100))}));
+let total=quota.reduce((a,q)=>a+q.n,0);while(total>slots){const q=quota.filter(q=>q.n>1).sort((a,b)=>b.n-a.n)[0];if(!q)break;q.n--;total--;}
+for(const q of quota){pool.filter(r=>castCat(r)[0]===q.c[0]&&!picked.some(x=>x.name===r.name))
+.sort((a,b)=>((recent[a.name]||0)-(recent[b.name]||0))||(((pool.indexOf(a)+hour)%pool.length)-((pool.indexOf(b)+hour)%pool.length)))
+.slice(0,q.n).forEach(add);}
+pool.filter(r=>!picked.some(x=>x.name===r.name)).sort((a,b)=>(recent[a.name]||0)-(recent[b.name]||0)).forEach(add);
+return picked.map(map);}
 const __newsImgCache=new Map();
 /* v190 按新闻内容配图:关键词分类->不同场景插画,同文同图,异文异图 */
 const PAPER_SCENES=[

@@ -119,7 +119,36 @@ function calibrateDayState(state:any){if(!state||typeof state!=="object")return 
  state.day=Math.max(1,Math.round((Date.UTC(y2,m2-1,d2)-Date.UTC(y1,m1-1,d1))/864e5)+1);return state.day;}
 function bjToday(){const bj=new Date(Date.now()+8*3600_000);return {key:`${bj.getUTCFullYear()}-${bj.getUTCMonth()+1}-${bj.getUTCDate()}`,label:`${bj.getUTCMonth()+1}月${bj.getUTCDate()}日`};}
 
-function castOf(residents:any[],limit=16){if(residents.length<=limit)return residents;const news=residents.find((r:any)=>r.news);const pool=residents.filter((r:any)=>!r.news);const off=Math.floor(Date.now()/3600000)%pool.length;const out:any[]=[];if(news)out.push(news);for(let i=0;i<pool.length&&out.length<limit;i++)out.push(pool[(off+i)%pool.length]);return out;}
+
+// v202 80居民轮流发帖：类别侧重点+内容占比+久未露面优先
+const CAST_CATS:any[]=[
+ {key:"shop",label:"商铺民生",share:22,focus:"生意冷热、吃喝物价、手艺活儿、老客街坊",re:/老板|店|卖|厨师|面馆|烘焙|理发|五金|修车|修手机|摄影|房产|保险|快递|茶厂|木匠|书店|小卖部|花/},
+ {key:"family",label:"家庭邻里",share:16,focus:"家长里短、老人孩子、邻里人情、家里小事",re:/奶奶|婆婆|宝妈|退休|棋友|守庙|戏曲|广播|老太太|全职妈妈|外出务工|建筑工老杨/},
+ {key:"factory",label:"工厂企业",share:14,focus:"订单生产、车间日常、工资技能、工友故事",re:/厂|工人|质检|仓管|货车|电商|主播|会计|工头|建筑工|缝纫|电子工|纺织/},
+ {key:"school",label:"学校教育",share:12,focus:"课堂考试、孩子成长、老师日常、校园活动",re:/校长|老师|幼师|教师/},
+ {key:"health",label:"医疗健康",share:10,focus:"看病养生、义诊疫苗、夜班急诊、健康提醒",re:/医生|护士|药师|药店|村医|救护|卫生院|大夫/},
+ {key:"farm",label:"农业乡土",share:10,focus:"农时天气、收成销路、田间地头、看天吃饭",re:/农|果园|鱼塘|养蜂|种粮|蔬菜|返乡|村/},
+ {key:"gov",label:"公共治理",share:8,focus:"民生通知、便民办事、治安交通、镇上公共事",re:/镇长|政府|支书|民警|交警|网格|消防|环卫|银行|电工|水暖|律师|会计$|派出所/},
+ {key:"youth",label:"学生青春",share:8,focus:"学业社团、朋友梦想、少年心事、帮家里",re:/学生|初中|高中|小学三年级|少女/},
+];
+function castCat(r:any){const t=`${r.org||""}${r.role||""}${r.name||""}`;for(const c of CAST_CATS)if(c.re.test(t))return c;return CAST_CATS[1];}
+function castFocus(r:any){const c=castCat(r);return `${c.label}（占比约${c.share}%）：侧重${c.focus}`;}
+const SHARE_LINE="内容占比总盘（长期按此轮换，单轮尽量贴近）：商铺民生22%、家庭邻里16%、工厂企业14%、学校教育12%、医疗健康10%、农业乡土10%、公共治理8%、学生青春8%；镇小报每天一期单独算。";
+function castOf(residents:any[],limit=16,state:any=null){if(residents.length<=limit)return residents;const news=residents.find((r:any)=>r.news);const pool=residents.filter((r:any)=>!r.news);
+const recent=new Map<string,number>();const bump=(n:any,w:number)=>{if(n)recent.set(n,(recent.get(n)||0)+w);};
+(state?.posts||[]).slice(-40).forEach((p:any,i:number)=>{bump(p.name,1+i/40);(p.comments||[]).forEach((c:any)=>bump(c.name,.4));});
+(state?.groupMsgs||[]).slice(-40).forEach((m:any,i:number)=>bump(m.from,.6+i/60));
+const hour=Math.floor(Date.now()/3600000);const out:any[]=[];if(news)out.push(news);
+const slots=Math.max(1,limit-out.length);
+// 按占比配额逐类选角：类内久未露面优先，同分按小时轮换错开，保证80人轮流登场
+const quota=CAST_CATS.map(c=>({c,n:Math.max(1,Math.round(slots*c.share/100))}));
+let total=quota.reduce((a,q)=>a+q.n,0);while(total>slots){const q=quota.filter(q=>q.n>1).sort((a,b)=>b.n-a.n)[0];q.n--;total--;}
+for(const {c,n} of quota){const members=pool.filter((r:any)=>castCat(r).key===c.key&&!out.some((x:any)=>x.name===r.name));
+members.sort((a:any,b:any)=>((recent.get(a.name)||0)-(recent.get(b.name)||0))||(((pool.indexOf(a)+hour)%pool.length)-((pool.indexOf(b)+hour)%pool.length)));
+members.slice(0,n).forEach((r:any)=>{if(out.length<limit)out.push(r);});}
+const rest=pool.filter((r:any)=>!out.some((x:any)=>x.name===r.name)).sort((a:any,b:any)=>(recent.get(a.name)||0)-(recent.get(b.name)||0));
+for(const r of rest){if(out.length>=limit)break;out.push(r);}
+return out;}
 function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:number,topics:any[]=[],news:any[]=[]){
   const posts=(state?.posts||[]).slice(-6).map((p:any)=>`${p.name}：${String(p.text||"").slice(0,90)}`).join("\n");
   const group=(state?.groupMsgs||[]).slice(-6).map((m:any)=>`${m.from}：${String(m.text||"").slice(0,70)}`).join("\n");
@@ -133,7 +162,7 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const paperName=(residents.find((r:any)=>r.news)?.name)||"镇小报";
   const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期）：title 是头条标题；text 全文400-650字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（把上面一条现实时事改编成小镇正在发生的事，落到具体居民/店铺/街巷，写清对街坊生活的影响，不提新闻来源、不编标题外数字人名）、街坊（家长里短一件小事）、坊间（工作生意里的开心或烦心事）、生活（天气吃喝健康出行提醒，结合本轮话题）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」。paper 的头条不要和 posts 两条动态完全重复，posts 仍聊各自话题。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
   return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。玩家${player?.name||"玩家"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
-居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${r.trait}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":""}）`).join("；")}\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着玩家转；居民先过自己的日子，再与玩家产生交集。
+居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${r.trait}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；3条动态作者必须来自3个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着玩家转；居民先过自己的日子，再与玩家产生交集。
 小镇记忆：${memory}
 当前热搜：${trending}
 最近动态：\n${posts}\n大群最近：\n${group}
@@ -142,8 +171,8 @@ ${topicLine(topics)}
 ${newsLine(news)}
 任务：生成这一段时间居民自己发生的生活，话题要杂、要像真人过日子：${paperRule}
 1) fresh：一句话概括本轮最值得记的一件小事（可以是时事改编落到小镇的那件事，也可以是家长里短）；
-2) posts：2条居民动态，分别落在上面两个不同话题上（其中至多1条可由小报报道，另一条必须是普通居民聊自家/工作/心情的日常，不要两条都报道同一件事；若用了时事改编，只让其中1条或群聊承接，另一条聊完全无关的生活话题），每条带2-3条留言，至少1条留言有嵌套回复（居民互相回复、抬杠或接梗），留言贴合职业性格、口语、有具体细节，有开心有烦心，不要全是夸夸；
-3) group：大群里4-5条居民群聊，互相@接话，先聊其中一个话题、自然岔到另一个话题或时事改编那件事，有人起哄有人认真有人吐槽自家事，可偶尔惦记玩家但不要每条都提；
+2) posts：3条居民动态，分别落在上面三个不同话题上、作者来自3个不同类别（至多1条可由小报报道，其余必须是普通居民按各自侧重点聊自家/工作/心情的日常，不要报道同一件事；若用了时事改编，只让其中1条或群聊承接，其余聊完全无关的生活话题），每条带2-3条留言，至少1条留言有嵌套回复（居民互相回复、抬杠或接梗），留言贴合职业性格、口语、有具体细节，有开心有烦心，不要全是夸夸；
+3) group：大群里5-6条居民群聊，至少4个不同类别的人，互相@接话，先聊其中一个话题、自然岔到另一个话题或时事改编那件事，有人起哄有人认真有人吐槽自家事，可偶尔惦记玩家但不要每条都提；
 4) trending：3个热搜词条带#，分别来自不同话题，不要三个都围着同一件事；5) memory：一句值得记住的后续（记人物和事，不要记话题名）。
 防复读：不得照抄最近动态/群聊原句，不得同义改写，不得同开头；禁用套话：我在听呢、说得好、慢慢来、你辛苦了。不要提AI。
 只输出JSON：{"fresh":"...","paper":{"title":"头条标题","text":"小报全文"}或null,"posts":[{"name":"居民名","text":"动态","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"被回复者","text":"回复"}]}]}],"group":[{"name":"居民名","text":"群聊"}],"trending":["#词条"],"memory":"..."}`;
@@ -151,7 +180,7 @@ ${newsLine(news)}
 function validBundle(b:any,residents:any[]){
   const names=new Set(residents.map((r:any)=>r.name));
   if(!b||!Array.isArray(b.posts)||!b.posts.length||!Array.isArray(b.group)||!b.group.length)return false;
-  b.posts=b.posts.filter((p:any)=>names.has(p?.name)&&String(p?.text||"").trim()).slice(0,2);
+  b.posts=b.posts.filter((p:any)=>names.has(p?.name)&&String(p?.text||"").trim()).slice(0,3);
   b.group=b.group.filter((m:any)=>names.has(m?.name)&&String(m?.text||"").trim()).slice(0,6);
   b.posts.forEach((p:any)=>{p.text=String(p.text).slice(0,300);p.comments=(Array.isArray(p.comments)?p.comments:[]).filter((c:any)=>names.has(c?.name)&&String(c?.text||"").trim()).slice(0,4).map((c:any)=>({name:c.name,text:String(c.text).slice(0,200),replies:(Array.isArray(c.replies)?c.replies:[]).filter((r:any)=>names.has(r?.name)&&String(r?.text||"").trim()).slice(0,3).map((r:any)=>({name:r.name,to:String(r.to||c.name),text:String(r.text).slice(0,200)}))}));});
   b.group=b.group.map((m:any)=>({name:m.name,text:String(m.text).slice(0,200)}));
@@ -308,9 +337,9 @@ Input: ${JSON.stringify(texts)}`;
         if(now-(Date.parse(row.updated_at)||0)>30*86400_000){results.push({skip:"stale"});continue;}
         try{
           const hours=Math.min(24,Math.max(1,(now-(lastLive||Date.parse(row.updated_at)||now))/3600_000));
-          const topics=pickTopics(Array.isArray(st.topicLog)?st.topicLog:[],2,w.name+row.user_id);
+          const topics=pickTopics(Array.isArray(st.topicLog)?st.topicLog:[],3,w.name+row.user_id);
           const news=await fetchNews();
-          const bundle=await genBundle(providers,townPrompt(w.name,castOf(w.residents),{name:st.name,persona:st.persona},st,hours,topics,news),w.residents);
+          const bundle=await genBundle(providers,townPrompt(w.name,castOf(w.residents,16,st),{name:st.name,persona:st.persona},st,hours,topics,news),w.residents);
           bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
           const count=applyBundle(st,bundle,w.residents,now,50*60_000);
           const upd=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(row.updated_at),
@@ -324,7 +353,7 @@ Input: ${JSON.stringify(texts)}`;
     const w=TOWN_WORLDS[String(body.worldId||"town")]||TOWN_WORLDS.town;
     const residents=Array.isArray(body.residents)&&body.residents.length?body.residents.slice(0,16):w.residents;
     try{
-      const topics=pickTopics(Array.isArray(body.state?.topicLog)?body.state.topicLog:[],2,String(body.world||w.name));
+      const topics=pickTopics(Array.isArray(body.state?.topicLog)?body.state.topicLog:[],3,String(body.world||w.name));
       const news=await fetchNews();
       const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news),residents);
       bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
@@ -364,7 +393,7 @@ Input: ${JSON.stringify(texts)}`;
 只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null);
   const prompt=chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 玩家：${String(body.player?.name||"玩家").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
-居民名单（只能用这些名字回应）：${residents.map((r:any)=>`${r.name}（${r.role}，${r.trait}${r.news?"，小报/爆料号":""}）`).join("；")}
+居民名单（只能用这些名字回应，已按占比配额+久未露面排轮值，排前面的优先当本轮主角）：${residents.map((r:any)=>`${r.name}（${r.role}，${r.trait}${r.news?"，小报/爆料号":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}
 小镇记忆（延续人物关系和未完的故事线，自然提起旧事）：${memory}\n今日天气/节日：${weather}，ambient/trending 要带上这个氛围。塌房风险 ${risk}%（高时小报更犀利、居民更敢质疑；低时更捧场）。\n最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
 ${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让一位居民主动发一条自己的动态，落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着玩家转）；其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'玩家刚发了一条帖子：「'+post+'」'}
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述玩家原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
