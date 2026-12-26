@@ -210,6 +210,35 @@ function mentionRule(info:any,scope:string){
   if(info?.due)return `\n【提到${name}·本轮必须】已经有一阵子没人在话题里提到${name}了。本轮${scope}里必须恰好有一处自然提到${name}（只提一次，不要每条都提）：可以是想起对方最近说过的话、路过对方常去的地方顺口念叨、做了好吃的想喊对方、拿对方的小习惯打趣、好奇对方今天在忙什么、把镇上新鲜事想讲给对方听。优先放在留言或群聊里接话，动态正文只有话题真和对方有关时才提；要像街坊邻里惦记一个真人，带具体细节，不要写成汇报、不要硬@、不要夸张表白。其他动态/留言/群聊继续聊居民自己的日子。`;
   return `\n【提到${name}·本轮克制】最近已经有人提到过${name}，本轮${scope}不要再提他的名字，居民先过自己的日子，避免所有人围着玩家转。`;
 }
+
+/* v215 现实天气系统:按真实日期+季节,3天一个天气过程(来临/最盛/减弱),有风和日丽也有狂风暴雨;
+   农情随季节与天气丰歉(丰收/积水/旱情),极端天气推高塌房风险。前端与后端同一算法,同一天全镇同一片天。 */
+function __clHash(n){let x=(n^0x9e3779b9)>>>0;x=Math.imul(x^(x>>>16),2246822519);x^=x>>>13;x=Math.imul(x,3266489917);x^=x>>>16;return (x>>>0)/4294967296;}
+const __CLIMATES={
+spring:[['风和日丽','☀️',2,3,0,'微风','田里返青，播种正忙'],['风和日丽','☀️',2,3,0,'微风','桃花开了，春耕顺利'],['春雨绵绵','🌧️',1,2,1,'东风3级','春雨贵如油，墒情正好'],['倒春寒','🥶',0,1,2,'北风5级','果树怕冻，夜里要熏烟防霜'],['大风扬沙','🌪️',0,1,2,'西北风6级','地膜被掀，苗子吃沙'],['雷阵雨','⛈️',1,2,2,'阵风6级','雨急沟满，低洼地积水'],['阴冷','☁️',0,1,1,'北风3级','苗长得慢，老人添衣'],['多云','🌤️',2,3,0,'微风','不冷不热，赶集好天'],['晴','☀️',2,3,0,'微风','晒种育苗，河边洗菜的人多']],
+summer:[['晴热','☀️',2,3,1,'南风2级','麦子灌浆，瓜果上糖'],['风和日丽','🌤️',2,3,0,'微风','夏收晾晒正好'],['闷热','🥵',1,2,1,'无风','人畜都蔫，夜里睡不踏实'],['雷阵雨','⛈️',1,2,2,'阵风7级','雨后凉快，排水沟哗哗响'],['暴雨','🌧️',0,1,3,'东风6级','河水上涨，田里抢排防涝'],['狂风暴雨','🌀',0,1,3,'东北风8级','大棚加固，广告牌撤下，河堤巡查'],['干旱酷热','🔥',0,1,3,'热风3级','井水下降，轮流浇地抗旱'],['连阴雨','🌦️',1,2,2,'东风3级','晾不干衣裳，麦子怕霉'],['多云','🌤️',2,3,0,'南风2级','不晒人，孩子河边玩水'],['晴','☀️',2,3,1,'微风','西瓜上市，冰棍摊排队']],
+autumn:[['秋高气爽','☀️',2,3,0,'微风','秋收正忙，晒场金黄'],['风和日丽','🌤️',2,3,0,'微风','果子熟透，赶集的人多'],['连阴雨','🌧️',1,2,2,'东风3级','玉米晾不干，抢收抢烘'],['寒潮大风','🌬️',0,1,2,'西北风7级','一夜入冬，大棚扣膜'],['晨雾','🌫️',1,2,1,'无风','高速慢行，菜叶带露'],['秋旱','🍂',0,1,2,'干风3级','冬小麦播种等雨'],['暴雨','🌧️',0,1,3,'东风6级','晚秋暴雨反常，低洼地被淹'],['多云','🌤️',2,3,0,'微风','桂花香，晒红薯干'],['晴','☀️',2,3,0,'微风','收尾秋收，秸秆还田']],
+winter:[['晴冷','☀️',1,2,1,'北风3级','冬藏时节，大棚里绿油油'],['风和日丽','🌤️',2,3,0,'微风','晒被子，老人巷口晒太阳'],['寒潮','🥶',0,1,3,'北风7级','水管防冻，老人少出门'],['大雪','❄️',1,2,2,'北风4级','瑞雪兆丰年，扫雪保畅通'],['暴雪大风','🌨️',0,1,3,'北风8级','封路预警，牲口添料保暖'],['阴冷','☁️',0,1,1,'北风3级','煤炉生起来，防一氧化碳'],['雾霾','😷',0,1,2,'无风','能见度低，口罩戴好'],['多云','🌤️',1,2,0,'微风','不算冷，集市热闹'],['晴','☀️',2,3,0,'微风','晒腊肉，准备年货']]};
+function townClimate(at){const d=new Date((at||Date.now())+8*3600_000);const y=d.getUTCFullYear(),m=d.getUTCMonth()+1,day=d.getUTCDate();
+const season=m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';
+const dayNo=Math.floor(Date.UTC(y,m-1,day)/86400_000);const ep=Math.floor(dayNo/3),phase=dayNo-ep*3;
+const pool=__CLIMATES[season];const c=pool[Math.floor(__clHash(ep*7+11)*pool.length)];
+const base={spring:[8,20],summer:[24,35],autumn:[10,24],winter:[-3,7]}[season];
+const swing=Math.round((__clHash(dayNo*13+5)-0.5)*6)+(c[4]>=2?-3:c[4]===0?2:0);
+const hi=base[1]+swing,lo=Math.min(hi-3,base[0]+swing+Math.round(__clHash(dayNo*17)*3));
+const stage=c[4]>=2?['来临','最盛','减弱'][phase]:['','持续','转晴'][phase];
+/* 年景:14天一块决定丰歉底色,极端天气再修正——有丰收也有灾荒,但灾荒是过程不是常态 */
+const yearLuck=__clHash(Math.floor(dayNo/14)*31+3);
+let farm=c[6];
+if(season==='autumn'&&c[4]===0&&yearLuck>0.45)farm='大丰收，晒场堆满，粮站排队交粮';
+else if(season==='summer'&&c[4]===0&&yearLuck>0.55)farm='夏粮丰收，收割机连轴转';
+else if(c[0].includes('旱')&&yearLuck<0.4)farm='旱情加重，有灾荒苗头，镇上组织抗旱保苗';
+else if(c[4]>=3&&yearLuck<0.35)farm=c[6]+'，部分田块受灾，镇上登记救助';
+return {season,name:c[0],emoji:c[1],mood:c[2],sev:c[4],wind:c[5],farm,lo,hi,stage,
+text:c[1]+' '+c[0]+(stage?'（'+stage+'）':'')+' · '+lo+'~'+hi+'℃ · '+c[5]+' · 农情：'+farm};}
+
+function weatherRule(){const cl=townClimate();const hard=cl.sev>=2;
+return `现实天气系统（全镇同一片天，必须遵守）：今天${cl.text}。天气是真实生活的一部分：${hard?'极端天气正在影响全镇——至少1条动态和群聊里要有具体连锁反应（农户抢排/抗旱/防冻、商铺关门或生意变化、学校通知、交警电工消防出动、医院老人孩子就诊、快递停运、老人添衣、屋顶漏雨塌房风险上升），按各自职业反应，不要人人只喊一句天气真差；其余动态仍过自己的日子。':'好天气/平常天气自然带过即可（晒被子、赶集、播种收割、散步、晾衣裳），不要每条都提天气。'}农情要落到实处：丰收时粮站/晒场/果园热闹、价格话题；灾荒苗头时抗旱救助、互帮互助、镇政府组织，写出宽容友爱，不要渲染绝望。季节与温度必须对得上（${cl.lo}~${cl.hi}℃），不许冬天写酷热、夏天写暴雪。`;}
 function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:number,topics:any[]=[],news:any[]=[],postCount=hourlyTarget(),mention:any=null){
   const posts=(state?.posts||[]).slice(-6).map((p:any)=>`${p.name}：${String(p.text||"").slice(0,90)}`).join("\n");
   const group=(state?.groupMsgs||[]).slice(-6).map((m:any)=>`${m.from}：${String(m.text||"").slice(0,70)}`).join("\n");
@@ -225,7 +254,7 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文450-700字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提玩家硬提，只有与本轮话题自然相关时才可顺带提玩家一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
   return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。玩家${player?.name||"玩家"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${r.trait}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着玩家转；居民先过自己的日子，再与玩家产生交集。
-${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
+${weatherRule()}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
 小镇记忆：${memory}
 当前热搜：${trending}
 最近动态：\n${posts}\n大群最近：\n${group}
@@ -463,7 +492,7 @@ Input: ${JSON.stringify(texts)}`;
   const ambNews=ambientMode?await fetchNews():[];
   const chatMode=body.mode==="chat";
   const memory=(Array.isArray(body.memory)?body.memory.slice(-12):[]).join("；").slice(0,1200);
-  const weather=String(body.weather||"").slice(0,60);
+  const weather=String(body.weather||townClimate().text).slice(0,220);
   const risk=Number(body.risk)||0;
   if(!post&&!ambientMode&&!chatMode)return json(origin,400,{error:"empty"});
   const residents=Array.isArray(body.residents)?body.residents.slice(0,16):[];
@@ -474,7 +503,7 @@ Input: ${JSON.stringify(texts)}`;
   const dmPrompt=(chatMode&&peerName)?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民${peerName}，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里一对一私聊。只让${peerName}一个人回复。
 你的档案：职业「${String(peerInfo?.role||peerResident.role||"居民").slice(0,40)}」，性格「${String(peerInfo?.trait||peerResident.trait||"").slice(0,80)}」${peerInfo?.bio?`，简介「${String(peerInfo.bio).slice(0,80)}」`:""}${peerInfo?.story?`，背景故事「${String(peerInfo.story).slice(0,300)}」`:""}。你和玩家的关系：${String(peerInfo?.bondLabel||"朋友").slice(0,10)}（好感${Number(peerInfo?.bond)||30}），越亲近越掏心窝子、越不藏私。
 镇上其他居民（只能用这些名字，可推荐玩家去问更对口的人）：${residents.map((r:any)=>`${r.name}（${r.role}）`).join("；")}
-小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).map((h:any)=>String(h).slice(0,400)).join("\n").slice(0,2500)}
+小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).map((h:any)=>String(h).slice(0,400)).join("\n").slice(0,2500)}
 玩家刚说：「${post}」
 先判断玩家这句话属于哪一类，再按对应方式回复：
 1) 问的是你本行、本专业的问题（你的职业每天打交道的事）：立刻调动你这个行业的真实认知详细解答，像老师傅带徒弟、像朋友掏经验。讲清：为什么会这样（原理/行内门道）、具体怎么做（分步骤、给数字和经验值、先后顺序）、容易踩的坑（行内人一眼看穿的外行误区）、结合你自己店里/工作里的真实例子。可以用换行分段、用「第一…第二…」或短句排开，200-550字，把问题真正答透，不要敷衍成一两句。最后反问一句确认玩家的具体情况，方便接着帮他细化。
@@ -485,7 +514,7 @@ Input: ${JSON.stringify(texts)}`;
 只输出 JSON：{"reactions":[{"name":"${peerName}","text":"回复（可含换行分段）","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null;
   const chatPrompt=dmPrompt||(chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}职业：${r.role}，性格：${r.trait}${r.duty?"，职责："+r.duty:""}）`).join("；")}
-小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。塌房风险 ${risk}%。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).join("\n").slice(0,1500)}
+小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。${weatherRule()}塌房风险 ${risk}%。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).join("\n").slice(0,1500)}
 玩家刚说：「${post}」
 要求：让3-4位居民在群里接话。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧；谁被问到自己本行的问题，谁就多讲两句行内门道，其他人起哄补充。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-90字。防复读硬规则：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
 只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null);
@@ -493,7 +522,7 @@ Input: ${JSON.stringify(texts)}`;
   const prompt=chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 玩家：${String(body.player?.name||"玩家").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应，已按占比配额+久未露面排轮值，排前面的优先当本轮主角）：${residents.map((r:any)=>`${r.name}（${r.role}，${r.trait}${r.news?"，小报/爆料号":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}
-小镇记忆（延续人物关系和未完的故事线，自然提起旧事）：${memory}\n今日天气/节日：${weather}，ambient/trending 要带上这个氛围。塌房风险 ${risk}%（高时小报更犀利、居民更敢质疑；低时更捧场）。\n最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
+小镇记忆（延续人物关系和未完的故事线，自然提起旧事）：${memory}\n今日天气/节日：${weather}。${weatherRule()}塌房风险 ${risk}%（高时小报更犀利、居民更敢质疑；低时更捧场）。\n最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
 ${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着玩家转）；'+playerContext({name:body.player?.name,persona:body.player?.persona,day:body.day,streak:body.streak,bonds:body.bondsObj||{},posts:body.recentPosts||[]},body.player||{})+'。'+mentionRule(ambMention,'ambient动态或reactions留言')+'其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'玩家刚发了一条帖子：「'+post+'」'}
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述玩家原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
 同时根据帖子质量和话题性给出声望变化 repDelta（-8到+8整数）和关注者变化 fansDelta（-50到+300整数）。
