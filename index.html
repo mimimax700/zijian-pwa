@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=191" defer></script>
+<script src="./cloud.js?v=192" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1053,6 +1053,10 @@ textarea{resize:none;min-height:84px;line-height:1.65}
 .composer.open textarea{box-shadow:none}
 #composer,#p-reply-bar{--teal:#1f6f5c;--line:#e7dfd2;--muted:#8a8175;--ink:#211d18;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;transition:bottom .18s ease}
 body:not(.parallel-open) #composer,body:not(.parallel-open) #p-reply-bar{display:none!important}
+/* v192 私信/群聊等面板打开时隐藏绿色+,不遮发送 */
+body.p-panel-open #composer{display:none!important}
+#p-chat-send{flex:none;white-space:nowrap}
+#p-chat-input{min-width:0}
 #composer-close{border:0;background:none;font:inherit;font-size:16px;color:var(--muted);cursor:pointer;padding:8px 12px;min-height:40px}
 .hidden{display:none!important}
 .energy{font-size:12.5px;color:var(--muted)}
@@ -2322,8 +2326,8 @@ setInterval(()=>{if(Math.random()<0.9)ambientTick();},60000);
 window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(ambientTick,1500);});
 if(S){S.friends=S.friends||[];S.dms=S.dms||{};S.groupMsgs=S.groupMsgs||[];}
 let chatMode=null,chatPeer=null;
-function openPanel(title){$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;}
-function closePanel(){$('#p-chat-panel').classList.add('hidden');chatMode=null;chatPeer=null;save();}
+function openPanel(title){document.body.classList.add('p-panel-open');try{closeTownComposer();}catch(e){}$('#plus-menu')?.classList.add('hidden');$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;}
+function closePanel(){document.body.classList.remove('p-panel-open');$('#p-chat-panel').classList.add('hidden');chatMode=null;chatPeer=null;save();}
 $('#p-chat-back').onclick=()=>{$('#p-emoji-panel').classList.add('hidden');if(chatMode==='paper'){closePaper();}else if(chatMode==='profile'){if(profileFrom==='paper'&&paperPostId){openPaper(paperPostId);}else if(profileFrom==='friends')showFriends();else if(profileFrom==='group'){$('#group-btn').click();}else if(profileFrom==='dm'&&profilePrevPeer){openDM(profilePrevPeer);}else closePanel();}else if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
 function bubble(m){
 const mine=m.from===S.name;
