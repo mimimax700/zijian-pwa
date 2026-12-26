@@ -517,10 +517,12 @@ Input: ${JSON.stringify(texts)}`;
 4) 只是闲聊、打招呼、聊心情家长里短：像真人微信聊天，口语短句，最多两三句、总共不超过80字，可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情），会反问一句、会自然岔到日常话题；闲聊时绝不分段、绝不列条、绝不长篇大论，专业劲儿只留给正经提问。
 共同要求：始终是${peerName}本人在说话——用你的性格口吻讲专业内容，带你职业的用词习惯和具体细节，不要变成客服腔、百科腔，不要说教，不要提及AI，不要自称AI助手。涉及健康医疗只给一般性生活建议、提醒不舒服去卫生所/医院当面看，不确诊不开药不报剂量；涉及钱和合同只讲经验和注意事项，不冒充专业人士下结论；危险或违法的事要劝阻并给正道办法。防复读：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，换角度换句式。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
 只输出 JSON：{"reactions":[{"name":"${peerName}","text":"回复（可含换行分段）","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null;
+  const mentions=(chatMode&&Array.isArray(body.mentions))?body.mentions.map((n:any)=>String(n).slice(0,20)).filter((n:string)=>n==="所有人"||residents.some((r:any)=>r.name===n)).slice(0,4):[];
+  const mentionRuleGroup=mentions.length?`\n【群聊@人】玩家在群里@了：${mentions.join("、")}。${mentions.includes("所有人")?"这是@所有人：让3-4位不同居民都回应，像群里被点名一样热闹。":"被@的每一位必须亲自回复、排在reactions最前面，直接回应玩家对他说的话（可带@玩家名字），不许让别人替他答；其他居民再在后面接话起哄补充，总共3-4条。"}`:"";
   const chatPrompt=dmPrompt||(chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}职业：${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}）`).join("；")}
 小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}塌房风险 ${risk}%。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).join("\n").slice(0,1500)}
-玩家刚说：「${post}」
+玩家刚说：「${post}」${mentionRuleGroup}
 要求：让3-4位居民在群里接话。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧；谁被问到自己本行的问题，谁就多讲两句行内门道，其他人起哄补充。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-90字。防复读硬规则：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
 只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null);
   const ambMention=ambientMode?((body.mention&&body.mention.name)?body.mention:mentionInfo({name:body.player?.name,posts:body.recentPosts||[],groupMsgs:body.recentGroup||[]},body.player?.name)):null;
