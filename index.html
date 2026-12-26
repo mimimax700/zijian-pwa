@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=194" defer></script>
+<script src="./cloud.js?v=195" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2352,6 +2352,61 @@ let chatMode=null,chatPeer=null;
 function openPanel(title){document.body.classList.add('p-panel-open');try{closeTownComposer();}catch(e){}$('#plus-menu')?.classList.add('hidden');$('#p-chat-panel').classList.remove('hidden');$('#p-chat-title').textContent=title;}
 function closePanel(){document.body.classList.remove('p-panel-open');$('#p-chat-panel').classList.add('hidden');chatMode=null;chatPeer=null;save();}
 $('#p-chat-back').onclick=()=>{$('#p-emoji-panel').classList.add('hidden');if(chatMode==='paper'){closePaper();}else if(chatMode==='profile'){if(profileFrom==='paper'&&paperPostId){openPaper(paperPostId);}else if(profileFrom==='friends')showFriends();else if(profileFrom==='group'){$('#group-btn').click();}else if(profileFrom==='dm'&&profilePrevPeer){openDM(profilePrevPeer);}else closePanel();}else if(chatMode==='dm'||chatMode==='group'){showFriends();}else closePanel();};
+
+/* v195 左边缘右滑返回上一页: 面板/主页/小报/私聊/群聊按原返回逻辑, 广场滑回字间; 只认左边缘起手+横向占优, 不抢竖向滚动 */
+(function(){
+const panel=$('#p-chat-panel');
+const hint=document.createElement('div');
+hint.textContent='‹';hint.setAttribute('aria-hidden','true');
+hint.style.cssText='position:fixed;left:0;top:50%;transform:translate(-100%,-50%);z-index:10001;width:34px;height:64px;border-radius:0 32px 32px 0;background:rgba(31,111,92,.92);color:#fff;font-size:26px;font-weight:800;display:grid;place-items:center;pointer-events:none;opacity:0;box-shadow:4px 0 18px rgba(33,29,24,.25)';
+document.body.appendChild(hint);
+let st=null;
+function panelOpen(){return panel&&!panel.classList.contains('hidden');}
+function inParallel(){return location.hash==='#parallel';}
+function reset(anim){if(panel){panel.style.transition=anim?'transform .22s ease':'none';panel.style.transform='';panel.style.boxShadow='';setTimeout(()=>{if(panel)panel.style.transition='';},240);}hint.style.transition=anim?'transform .22s ease,opacity .22s ease':'none';hint.style.transform='translate(-100%,-50%)';hint.style.opacity='0';}
+function goBack(){
+  const emoji=$('#p-emoji-panel');if(emoji&&!emoji.classList.contains('hidden')){emoji.classList.add('hidden');return;}
+  const rb=$('#p-reply-bar');if(rb&&!rb.classList.contains('hidden')&&window.closeReplyBar){closeReplyBar();return;}
+  const comp=$('#composer');if(comp&&comp.classList.contains('open')&&window.closeTownComposer){closeTownComposer();return;}
+  if(panelOpen()){$('#p-chat-back').click();return;}
+  if(inParallel()){history.replaceState(null,'',location.pathname+location.search);maybeShow();window.scrollTo(0,0);}
+}
+document.addEventListener('touchstart',e=>{
+  if(!inParallel()||e.touches.length!==1)return;
+  const t=e.touches[0];if(t.clientX>28)return;
+  const wc=$('#world-confirm');if(wc&&!wc.classList.contains('hidden'))return;
+  st={x:t.clientX,y:t.clientY,lx:t.clientX,lt:Date.now(),vx:0,active:false,dead:false};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!st||e.touches.length!==1)return;
+  const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y,now=Date.now();
+  if(now>st.lt)st.vx=(t.clientX-st.lx)/(now-st.lt);
+  st.lx=t.clientX;st.lt=now;
+  if(!st.active){
+    if(Math.abs(dy)>14&&Math.abs(dy)>=Math.abs(dx)){st.dead=true;st=null;return;}
+    if(dx>12&&dx>Math.abs(dy)*1.4)st.active=true;else return;
+  }
+  if(dx<=0){reset(false);return;}
+  e.preventDefault();
+  const d=Math.min(dx,innerWidth);
+  if(panelOpen()){panel.style.transition='none';panel.style.transform='translateX('+d+'px)';panel.style.boxShadow='-12px 0 32px rgba(33,29,24,.22)';}
+  const k=Math.min(1,d/90);
+  hint.style.transition='none';hint.style.opacity=String(.35+.65*k);
+  hint.style.transform='translate('+(-100+100*k)+'%,-50%) scale('+(0.85+0.3*k)+')';
+},{passive:false});
+function end(e){
+  if(!st)return;const was=st.active,dx=st.lx-st.x,vx=st.vx;st=null;
+  if(!was)return;
+  if(dx>80||(dx>36&&vx>0.45)){
+    if(panelOpen()){panel.style.transition='transform .18s ease';panel.style.transform='translateX(100%)';setTimeout(()=>{goBack();reset(false);},170);}
+    else{reset(true);goBack();}
+    hint.style.transition='transform .18s ease,opacity .18s ease';hint.style.transform='translate(-100%,-50%)';hint.style.opacity='0';
+  }else reset(true);
+}
+document.addEventListener('touchend',end,{passive:true});
+document.addEventListener('touchcancel',()=>{st=null;reset(true);},{passive:true});
+window.__swipeBack=goBack;
+})();
 function bubble(m){
 const mine=m.from===S.name;
 const r=world().residents.find(x=>x.name===m.from);
