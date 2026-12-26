@@ -1913,6 +1913,25 @@ async function aiReact(text){migrate();
 }
 
 
+let __ensureReplyBusy=false;
+async function ensureMyPostReplies(){if(__ensureReplyBusy||!S||!S.posts)return;
+ if(location.hash!=='#parallel'&&!location.pathname.endsWith('parallel.html'))return;
+ const mine=[...S.posts].reverse().find(x=>x&&x.mine&&String(x.text||'').trim()&&!(x.comments&&x.comments.length)&&Date.now()-(Number(x.at)||0)<7*86400000);
+ if(!mine)return;__ensureReplyBusy=true;
+ try{const data=await aiReact(String(mine.text).slice(0,1000));
+  if(data&&data._ai&&data.reactions&&data.reactions.length){
+   let likes=0;
+   for(const r of data.reactions.slice(0,5)){const resident=world().residents.find(x=>x.name===r.name)||{name:r.name||'居民',role:'居民',color:'#8a8175'};
+    likes+=Number(r.likes)||0;
+    (mine.comments=mine.comments||[]).push({name:resident.name,role:resident.role,color:resident.color,news:!!resident.news,text:String(r.text||'').slice(0,300),likes:Number(r.likes)||0});
+    S.history.push(resident.name+'：'+String(r.text||'').slice(0,80));if(!resident.news)addBond(resident.name,2);}
+   mine.likes=(Number(mine.likes)||0)+likes;
+   if(Array.isArray(data.trending)&&data.trending.length)S.trending=data.trending.slice(0,4);
+   save();safe(renderStats);safe(renderFeed);toast('居民回复了你的状态');
+  }
+ }catch(_){}finally{__ensureReplyBusy=false;}}
+setTimeout(ensureMyPostReplies,4000);
+window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(ensureMyPostReplies,3000);});
 let townImageData='';
 window.pickTownImage=function(input){const f=input.files&&input.files[0];input.value='';if(!f)return;
 if(!f.type.startsWith('image/')){toast('请选择图片文件');return;}
