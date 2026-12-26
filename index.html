@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v223 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v224 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=223" defer></script>
+<script src="./cloud.js?v=224" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1062,6 +1062,18 @@ body.p-panel-open #p-back-top,body.p-panel-open #p-reply-bar{display:none!import
 @media(min-width:900px){#p-chat-backdrop{display:none!important}}
 #p-chat-panel{box-shadow:0 100vh 0 #fffdf8,0 -100vh 0 #fffdf8}
 #p-chat-send{flex:none;white-space:nowrap}
+/* v224 页面居中:整页宽度锁死视口,左右边距对称;主页按钮收窄不再把卡片撑出右边 */
+@media(max-width:640px){
+.shell,.main,.main-inner{width:100%;max-width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
+.main-inner{padding-left:13px;padding-right:13px}
+.screen{max-width:100%}
+#screen-user .panel{width:100%;max-width:100%;box-sizing:border-box}
+#screen-user .profile-cover{width:100%}
+#screen-user .profile-header{gap:10px}
+#screen-user .profile-header>span{display:flex;gap:8px;min-width:0;flex:0 1 auto;justify-content:flex-end}
+#screen-user .msg-btn,#screen-user .follow-btn{margin-left:0;padding:8px 13px;font-size:13.5px;white-space:nowrap;flex:none}
+.mobile-nav{left:12px;right:12px;width:auto}
+}
 #p-chat-input{min-width:0}
 #composer-close{border:0;background:none;font:inherit;font-size:16px;color:var(--muted);cursor:pointer;padding:8px 12px;min-height:40px}
 .hidden{display:none!important}
