@@ -5,6 +5,6 @@
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 grant select, update on public.parallel_saves to service_role;
--- 定时任务 zijian-town-live：'7 * * * *' -> net.http_post(.../functions/v1/zijian-parallel,
+-- 定时任务 zijian-town-live：'7,17,27,37,47,57 * * * *' (v208: 每10分钟回补上一整点轮次,满额跳过不烧额度,生成失败自动重试) -> net.http_post(.../functions/v1/zijian-parallel,
 --   headers apikey/Authorization publishable + x-town-cron, body {"mode":"cron_tick"})
--- 限频：每存档每小时最多一轮（townLiveAt 55 分钟内跳过），30 天未更新跳过，冲突（updated_at 变化）放弃写入。
+-- 限频：按整点窗口数不同作者补齐3-4人,已满跳过，30 天未更新跳过，冲突（updated_at 变化）放弃写入。

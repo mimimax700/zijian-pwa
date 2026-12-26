@@ -363,11 +363,24 @@ Input: ${JSON.stringify(texts)}`;
           const __pool=w.residents.filter((r:any)=>r.news||!__doneAuthors.has(r.name));
           const bundle=await genBundle(providers,townPrompt(w.name,castOf(__pool,16,st),{name:st.name,persona:st.persona},st,hours,topics,news,__needed),__pool,__needed);
           bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
-          const count=applyBundle(st,bundle,w.residents,now,50*60_000,__win);
-          const upd=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(row.updated_at),
-            {method:"PATCH",headers:{...hdrs,"Prefer":"return=representation"},body:JSON.stringify({state:st,device:"小镇自动",updated_at:new Date(now).toISOString()})});
-          const done=upd.ok?(await upd.json()):[];
-          results.push(done.length?{ok:true,count,backfillHour:__win.bjHour,needed:__needed,fresh:bundle.fresh,provider:bundle._provider}:{skip:"conflict"});
+          let count=applyBundle(st,bundle,w.residents,now,50*60_000,__win);
+          const __patch=async(state:any,updAt:string)=>{const u=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(updAt),
+            {method:"PATCH",headers:{...hdrs,"Prefer":"return=representation"},body:JSON.stringify({state,device:"小镇自动",updated_at:new Date().toISOString()})});
+            const txt=await u.text();let arr:any=[];try{arr=JSON.parse(txt);}catch(_){}
+            return {ok:u.ok&&Array.isArray(arr)&&arr.length>0,status:u.status,detail:txt.slice(0,160)};};
+          let __res=await __patch(st,row.updated_at);
+          if(!__res.ok){ // 冲突重试:重读最新存档,把同一批动态合并进去再写,不整轮丢失
+            const r1=await fetch(sbUrl+"/rest/v1/parallel_saves?select=state,updated_at&user_id=eq."+row.user_id,{headers:hdrs});
+            const rows1=r1.ok?await r1.json():[];
+            if(rows1.length){
+              const fresh=rows1[0].state||{};
+              const __authorsNow=new Set<string>((Array.isArray(fresh.posts)?fresh.posts:[]).filter((x:any)=>x&&!x.mine&&!x.news&&Number(x.at)>=__win.start&&Number(x.at)<__win.end).map((x:any)=>x.name));
+              bundle.posts=(bundle.posts||[]).filter((x:any)=>!__authorsNow.has(x.name));
+              if(bundle.posts.length){count=applyBundle(fresh,bundle,w.residents,Date.now(),50*60_000,__win);__res=await __patch(fresh,rows1[0].updated_at);}
+              else __res={ok:true,status:200,detail:"already_full"};
+            }
+          }
+          results.push(__res.ok?{ok:true,count,backfillHour:__win.bjHour,needed:__needed,fresh:bundle.fresh,provider:bundle._provider}:{skip:"conflict",status:__res.status,detail:__res.detail});
         }catch(e){results.push({error:String(e).slice(0,200)});}
       }
       return json(origin,200,{ok:true,results});
