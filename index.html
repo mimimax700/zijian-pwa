@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=203" defer></script>
+<script src="./cloud.js?v=204" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1139,6 +1139,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <div class="energy" id="energy" style="margin:-4px 2px 10px"></div>
 <div id="town-weather"></div>
 <div id="ai-status"></div>
+<div id="cloud-sync-msg" style="display:none;margin:0 2px 12px;padding:12px 14px;border-radius:14px;background:#fdf6e3;border:1px solid #e3d3a8;font-size:13.5px;line-height:1.6"></div>
 <div id="risk-wrap">塌房风险 <b id="risk-label">低</b><div id="risk-bar"><div id="risk-fill"></div></div></div>
 <div id="trending" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
 <div id="p-story" class="card" style="background:linear-gradient(135deg,#fffdf8,#fdf6e3);border-color:#e3d3a8;padding:13px 16px"></div>
@@ -1386,12 +1387,36 @@ function save(){try{if(S&&!applyingCloud)S.savedAt=Date.now();const j=JSON.strin
 let cloudTimer=null,cloudBusy=false,applyingCloud=false,cloudLastPull=0,cloudPulledUid='';
 function richScore(x){if(!x)return 0;const n=a=>Array.isArray(a)?a.length:0;return n(x.posts)*10+n(x.friends)*5+n(x.groupMsgs)*2+(Number(x.day)||1)*3+(Number(x.fans)||0)/10+Object.keys(x.dms||{}).length*5+n(x.chronicle)*2;}
 function allowResetFlag(){try{const t=Number(localStorage.getItem('parallel-allow-reset')||0);return t&&Date.now()-t<10*60*1000;}catch(_){return false;}}
-function cloudStatus(t){const el=document.querySelector('#cloud-sync-msg');if(el)el.textContent=t;}
-function cloudSession(){try{const raw=localStorage.getItem('sb-qajucspmxnbitsfvnpzy-auth-token');if(!raw)return null;const o=JSON.parse(raw);const s=o.currentSession||o;const tok=s.access_token;if(!tok)return null;const payload=JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(!payload.sub||payload.exp*1000<Date.now())return null;return {tok,uid:payload.sub};}catch(_){return null;}}
-async function cloudFetch(method,body){const ses=cloudSession();if(!ses)return null;
+function cloudStatus(t,action){const el=document.querySelector('#cloud-sync-msg');if(!el)return;if(!t){el.style.display='none';el.innerHTML='';return;}el.style.display='block';el.textContent=t;if(action==='login'){const b=document.createElement('button');b.type='button';b.textContent='登录原账号恢复存档';b.style.cssText='display:block;margin-top:8px;border:0;border-radius:999px;background:#1f6f5c;color:#fff;font-weight:700;padding:10px 18px;font:inherit;cursor:pointer';b.onclick=()=>{const l=document.querySelector('#cloud-auth-layer');if(l){l.classList.add('open');setTimeout(()=>document.querySelector('#cloud-email')?.focus(),50);}else toast('请先回字间登录原账号');};el.appendChild(b);}}
+function parseSessionRaw(raw){try{if(!raw)return null;const o=JSON.parse(raw);return o.currentSession||o;}catch(_){return null;}}
+function sessionInfo(sess){try{if(!sess||!sess.access_token)return null;const payload=JSON.parse(atob(sess.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(!payload.sub)return null;return {tok:sess.access_token,uid:payload.sub,exp:payload.exp*1000,refresh:sess.refresh_token||''};}catch(_){return null;}}
+function cloudSession(){return sessionInfo(parseSessionRaw(localStorage.getItem('sb-qajucspmxnbitsfvnpzy-auth-token')));}
+function idbAuthGet(){return new Promise(res=>{try{const req=indexedDB.open('zijian-auth-db',1);req.onupgradeneeded=()=>req.result.createObjectStore('kv');req.onerror=()=>res(null);req.onsuccess=()=>{try{const tx=req.result.transaction('kv','readonly').objectStore('kv').get('auth');tx.onsuccess=()=>res(tx.result||null);tx.onerror=()=>res(null);}catch(_){res(null);}};}catch(_){res(null);}});}
+let cloudRefreshing=null,cloudRefreshFailAt=0;
+async function ensureCloudSession(){
+ let info=cloudSession();
+ if(info&&info.exp>Date.now()+60000)return info;
+ if(Date.now()-cloudRefreshFailAt<60000)return null;
+ if(cloudRefreshing)return cloudRefreshing;
+ cloudRefreshing=(async()=>{
+  let sess=parseSessionRaw(localStorage.getItem('sb-qajucspmxnbitsfvnpzy-auth-token'));
+  if(!sess||!sess.refresh_token){const bak=await idbAuthGet();const bs=parseSessionRaw(bak);if(bs&&bs.refresh_token)sess=bs;}
+  if(!sess||!sess.refresh_token)return null;
+  try{
+   const r=await fetch('https://qajucspmxnbitsfvnpzy.supabase.co/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sess.refresh_token})});
+   if(!r.ok){cloudRefreshFailAt=Date.now();return null;}
+   const data=await r.json();if(!data.access_token)return null;
+   const merged={...sess,...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)};
+   try{localStorage.setItem('sb-qajucspmxnbitsfvnpzy-auth-token',JSON.stringify(merged));localStorage.removeItem('zijian-signed-out');}catch(_){}
+   return sessionInfo(merged);
+  }catch(_){cloudRefreshFailAt=Date.now();return null;}
+ })();
+ try{return await cloudRefreshing;}finally{cloudRefreshing=null;}
+}
+async function cloudFetch(method,body){const ses=await ensureCloudSession();if(!ses)return null;
 const r=await fetch('https://qajucspmxnbitsfvnpzy.supabase.co/rest/v1/parallel_saves'+(method==='GET'?'?select=state,updated_at,device&user_id=eq.'+ses.uid:''),{method,headers:{apikey:ANON,Authorization:'Bearer '+ses.tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:body?JSON.stringify(body):undefined});
 if(!r.ok)throw new Error('cloud '+r.status);return r.json();}
-async function cloudUpload(){if(!S||applyingCloud)return;const ses=cloudSession();if(!ses){cloudStatus('☁️ 云同步：未登录字间账号，登录后自动同步。');return;}
+async function cloudUpload(){if(!S||applyingCloud)return;const ses=await ensureCloudSession();if(!ses)return;
 if(cloudPulledUid!==ses.uid&&!allowResetFlag()){await cloudPull();return;}
 try{
 if(!allowResetFlag()){const rows=await cloudFetch('GET');const row=rows&&rows[0];
@@ -1399,32 +1424,36 @@ if(!allowResetFlag()){const rows=await cloudFetch('GET');const row=rows&&rows[0]
 const upState=allowResetFlag()?{...S,__allowReset:true}:S;
 await cloudFetch('POST',{user_id:ses.uid,state:upState,device:navigator.userAgent.includes('Mobile')?'手机':'电脑',updated_at:new Date(S.savedAt||Date.now()).toISOString()});
 try{localStorage.removeItem('parallel-allow-reset');}catch(_){}
-cloudStatus('☁️ 云同步已开启 · 刚刚已上传（'+saveSummary(S)+'），换设备登录同一账号自动拉取。');}
-catch(e){cloudStatus('☁️ 云同步上传失败，稍后自动重试；本地存档不受影响。');}}
+cloudStatus('');}
+catch(e){}}
 function scheduleCloudUpload(){if(applyingCloud)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudUpload,2500);}
-async function cloudPull(manual){if(cloudBusy)return;const ses=cloudSession();
-if(!ses){cloudStatus('☁️ 云同步：未登录字间账号。先在字间登录，平行字间存档会自动同步到云端。');return;}
-cloudBusy=true;
-try{const rows=await cloudFetch('GET');const row=rows&&rows[0];
-if(!row||!row.state){cloudPulledUid=ses.uid;if(S)await cloudUpload();else cloudStatus('☁️ 云同步已开启 · 云端还没有存档，进入世界后自动上传。');return;}
+function localIsPoor(){return !S||((Number(S.day)||1)<=1&&(Number(S.fans)||0)<10&&(S.posts||[]).length<5);}
+async function cloudPull(manual){if(cloudBusy)return false;cloudBusy=true;let ok=false;
+try{
+const ses=await ensureCloudSession();
+if(!ses){if(localIsPoor())cloudStatus('☁️ 云端存档还没拉下来：当前没登录到原账号。点下面登录原账号，就会恢复关注者、小镇天数和全部帖子。先不要发帖。','login');return false;}
+const rows=await cloudFetch('GET');const row=rows&&rows[0];
+if(!row||!row.state){cloudPulledUid=ses.uid;ok=true;if(S&&!localIsPoor())await cloudUpload();else if(localIsPoor())cloudStatus('☁️ 当前账号云端没有存档，可能登录的不是原账号。请退出后用原账号登录恢复。','login');return ok;}
 const cloudAt=Date.parse(row.updated_at)||0;const localAt=S?(S.savedAt||0):0;
 const rich=richScore;
-if(S&&rich(S)>rich(row.state)+30&&!allowResetFlag()){cloudPulledUid=ses.uid;await cloudUpload();cloudStatus('☁️ 本地存档内容更丰富，已上传覆盖云端（'+saveSummary(S)+'）。');return;}
-if(!S||cloudAt>localAt+2000||(rich(row.state)>rich(S)+30&&!allowResetFlag())){
+if(S&&rich(S)>rich(row.state)+30&&!allowResetFlag()){cloudPulledUid=ses.uid;ok=true;await cloudUpload();cloudStatus('');return ok;}
+if(!S||localIsPoor()||cloudAt>localAt+2000||(rich(row.state)>rich(S)+30&&!allowResetFlag())){
  if(S)try{localStorage.setItem('parallel-zijian-before-import',JSON.stringify({savedAt:new Date().toISOString(),state:S}));}catch(_){}
  applyingCloud=true;S=row.state;migrate();S.savedAt=cloudAt;save();applyingCloud=false;
- enterGame();
- cloudStatus('☁️ 已从云端拉取最新存档（'+saveSummary(S)+'）。本地旧存档已自动备份。');
- toast('云存档已同步');
+ enterGame();safe(renderStats);safe(renderFeed);
+ cloudStatus('');toast('云存档已恢复 · '+(S.fans||0)+' 关注者 · 第'+(S.day||1)+'天');
 }else if(localAt>cloudAt+2000){cloudPulledUid=ses.uid;await cloudUpload();}
-else cloudStatus('☁️ 云同步已开启 · 已是最新（'+(S?saveSummary(S):'')+'）。');
-}catch(e){cloudStatus('☁️ 云同步暂时连不上，本地存档不受影响，稍后自动重试。');}
-finally{cloudBusy=false;cloudLastPull=Date.now();if(ses)cloudPulledUid=ses.uid;}}
-document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>cloudPull(),2200);
+else cloudStatus('');
+cloudPulledUid=ses.uid;ok=true;return ok;
+}catch(e){if(localIsPoor())cloudStatus('☁️ 云存档拉取失败，正在自动重试；存档还在云端，先不要发帖。');return false;}
+finally{cloudBusy=false;cloudLastPull=Date.now();}}
+function forceCloudRestore(){[0,800,2000,4000,8000,15000].forEach(ms=>setTimeout(()=>{if(localIsPoor()||Date.now()-cloudLastPull>30000)cloudPull();},ms));}
+document.addEventListener('DOMContentLoaded',()=>{forceCloudRestore();
 const b=document.querySelector('#cloud-sync-btn');if(b)b.onclick=()=>cloudPull(true);});
-window.addEventListener('focus',()=>{if(Date.now()-cloudLastPull>60000)cloudPull();});
-setInterval(()=>{const ses=cloudSession();if(ses&&ses.uid!==cloudPulledUid&&!cloudBusy)cloudPull();},4000);
-window.addEventListener('hashchange',()=>{if(location.hash==='#parallel'){const ses=cloudSession();if(ses&&(ses.uid!==cloudPulledUid||Date.now()-cloudLastPull>60000))cloudPull();}});
+window.addEventListener('focus',()=>{if(Date.now()-cloudLastPull>30000||localIsPoor())cloudPull();});
+setInterval(()=>{const ses=cloudSession();if(!cloudBusy&&(localIsPoor()||(ses&&ses.uid!==cloudPulledUid)))cloudPull();},4000);
+window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')forceCloudRestore();});
+document.addEventListener('click',e=>{if(e.target.closest('a[href="#parallel"]'))setTimeout(forceCloudRestore,300);});
 
 
 // v160 存档迁移：导出码/文件、导入恢复（导入前备份+二次确认），不改变现有存档结构
