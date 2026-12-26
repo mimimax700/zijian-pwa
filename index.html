@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=197" defer></script>
+<script src="./cloud.js?v=198" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1433,7 +1433,7 @@ const pool=world().residents.filter(r=>!r.news);
 const top=[...pool].sort((a,b)=>bondOf(b.name)-bondOf(a.name))[0];
 const lines=['你来啦，昨天还念叨你呢。今天镇上天气不错，出来走走？','可算等到你了，我留了点好东西，私信里说。','新的一天！你不在的时候镇上可热闹了，回头讲给你听。','早啊。吃了吗？没吃来我这儿。'];
 if(top&&(S.friends||[]).includes(top.name)){(S.dms[top.name]=S.dms[top.name]||[]).push({from:top.name,text:lines[S.day%lines.length]});addBond(top.name,1);}
-else if(top){S.posts.push({kind:'dm',at:Date.now(),day:S.day,id:Date.now(),name:top.name,role:top.role,color:top.color,text:S.name+'，好久不见，镇上的人都惦记你呢。',likes:0});}
+else if(top){/* v198 不用本地模板冒充居民私信 */}
 toast('新的一天，精力恢复 · 镇上有人惦记你');}
 save();}
 function updateRisk(delta){const base=Math.round((100-(S.rep??50))*0.45);S.risk=Math.max(0,Math.min(100,base+((delta||0)<0?Math.abs(delta)*3:-(delta||0)*2)));return S.risk;}
@@ -1462,7 +1462,7 @@ $('#st-aura').textContent='Lv.'+lv;
 const cur=(lv-1)*(lv-1)*50,next=lv*lv*50;
 $('#aura-fill').style.width=Math.min(100,Math.round((aura-cur)/(next-cur)*100))+'%';
 const tw=$('#town-weather');if(tw)tw.textContent=townWeather()+' · 第'+S.day+'天';
-const aiEl=$('#ai-status');if(aiEl)aiEl.textContent=S.aiOnline===null?'':(S.aiOnline?('✦ '+(isEn()?'Resident AI online':'居民 AI 在线')+(S.aiTier?' · '+S.aiTier:'')):('○ '+(isEn()?'Local residents chatting':'本地居民陪聊中')));
+const aiEl=$('#ai-status');if(aiEl)aiEl.textContent=S.aiOnline===null?'':(S.aiOnline?('✦ '+(isEn()?'Resident AI online':'居民 AI 在线')+(S.aiTier?' · '+S.aiTier:'')):('○ '+(isEn()?'Resident AI offline — will retry':'居民 AI 暂时离线 · 稍后自动重试')));
 updateRisk(0);const rl=$('#risk-label'),rf=$('#risk-fill');
 if(rl)rl.textContent=(S.risk<30?'低':S.risk<60?'中':'高')+' · '+S.risk+'%';
 if(rf){rf.style.width=S.risk+'%';rf.style.background=S.risk<30?'#1f6f5c':S.risk<60?'#c99a2e':'#c0392b';}
@@ -1536,7 +1536,7 @@ function newsImage(text){
 
 function uid(){return Date.now()*1000+Math.floor(Math.random()*1000);}
 function isEn(){return (window.__zijianLang||localStorage.getItem('zijian-lang')||'zh')==='en';}
-function noteAi(data){if(!S)return;S.aiOnline=true;S.aiModel=String((data&&data._model)||'');S.aiProvider=String((data&&data._provider)||'');S.aiTier=String((data&&data._tier)||'');}
+function noteAi(data){if(!S)return;S.aiOnline=true;S.aiModel=String((data&&data._model)||'');S.aiProvider=String((data&&data._provider)||'');S.aiTier=String((data&&data._tier)||'');if(data&&data._switchedFrom&&data._switchedFrom!==data._provider)S.aiTier+='（已自动切换）';}
 function noteLocalAi(){if(!S)return;S.aiOnline=false;S.aiModel='';S.aiProvider='';S.aiTier='';}
 function usedLines(){const u=new Set();try{(S.posts||[]).forEach(p=>{(p.comments||[]).forEach(c=>{u.add(String(c.text||''));(c.replies||[]).forEach(r=>u.add(String(r.text||'')));});});(S.groupMsgs||[]).forEach(m=>u.add(String(m.text||'')));(S.tplUsed||[]).forEach(x=>u.add(String(x)));}catch(e){}return u;}
 function pickFresh(arr,a){const used=usedLines();const fresh=(arr||[]).map(x=>String(x).replace('{a}',a||'')).filter(x=>x&&!used.has(x));if(!fresh.length)return null;const line=pick(fresh);try{S.tplUsed=[...(S.tplUsed||[]),line].slice(-80);}catch(e){}return line;}
@@ -1824,7 +1824,7 @@ async function aiReact(text){migrate();
     const data=await res.json();
     if(!data.reactions||!data.reactions.length)throw new Error('empty');
     data._ai=true;noteAi(data);return data;
-  }catch(e){if(!window.__aiReactRetried){window.__aiReactRetried=true;try{const d=await aiReact(text);window.__aiReactRetried=false;return d;}catch(_){window.__aiReactRetried=false;}}noteLocalAi();const d=localReact(text);d._ai=false;return d;}
+  }catch(e){if(!window.__aiReactRetried){window.__aiReactRetried=true;try{const d=await aiReact(text);window.__aiReactRetried=false;return d;}catch(_){window.__aiReactRetried=false;}}noteLocalAi();return {reactions:[],repDelta:0,fansDelta:0,event:'',_ai:false};}
 }
 
 
@@ -1878,19 +1878,7 @@ if(data.dm&&data.dm.text){const r=world().residents.find(x=>x.name===data.dm.nam
 S.posts.push({id:uid(),at:Date.now(),day:S.day,comments:[],kind:'dm',name:r.name,role:r.role,color:r.color,text:String(data.dm.text).slice(0,300),likes:0});}
 if(data.choice&&data.choice.title){S.posts.push({kind:'choice',id:uid(),at:Date.now(),day:S.day,comments:[],name:'小镇事件',role:'命运的十字路口',color:'#e8734a',text:data.choice.title+'\n'+(data.choice.desc||''),choice:data.choice,likes:0});}
 if(data.event)toast(data.event);
-}catch(e){
-// AI 不通时本地居民兜底，保证能玩
-const pool=world().residents.filter(r=>!r.news);
-for(let i=0;i<3;i++){
-await new Promise(res=>setTimeout(res,600));
-const r=pool[Math.floor(Math.random()*pool.length)];
-(myPost.comments=myPost.comments||[]).push({name:r.name,role:r.role,color:r.color,text:(pickFresh(FALLBACK,'')||'这条我先记在心里了。'),likes:Math.floor(Math.random()*40)+3});
-safe(renderFeed);
-}
-myPost.likes=18+Math.floor(Math.random()*60);
-S.fans+=Math.floor(Math.random()*20);
-toast('镇上信号不好，居民简单回了几句');
-}finally{
+}catch(e){toast('镇上信号不好，居民稍后再回');}finally{
 $('#typing').classList.add('hidden');
 $('#post-btn').disabled=false;
 save();safe(renderStats);safe(renderFeed);
@@ -2535,7 +2523,7 @@ window.addFriend=function(name){
 if(!S.friends.includes(name))S.friends.push(name);
 S.dms[name]=S.dms[name]||[];
 const r=world().residents.find(x=>x.name===name);
-S.dms[name].push({from:name,text:'你好呀，我是'+name+'，以后常聊！'});if(bondOf(name)<30)S.bonds[name]=30;chronicle('与'+name+'成为好友');
+/* v198 加好友不发模板私信,等真AI聊 */if(bondOf(name)<30)S.bonds[name]=30;chronicle('与'+name+'成为好友');
 save();showFriends();toast('已添加 '+name+' 为好友');
 };
 window.openDM=function(name){
@@ -2576,16 +2564,16 @@ if(chatMode==='dm'){
 save();renderChat();$('#p-typing').classList.remove('hidden');
 try{
 const hist=(S.dms[chatPeer]||[]).slice(-10).map(m=>m.from+'：'+m.text);
-const data=await aiChat(chatPeer,hist,text);
+const data=await aiChatRetry(chatPeer,hist,text);
 const r=(data.reactions||[]).find(x=>x.name===chatPeer)||(data.reactions||[])[0];
 if(r&&r.text){S.dms[chatPeer].push({from:chatPeer,text:String(r.text).slice(0,1500)});addBond(chatPeer,3);}
-}catch(e){noteLocalAi();S.dms[chatPeer].push({from:chatPeer,text:'嗯嗯，我在听呢。'});}$('#p-typing').classList.add('hidden');
+}catch(e){noteLocalAi();toast('镇上信号不好，'+chatPeer+'稍后再回你');}$('#p-typing').classList.add('hidden');
 save();if(chatMode==='dm')renderChat();
 }else if(chatMode==='group'){
 S.groupMsgs.push({from:S.name,text});save();renderChat();$('#p-typing').classList.remove('hidden');
 try{
 const hist=S.groupMsgs.slice(-10).map(m=>m.from+'：'+m.text);
-const data=await aiChat('',hist,text);
+const data=await aiChatRetry('',hist,text);
 for(const r of (data.reactions||[]).slice(0,4)){
 await new Promise(res=>setTimeout(res,600+Math.random()*600));
 S.groupMsgs.push({from:r.name,text:String(r.text||'').slice(0,300)});
