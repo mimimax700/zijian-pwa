@@ -719,7 +719,7 @@ body{overflow-x:visible;overflow-y:visible}
 #parallel-app{overflow-y:auto;scrollbar-gutter:auto}
 html.parallel-open,body.parallel-open{overflow:hidden!important}
 </style>
-<script>(function(){try{var V='182';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
+<script>(function(){try{var V='193';if(localStorage.getItem('zijian-build')!==V){localStorage.setItem('zijian-build',V);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).then(function(){if(window.caches)return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));});}).then(function(){if(!sessionStorage.getItem('zj-reloaded-'+V)){sessionStorage.setItem('zj-reloaded-'+V,'1');location.reload();}}).catch(function(){});}}}catch(e){}})();</script></head>
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:24px;font-family:serif;line-height:1.8"><h1>字间 · 让想法有回声</h1><p>字间是一个纯文字社交小广场：没有图片，没有视频，只有文字。可以发日常、写思考、写仅自己可见的日记，帖子能设定时消失，互相关注才能私信，还能建群聊。还有「平行字间」——搬进文字小镇，和 AI 居民一起生活。</p><p>联系我们 / 反馈问题：<a href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a>。请开启 JavaScript 后访问 <a href="https://zijian.duckdns.org/">zijian.duckdns.org</a>。</p></div></noscript>
 <noscript><div lang="en" style="max-width:640px;margin:24px auto;padding:20px;font-family:serif;line-height:1.7"><h1>Zijian — where thoughts echo</h1><p>A text-only social square: no photos, no videos, just words. Post your days and thoughts, keep a private diary, set posts to disappear, message mutual followers, chat in groups, and visit Parallel Zijian, a little town of AI residents. The interface is available in English; posts and residents currently speak Chinese.</p></div></noscript>
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=192" defer></script>
+<script src="./cloud.js?v=193" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1626,6 +1626,29 @@ window.closePaper=function(){
 };
 (function(){try{const pid=new URLSearchParams(location.search).get('paper');if(!pid)return;let tries=0;const t=setInterval(()=>{tries++;if(S&&(S.posts||[]).some(x=>String(x.id)===String(pid))){clearInterval(t);openPaper(pid);}else if(tries>24)clearInterval(t);},500);}catch(e){}})();
 
+
+/* v193 居民配图: 强画面感内容才配,约三成,确定性不闪烁 */
+const RESIDENT_VISUAL=[
+ [/暴雨|大雨|下雨|雨伞|淋雨|雨后|彩虹/,3],[/下雪|雪花|积雪|雪人/,3],[/市集|集市|夜市|摆摊|摊位|赶集|老街/,3],
+ [/饺子|包子|火锅|炒菜|做饭|灶台|面条|馒头|烧饼|美食|食堂|下厨|蒸|炖|烤/,3],[/花店|桃花|桂花|开花|花开|绿植|盆栽|种花/,3],
+ [/猫|狗|宠物|小鸟|鱼缸|喂猫|遛狗/,3],[/钓鱼|河边|石桥|湖边|溪边|划船/,3],[/灯笼|烟花|庙会|春联|元宵|中秋|端午|春节|过年/,3],
+ [/茶馆|喝茶|咖啡|奶茶|小酌|酒馆/,2],[/旧书店|书店|图书馆|翻书|刻本|镇志/,2],[/校园|学校|课堂|操场|开学|考试/,2],
+ [/菜园|田埂|丰收|麦田|稻田|果园|浇水|种菜/,2],[/修车|车站|客车|堵车|骑车|电动车/,2],[/球场|打球|跑步|广场舞|太极|比赛/,2],
+ [/装修|搬家|院子|新房|漏水|修缮/,2],[/星空|月亮|夜色|深夜|晚霞|夕阳|日出|晨光/,2],[/卫生院|医院|护士|体检|疫苗/,2],
+ [/作坊|木匠|铁匠|裁缝|理发|手艺|工具/,2],[/手机|电脑|直播|机器人/,1],[/菜价|肉价|价牌|账本/,1],[/烈日|酷暑|凉棚|西瓜/,2]
+];
+function residentPhotoHtml(p){
+ if(!p||p.mine||p.news||p.kind||p.image)return '';
+ const t=String(p.text||''); if(t.length<14)return '';
+ let score=0; for(const [re,w] of RESIDENT_VISUAL) if(re.test(t)) score=Math.max(score,w);
+ if(!score)return '';
+ let h=0; const seed=String(p.id||'')+t; for(const ch of seed)h=(h*131+ch.charCodeAt(0))>>>0;
+ const pct=h%100;
+ const threshold=score>=3?62:(score===2?38:18);
+ if(pct>=threshold)return '';
+ const sc=paperScene(t);
+ return `<figure style="margin:8px 0 4px"><img src="${newsImage(t)}" alt="${esc(sc.cap)}配图" loading="lazy" style="width:100%;display:block;border-radius:16px;border:1px solid var(--line);cursor:zoom-in" onclick="window.open(this.src,'_blank')"><figcaption style="font-size:11.5px;color:var(--muted);margin-top:5px">📷 ${esc(sc.cap)} · ${esc(p.name)}随手记</figcaption></figure>`;
+}
 function postCard(p){
 const d=document.createElement('div');
 if(p.news){
@@ -1673,7 +1696,7 @@ return d;
 d.className='card post'+(p.news?' news':'');if(p.kind==='dm'){d.style.background='#eef6f2';d.style.borderColor='#bcd8cc';}if(p.kind==='choice'){d.style.background='linear-gradient(135deg,#fdf0ec,#fbe3da)';d.style.borderColor='#f0c4b2';}
 d.innerHTML=`<div class="p-head">${avHtml(p.name,p.color)}
 <div><div class="p-name">${esc(p.name)}${p.news?' 🗞':''}</div><div class="p-role">${esc(p.role)} · ${postDate(p)}</div></div></div>
-<div class="p-body">${esc(p.text)}</div>${p.kind==='dm'?'<div style="font-size:11.5px;color:var(--teal);font-weight:700">💌 私信 · 只有你能看见</div>':''}${p.kind==='choice'&&!p.done?`<div class="row"><button class="btn" style="flex:1" onclick="chooseEvent(${p.id},'a')">${esc(p.choice.a)}</button><button class="btn ghost" style="flex:1" onclick="chooseEvent(${p.id},'b')">${esc(p.choice.b)}</button></div>`:''}${p.kind==='choice'&&p.done?`<div style="font-size:13px;color:var(--muted)">你选择了「${esc(p.done==='a'?p.choice.a:p.choice.b)}」——${esc(p.done==='a'?p.choice.aResult:p.choice.bResult)}</div>`:''}
+<div class="p-body">${esc(p.text)}</div>${residentPhotoHtml(p)}${p.kind==='dm'?'<div style="font-size:11.5px;color:var(--teal);font-weight:700">💌 私信 · 只有你能看见</div>':''}${p.kind==='choice'&&!p.done?`<div class="row"><button class="btn" style="flex:1" onclick="chooseEvent(${p.id},'a')">${esc(p.choice.a)}</button><button class="btn ghost" style="flex:1" onclick="chooseEvent(${p.id},'b')">${esc(p.choice.b)}</button></div>`:''}${p.kind==='choice'&&p.done?`<div style="font-size:13px;color:var(--muted)">你选择了「${esc(p.done==='a'?p.choice.a:p.choice.b)}」——${esc(p.done==='a'?p.choice.aResult:p.choice.bResult)}</div>`:''}
 <div class="p-meta"><button onclick="actResident(${p.id},'like')" style="border:0;background:none;font:inherit;color:${p.liked?'#e8734a':'var(--muted)'};cursor:pointer;padding:0">♥ ${p.likes||0}</button><button data-reply="open" data-pid="${p.id}" style="border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;padding:0">💬 ${isEn()?'Comments':'留言'} ${(p.comments||[]).length}</button>${p.delta?`<span class="delta ${p.delta>0?'up':'down'}">${p.delta>0?'声望 +':'声望 '}${p.delta}</span>`:''}${p.fansDelta?`<span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span>`:''}</div>${commentsHtml(p)}${commentBox(p)}`;
 return d;
 }
@@ -2432,7 +2455,7 @@ ${r.news?'':(isF?`<button class="btn" style="padding:9px 22px" onclick="openDM('
 <div style="font-weight:800;font-size:14px;margin-bottom:6px">背景故事</div>
 <div style="font-size:14.5px;line-height:1.85">${esc(st[1])}</div></div>
 <div style="font-weight:800;font-size:14px;margin:16px 2px 8px">TA 的动态（${myPosts.length}）</div>
-${myPosts.length?myPosts.slice(0,20).map(p=>`<div style="background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px"><div style="color:var(--muted);font-size:12px">${esc(postDate(p))} · ♥ ${p.likes||0}</div><div style="font-size:14.5px;line-height:1.7;margin-top:4px">${esc(p.text)}</div>${p.image?`<img src="${esc(p.image)}" alt="帖子配图" loading="lazy" style="width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin-top:8px;display:block">`:''}</div>`).join(''):'<div style="color:var(--muted);font-size:13px;padding:6px 2px">还没有发过动态，等等镇上热闹起来。</div>'}
+${myPosts.length?myPosts.slice(0,20).map(p=>`<div style="background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px"><div style="color:var(--muted);font-size:12px">${esc(postDate(p))} · ♥ ${p.likes||0}</div><div style="font-size:14.5px;line-height:1.7;margin-top:4px">${esc(p.text)}</div>${residentPhotoHtml(p)}${p.image?`<img src="${esc(p.image)}" alt="帖子配图" loading="lazy" style="width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin-top:8px;display:block">`:''}</div>`).join(''):'<div style="color:var(--muted);font-size:13px;padding:6px 2px">还没有发过动态，等等镇上热闹起来。</div>'}
 ${myComments.length?`<div style="font-weight:800;font-size:14px;margin:16px 2px 8px">最近留言</div>`+myComments.slice(-5).reverse().map(t=>`<div style="background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;font-size:14px;line-height:1.65">${esc(t)}</div>`).join(''):''}
 <div style="height:20px"></div>`;
 $('#p-chat-body').scrollTop=0;
