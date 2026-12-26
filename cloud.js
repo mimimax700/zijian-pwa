@@ -292,10 +292,11 @@
   function postMarkup(p){return `<article class="post" data-post-id="${esc(p.id)}"><div class="post-head"><button type="button" class="avatar avatar-btn ${esc(p.avatarClass)}" data-author-id="${esc(p.author_id||'')}" aria-label="查看 ${esc(p.name)} 的主页">${avatarInner(p)}</button><div class="post-author"><div class="author-line"><button type="button" class="author-link" data-author-id="${esc(p.author_id||'')}"><span class="author-name">${esc(p.name)}</span> <span class="handle">${esc(p.handle)}</span></button><span class="time">· ${esc(p.time)}</span>${p.pinned?'<span class="post-badge pinned">📌 置顶</span>':''}${p.visibility==='private'?'<span class="post-badge private">🔒 仅自己</span>':''}${p.expires_at?`<span class="post-badge expiry">⏳ ${expiryLabel(p.expires_at)}</span>`:''}</div></div><button class="post-menu" data-post-menu aria-label="更多选项" title="更多选项"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="19" cy="12" r="2.3"/></svg></button></div><div class="post-body ${p.text.length>220?'collapsible':''}" ${p.text?'':'style="display:none"'}>${esc(p.text).replace(/(^|\s)#([\p{L}\p{N}_]+)/gu,'$1<button type="button" class="topic-link" data-topic="$2">#$2</button>').replace(/(^|\s)@([\p{L}\p{N}_]{1,32})/gu,'$1<button type="button" class="mention-link" data-mention="$2">@$2</button>')}</div>${p.image_url?`<img src="${esc(p.image_url)}" alt="帖子配图" loading="lazy" style="width:100%;max-height:520px;object-fit:cover;border-radius:16px;margin:10px 0 4px;display:block;cursor:zoom-in" onclick="window.open(this.src,'_blank')">`:''}${p.text.length>220?'<button type="button" class="expand-btn" data-expand>查看更多</button>':''}<div class="post-actions"><button class="action ${p.liked?'liked':''}" data-action="like" aria-label="${p.liked?'取消赞':'点赞'}"><span class="action-icon">${p.liked?'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>'}</span><span>${p.likes||''}</span></button><button class="action" data-action="reply" aria-label="回复"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.8a7.8 7.8 0 0 1-7.8 7.8c-1.4 0-2.8-.4-4-1.1L4 20l1.6-4.4a7.8 7.8 0 1 1 14.9-3.8Z"/></svg></span><span>${p.replies||''}</span></button><button class="action ${p.reposted?'reposted':''}" data-action="repost" aria-label="转发"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.8 3.6 3.4 3.4-3.4 3.4"/><path d="M20.2 7H8.4a4.4 4.4 0 0 0-4.4 4.4v.8"/><path d="m7.2 20.4-3.4-3.4 3.4-3.4"/><path d="M3.8 17h11.8a4.4 4.4 0 0 0 4.4-4.4v-.8"/></svg></span><span>${p.reposts||''}</span></button><button class="action" data-action="share" aria-label="分享"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5v-11"/><path d="m7.2 7.8 4.8-4.8 4.8 4.8"/><path d="M5 13.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-5.5"/></svg></span></button></div><div class="reply-thread">${(p.comments||[]).map(c=>`<div class="reply-item"><div class="reply-head"><strong>${esc(c.name)}</strong><span>${esc(c.handle)}</span><time>${esc(c.time)}</time></div><div class="reply-text">${esc(c.text)}</div></div>`).join('')}</div></article>`;}
   function cacheRows(){try{localStorage.setItem(CACHE_KEY,JSON.stringify(rows));}catch(_){}}
   function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(Array.isArray(c)){rows=c.map(p=>({...p,mine:false,liked:false,reposted:false,comments:(p.comments||[]).map(x=>({...x,mine:false,liked:false,reposted:false}))}));return true;}}catch(_){}return false;}
+  let feedShown=20; window.__zjMoreFeed=()=>{feedShown+=20;render();};
   function render(){
     const feed=$('#feed-posts'), mine=$('#my-posts'); if(!feed||!mine)return;
-    let list=rows.filter(p=>p.mine||(!blockedSet.has(p.author_id)&&!hiddenPosts.has(p.id)&&!hiddenAuthors.has(p.author_id))); if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend'){const boost=p=>settings.interests.some(t=>p.text.includes('#'+t))?1000:0;list.sort((a,b)=>(boost(b)+b.likes+b.replies+b.reposts*2)-(boost(a)+a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));}else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-    feed.innerHTML=list.length?list.map(postMarkup).join(''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
+    let list=rows.filter(p=>p.mine||(p.visibility!=='private'&&!blockedSet.has(p.author_id)&&!hiddenPosts.has(p.id)&&!hiddenAuthors.has(p.author_id))); if(feedMode==='following')list=list.filter(p=>p.mine||followingSet.has(p.author_id)); if(feedMode==='recommend'){const boost=p=>settings.interests.some(t=>p.text.includes('#'+t))?1000:0;list.sort((a,b)=>(boost(b)+b.likes+b.replies+b.reposts*2)-(boost(a)+a.likes+a.replies+a.reposts*2)||new Date(b.created_at)-new Date(a.created_at));}else list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    feed.innerHTML=list.length?list.slice(0,feedShown).map(postMarkup).join('')+(list.length>feedShown?`<button type="button" onclick="window.__zjMoreFeed()" style="display:block;margin:14px auto;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:var(--paper,#fffdf9);color:var(--ink);font:inherit;font-weight:700;cursor:pointer">加载更多</button>`:''):(feedMode==='following'?'<div class="empty"><strong>关注流暂时安静</strong>关注一些人，他们的动态会出现在这里。</div>':'<div class="empty"><strong>广场暂时安静</strong>写下第一句话，让这里有一点回声。</div>');
     const own=rows.filter(p=>p.mine).sort((a,b)=>(b.pinned-a.pinned)||new Date(b.created_at)-new Date(a.created_at));
     if(profileTab==='friends'){renderFriends(mine);}
     else if(profileTab==='bookmarks'){const saved=rows.filter(p=>bookmarkSet.has(p.id));mine.innerHTML=saved.length?saved.map(postMarkup).join(''):'<div class="empty"><strong>还没有收藏</strong>在帖子 ··· 菜单里点「收藏」就能存到这里。</div>';}
@@ -718,19 +719,24 @@
     if(!sb)return false;
     const {data:main,error}=await sb.from('posts').select('id,author_id,parent_id,content,image_url,created_at,likes_count,replies_count,reposts_count,visibility,pinned,expires_at').is('parent_id',null).order('created_at',{ascending:false}).limit(100);
     if(error)throw error;
-    const top=main||[], ids=top.map(p=>p.id); let replies=[];
-    if(ids.length){const r=await sb.from('posts').select('id,author_id,parent_id,content,image_url,created_at,likes_count,replies_count,reposts_count,visibility,pinned,expires_at').in('parent_id',ids).order('created_at',{ascending:true});if(r.error)throw r.error;replies=r.data||[];}
-    const all=[...top,...replies], authorIds=[...new Set(all.map(p=>p.author_id))];let profRows=[];
-    if(authorIds.length){const p=await sb.from('profiles').select('id,handle,display_name,bio,cover,avatar_url').in('id',authorIds);if(p.error)throw p.error;profRows=p.data||[];}
+    const top=main||[], ids=top.map(p=>p.id);
+    /* v218 广场提速:回复/作者/点赞并行拉,不再串行等四轮海外请求 */
+    const mainAuthorIds=[...new Set(top.map(p=>p.author_id))];
+    const [repR,profR,likeR,repostR]=await Promise.all([
+      ids.length?sb.from('posts').select('id,author_id,parent_id,content,image_url,created_at,likes_count,replies_count,reposts_count,visibility,pinned,expires_at').in('parent_id',ids).order('created_at',{ascending:true}):Promise.resolve({data:[]}),
+      mainAuthorIds.length?sb.from('profiles').select('id,handle,display_name,bio,cover,avatar_url').in('id',mainAuthorIds):Promise.resolve({data:[]}),
+      (clientUser&&ids.length)?sb.from('post_likes').select('post_id').eq('user_id',clientUser.id).in('post_id',ids):Promise.resolve({data:[]}),
+      (clientUser&&ids.length)?sb.from('post_reposts').select('post_id').eq('user_id',clientUser.id).in('post_id',ids):Promise.resolve({data:[]})
+    ]);
+    if(repR.error)throw repR.error; if(profR.error)throw profR.error; if(likeR.error)throw likeR.error; if(repostR.error)throw repostR.error;
+    const replies=repR.data||[]; let profRows=profR.data||[];
+    const extraAuthorIds=[...new Set(replies.map(p=>p.author_id))].filter(id=>!profRows.some(p=>p.id===id));
+    if(extraAuthorIds.length){const p=await sb.from('profiles').select('id,handle,display_name,bio,cover,avatar_url').in('id',extraAuthorIds);if(!p.error)profRows=profRows.concat(p.data||[]);}
     const profMap=new Map(profRows.map(p=>[p.id,p])); profile=clientUser?(profMap.get(clientUser.id)||profile):null;try{if(profile)localStorage.setItem('zijian-profile-cache',JSON.stringify(profile));else localStorage.removeItem('zijian-profile-cache');}catch(_){}
-    let likeSet=new Set(),repostSet=new Set();
-    if(clientUser&&ids.length){
-      const [l,r]=await Promise.all([sb.from('post_likes').select('post_id').eq('user_id',clientUser.id).in('post_id',ids),sb.from('post_reposts').select('post_id').eq('user_id',clientUser.id).in('post_id',ids)]);
-      if(l.error)throw l.error;if(r.error)throw r.error;likeSet=new Set((l.data||[]).map(x=>x.post_id));repostSet=new Set((r.data||[]).map(x=>x.post_id));
-    }
+    const likeSet=new Set((likeR.data||[]).map(x=>x.post_id)),repostSet=new Set((repostR.data||[]).map(x=>x.post_id));
     const mappedTop=top.map(p=>mapPost(p,profMap,likeSet,repostSet)), byId=new Map(mappedTop.map(p=>[p.id,p]));
     for(const r of replies){const par=byId.get(r.parent_id);if(par)par.comments.push(mapPost(r,profMap,new Set(),new Set()));}
-    rows=mappedTop.filter(p=>!p.expires_at||new Date(p.expires_at)>new Date());dataReady=true;latestPostAt=mappedTop.length?mappedTop[0].created_at:null;await fetchSocial();cacheRows();render();
+    rows=mappedTop.filter(p=>!p.expires_at||new Date(p.expires_at)>new Date());dataReady=true;latestPostAt=mappedTop.length?mappedTop[0].created_at:null;cacheRows();render();fetchSocial().then(()=>render()).catch(()=>{}); /* 关注/通知后台补,不挡广场首屏 */
     setStatus('云端已连接 · 所有人可阅读，登录后参与互动');
     return true;
   }
@@ -754,10 +760,12 @@
     $('#cloud-profile-error').textContent='首次登录请设置用户名。';
     return false;
   }
-  async function syncAuth(){
+  let syncInFlight=null;
+  function syncAuth(){ if(syncInFlight)return syncInFlight; syncInFlight=syncAuthInner().finally(()=>{syncInFlight=null;}); return syncInFlight; }
+  async function syncAuthInner(){
     if(!sb)return;
     if(clientUser){
-      try{const ok=await ensureProfile();if(!ok){setStatus('已登录 · 完善资料后即可发帖');try{await fetchCloud();}catch(_){}return;} await fetchCloud();}
+      try{const [ok]=await Promise.all([ensureProfile(),fetchCloud()]);if(!ok)setStatus('已登录 · 完善资料后即可发帖');}
       catch(e){setStatus('云端读取失败，请稍后重试',false);toast('读取云端失败：'+(e.message||'网络错误'));}
     }else{
       profile=null;
@@ -1188,6 +1196,7 @@
   document.addEventListener('input',e=>{if(e.target?.id==='search-input'){e.stopImmediatePropagation();searchCloud(e.target.value);}},true);
 
   async function start(){
+    if(loadCache())render(); /* v218 先亮本机缓存广场,再后台刷新云端 */
     await initSb();
     if(sb&&location.hash.includes('access_token=')){
       try{const hp=new URLSearchParams(location.hash.slice(1));
