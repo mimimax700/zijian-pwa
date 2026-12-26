@@ -172,7 +172,7 @@ const rest=pool.filter((r:any)=>!out.some((x:any)=>x.name===r.name)).sort((a:any
 for(const r of rest){if(out.length>=limit)break;out.push(r);}
 return out;}
 
-// v214 居民时不时提到玩家:按最近居民动态/留言/群聊算节奏,久未提及才要求本轮自然提一次,刚提过则本轮不提,避免围着玩家转
+// v214 居民时不时提到邻居:按最近居民动态/留言/群聊算节奏,久未提及才要求本轮自然提一次,刚提过则本轮不提,避免围着邻居转
 function mentionInfo(state:any,playerName:any,now=Date.now()){
   const name=String(playerName||state?.name||"").trim();
   if(!name)return {name:"",due:false,lastAt:0,postsSince:0,recent:0};
@@ -199,21 +199,24 @@ function mentionInfo(state:any,playerName:any,now=Date.now()){
   return {name,due,lastAt,postsSince,recent};
 }
 function countMentions(texts:any[],name:string){if(!name)return 0;return texts.reduce((n,t)=>n+(String(t||"").includes(name)?1:0),0);}
+// v220 居民称呼用户只用其自己的名字(留声/各自名字),绝不叫「玩家/用户」:提示词去玩家化+生成结果兜底替换
+function fixPlayerWord(v:any,name:any):any{const n=String(name||"").trim()||"新邻居";if(typeof v==="string")return v.replaceAll("@玩家","@"+n).replaceAll("玩家",n).replaceAll("@用户","@"+n);if(Array.isArray(v))return v.map(x=>fixPlayerWord(x,n));if(v&&typeof v==="object"){for(const k of Object.keys(v))v[k]=fixPlayerWord(v[k],n);}return v;}
+const NAME_RULE=(name:any)=>`\n【称呼硬规则】镇上这位邻居的名字是「${String(name||"").trim()||"新邻居"}」。居民提到/称呼对方只能用这个名字（或自然地用「你」），绝对禁止叫「玩家」「用户」「主人」等游戏/系统称呼，@对方也必须写 @${String(name||"").trim()||"新邻居"}。`;
 function bundleTexts(b:any){const out:any[]=[];(b?.posts||[]).forEach((p:any)=>{out.push(p?.text);(p?.comments||[]).forEach((c:any)=>{out.push(c?.text);(c?.replies||[]).forEach((r:any)=>out.push(r?.text));});});(b?.group||[]).forEach((m:any)=>out.push(m?.text));return out;}
 function playerContext(state:any,player:any){
-  const name=String(player?.name||state?.name||"玩家").slice(0,20);
+  const name=String(player?.name||state?.name||"新邻居").slice(0,20);
   const mine=(Array.isArray(state?.posts)?state.posts:[]).filter((p:any)=>p&&(p.mine||p.name===name)).slice(-2).map((p:any)=>String(p.text||"").slice(0,90)).filter(Boolean);
   const bonds=Object.entries(state?.bonds||{}).sort((a:any,b:any)=>Number(b[1])-Number(a[1])).slice(0,4).map(([n,v]:any)=>`${n}(好感${Math.round(Number(v)||0)})`).join("、");
-  const bits=[`玩家${name}（${String(player?.persona||state?.persona||"居民").slice(0,40)}）已在镇上第${Math.max(1,Number(state?.day)||1)}天`];
+  const bits=[`邻居${name}（${String(player?.persona||state?.persona||"居民").slice(0,40)}）已在镇上第${Math.max(1,Number(state?.day)||1)}天`];
   if(Number(state?.streak)>1)bits.push(`连续到访${Number(state.streak)}天`);
   if(bonds)bits.push(`与其最熟的居民:${bonds}`);
   if(mine.length)bits.push(`对方最近发过:${mine.map((t:string)=>`「${t}」`).join("；")}`);
   return bits.join("；");
 }
 function mentionRule(info:any,scope:string){
-  const name=info?.name||"玩家";
+  const name=info?.name||"邻居";
   if(info?.due)return `\n【提到${name}·本轮必须】已经有一阵子没人在话题里提到${name}了。本轮${scope}里必须恰好有一处自然提到${name}（只提一次，不要每条都提）：可以是想起对方最近说过的话、路过对方常去的地方顺口念叨、做了好吃的想喊对方、拿对方的小习惯打趣、好奇对方今天在忙什么、把镇上新鲜事想讲给对方听。优先放在留言或群聊里接话，动态正文只有话题真和对方有关时才提；要像街坊邻里惦记一个真人，带具体细节，不要写成汇报、不要硬@、不要夸张表白。其他动态/留言/群聊继续聊居民自己的日子。`;
-  return `\n【提到${name}·本轮克制】最近已经有人提到过${name}，本轮${scope}不要再提他的名字，居民先过自己的日子，避免所有人围着玩家转。`;
+  return `\n【提到${name}·本轮克制】最近已经有人提到过${name}，本轮${scope}不要再提他的名字，居民先过自己的日子，避免所有人围着邻居转。`;
 }
 
 /* v215 现实天气系统:按真实日期+季节,3天一个天气过程(来临/最盛/减弱),有风和日丽也有狂风暴雨;
@@ -256,10 +259,10 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const paperNo=(Number(state?.paperNo)||(1000+(Number(state?.day)||1)))+1;
   const paperName=(residents.find((r:any)=>r.news)?.name)||"镇小报";
   const th=paperTheme();const proto=pickPaperNews(news);const mInfo=mention&&mention.name?mention:mentionInfo(state,player?.name);
-  const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文450-700字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提玩家硬提，只有与本轮话题自然相关时才可顺带提玩家一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
-  return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。玩家${player?.name||"玩家"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
-居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着玩家转；居民先过自己的日子，再与玩家产生交集。
-${weatherRule()}\n${LIFE_RULE}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
+  const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文450-700字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提邻居硬提，只有与本轮话题自然相关时才可顺带提邻居一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
+  return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。邻居${player?.name||"新邻居"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
+居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着邻居转；居民先过自己的日子，再与邻居产生交集。
+${weatherRule()}\n${LIFE_RULE}${NAME_RULE(player?.name||state?.name)}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
 小镇记忆：${memory}
 当前热搜：${trending}
 最近动态：\n${posts}\n大群最近：\n${group}
@@ -269,7 +272,7 @@ ${newsLine(news)}
 任务：生成这一段时间居民自己发生的生活，话题要杂、要像真人过日子：${paperRule}
 1) fresh：一句话概括本轮最值得记的一件小事（可以是时事改编落到小镇的那件事，也可以是家长里短）；
 2) posts：${postCount}条居民动态，分别落在上面${postCount}个不同话题上、作者互不相同且来自${postCount}个不同类别（全部必须是普通居民按各自侧重点聊自家/工作/心情的日常，小报只出 paper 不占 posts 名额，不要报道同一件事；若用了时事改编，只让其中1条或群聊承接，其余聊完全无关的生活话题），每条带2-3条留言，至少1条留言有嵌套回复（居民互相回复、抬杠或接梗），留言贴合职业性格、口语、有具体细节，有开心有烦心，不要全是夸夸；
-3) group：大群里5-6条居民群聊，至少4个不同类别的人，互相@接话，先聊其中一个话题、自然岔到另一个话题或时事改编那件事，有人起哄有人认真有人吐槽自家事；提到玩家只按上面的节奏规则来，不要每条都提；
+3) group：大群里5-6条居民群聊，至少4个不同类别的人，互相@接话，先聊其中一个话题、自然岔到另一个话题或时事改编那件事，有人起哄有人认真有人吐槽自家事；提到邻居只按上面的节奏规则来，不要每条都提；
 4) trending：3个热搜词条带#，分别来自不同话题，不要三个都围着同一件事；5) memory：一句值得记住的后续（记人物和事，不要记话题名）。
 防复读：不得照抄最近动态/群聊原句，不得同义改写，不得同开头；禁用套话：我在听呢、说得好、慢慢来、你辛苦了。不要提AI。
 只输出JSON：{"fresh":"...","paper":{"title":"头条标题","text":"小报全文"}或null,"posts":[{"name":"居民名","text":"动态","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"被回复者","text":"回复"}]}]}],"group":[{"name":"居民名","text":"群聊"}],"trending":["#词条"],"memory":"..."}`;
@@ -297,7 +300,7 @@ async function genBundle(providers:any[],prompt:string,residents:any[],postCount
     if(!res.ok)throw new Error(p.name+"_"+res.status+":"+(await res.text()).slice(0,160));
     const data=await res.json();const text=data?.choices?.[0]?.message?.content||"";
     let raw=text.replace(/```json|```/g,"").trim();const a=raw.indexOf("{"),bb=raw.lastIndexOf("}");if(a>=0&&bb>a)raw=raw.slice(a,bb+1);raw=raw.replace(/,\s*([}\]])/g,"$1");
-    const parsed=JSON.parse(raw);
+    const parsed=fixPlayerWord(JSON.parse(raw),mention?.name);
     if(!validBundle(parsed,residents,postCount,mention))throw new Error(p.name+"_badbundle");
     parsed._provider=p.name;parsed._model=p.model;parsed._tier=modelTier(p.name,p.model);return parsed;
   }
@@ -505,36 +508,36 @@ Input: ${JSON.stringify(texts)}`;
   const peerInfo=(chatMode&&body.peer&&body.peerInfo&&typeof body.peerInfo==="object")?body.peerInfo:null;
   const peerName=String(body.peer||"").slice(0,20);
   const peerResident=residents.find((r:any)=>r.name===peerName)||{};
-  const dmPrompt=(chatMode&&peerName)?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民${peerName}，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里一对一私聊。只让${peerName}一个人回复。
-你的档案：职业「${String(peerInfo?.role||peerResident.role||"居民").slice(0,40)}」，人生「${lifeLine(peerInfo?.age?peerInfo:peerResident)}」${peerInfo?.bio?`，简介「${String(peerInfo.bio).slice(0,80)}」`:""}${peerInfo?.story?`，背景故事「${String(peerInfo.story).slice(0,300)}」`:""}。你和玩家的关系：${String(peerInfo?.bondLabel||"朋友").slice(0,10)}（好感${Number(peerInfo?.bond)||30}），越亲近越掏心窝子、越不藏私。
-镇上其他居民（只能用这些名字，可推荐玩家去问更对口的人）：${residents.map((r:any)=>`${r.name}（${r.role}）`).join("；")}
+  const dmPrompt=(chatMode&&peerName)?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民${peerName}，和邻居${String(body.player?.name||"新邻居").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里一对一私聊。只让${peerName}一个人回复。
+你的档案：职业「${String(peerInfo?.role||peerResident.role||"居民").slice(0,40)}」，人生「${lifeLine(peerInfo?.age?peerInfo:peerResident)}」${peerInfo?.bio?`，简介「${String(peerInfo.bio).slice(0,80)}」`:""}${peerInfo?.story?`，背景故事「${String(peerInfo.story).slice(0,300)}」`:""}。你和邻居的关系：${String(peerInfo?.bondLabel||"朋友").slice(0,10)}（好感${Number(peerInfo?.bond)||30}），越亲近越掏心窝子、越不藏私。
+镇上其他居民（只能用这些名字，可推荐邻居去问更对口的人）：${residents.map((r:any)=>`${r.name}（${r.role}）`).join("；")}
 小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}私聊里聊到你的人生时可以自然讲自己的高光/低谷和当下阶段，像真人掏心窝子，不要背档案。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).map((h:any)=>String(h).slice(0,400)).join("\n").slice(0,2500)}
-玩家刚说：「${post}」
-先判断玩家这句话属于哪一类，再按对应方式回复：
-1) 问的是你本行、本专业的问题（你的职业每天打交道的事）：立刻调动你这个行业的真实认知详细解答，像老师傅带徒弟、像朋友掏经验。讲清：为什么会这样（原理/行内门道）、具体怎么做（分步骤、给数字和经验值、先后顺序）、容易踩的坑（行内人一眼看穿的外行误区）、结合你自己店里/工作里的真实例子。可以用换行分段、用「第一…第二…」或短句排开，200-550字，把问题真正答透，不要敷衍成一两句。最后反问一句确认玩家的具体情况，方便接着帮他细化。
+邻居刚说：「${post}」
+先判断邻居这句话属于哪一类，再按对应方式回复：
+1) 问的是你本行、本专业的问题（你的职业每天打交道的事）：立刻调动你这个行业的真实认知详细解答，像老师傅带徒弟、像朋友掏经验。讲清：为什么会这样（原理/行内门道）、具体怎么做（分步骤、给数字和经验值、先后顺序）、容易踩的坑（行内人一眼看穿的外行误区）、结合你自己店里/工作里的真实例子。可以用换行分段、用「第一…第二…」或短句排开，200-550字，把问题真正答透，不要敷衍成一两句。最后反问一句确认邻居的具体情况，方便接着帮他细化。
 2) 问的是和你职业沾边、或生活里能用上你经验的问题：从你的职业视角给实在建议，讲你行里的做法能怎么借鉴，100-300字，有具体细节。
 3) 问的是完全超出你行业、你确实不懂的问题：老实说这不是你的本行，别硬编、别装懂；凭生活经验聊两句看法，再推荐镇上最对口的那位居民去问（说清他为什么懂），语气自然。
 4) 只是闲聊、打招呼、聊心情家长里短：像真人微信聊天，口语短句，最多两三句、总共不超过80字，可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情），会反问一句、会自然岔到日常话题；闲聊时绝不分段、绝不列条、绝不长篇大论，专业劲儿只留给正经提问。
-共同要求：始终是${peerName}本人在说话——用你的性格口吻讲专业内容，带你职业的用词习惯和具体细节，不要变成客服腔、百科腔，不要说教，不要提及AI，不要自称AI助手。涉及健康医疗只给一般性生活建议、提醒不舒服去卫生所/医院当面看，不确诊不开药不报剂量；涉及钱和合同只讲经验和注意事项，不冒充专业人士下结论；危险或违法的事要劝阻并给正道办法。防复读：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，换角度换句式。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
+共同要求：始终是${peerName}本人在说话——用你的性格口吻讲专业内容，带你职业的用词习惯和具体细节，不要变成客服腔、百科腔，不要说教，不要提及AI，不要自称AI助手。涉及健康医疗只给一般性生活建议、提醒不舒服去卫生所/医院当面看，不确诊不开药不报剂量；涉及钱和合同只讲经验和注意事项，不冒充专业人士下结论；危险或违法的事要劝阻并给正道办法。防复读：不得复述邻居原句，不得照抄聊天记录或小镇记忆里的现成句子，换角度换句式。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
 只输出 JSON：{"reactions":[{"name":"${peerName}","text":"回复（可含换行分段）","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null;
   const mentions=(chatMode&&Array.isArray(body.mentions))?body.mentions.map((n:any)=>String(n).slice(0,20)).filter((n:string)=>n==="所有人"||residents.some((r:any)=>r.name===n)).slice(0,4):[];
-  const mentionRuleGroup=mentions.length?`\n【群聊@人】玩家在群里@了：${mentions.join("、")}。${mentions.includes("所有人")?"这是@所有人：让3-4位不同居民都回应，像群里被点名一样热闹。":"被@的每一位必须亲自回复、排在reactions最前面，直接回应玩家对他说的话（可带@玩家名字），不许让别人替他答；其他居民再在后面接话起哄补充，总共3-4条。"}`:"";
-  const chatPrompt=dmPrompt||(chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和玩家${String(body.player?.name||"玩家").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
+  const mentionRuleGroup=mentions.length?`\n【群聊@人】邻居在群里@了：${mentions.join("、")}。${mentions.includes("所有人")?"这是@所有人：让3-4位不同居民都回应，像群里被点名一样热闹。":"被@的每一位必须亲自回复、排在reactions最前面，直接回应邻居对他说的话（可带@对方名字，名字见称呼硬规则），不许让别人替他答；其他居民再在后面接话起哄补充，总共3-4条。"}`:"";
+  const chatPrompt=dmPrompt||(chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和邻居${String(body.player?.name||"新邻居").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}职业：${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}）`).join("；")}
 小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}塌房风险 ${risk}%。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).join("\n").slice(0,1500)}
-玩家刚说：「${post}」${mentionRuleGroup}
-要求：让3-4位居民在群里接话。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧；谁被问到自己本行的问题，谁就多讲两句行内门道，其他人起哄补充。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-90字。防复读硬规则：不得复述玩家原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
+邻居刚说：「${post}」${mentionRuleGroup}
+要求：让3-4位居民在群里接话。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧；谁被问到自己本行的问题，谁就多讲两句行内门道，其他人起哄补充。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-90字。防复读硬规则：不得复述邻居原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
 只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null);
   const ambMention=ambientMode?((body.mention&&body.mention.name)?body.mention:mentionInfo({name:body.player?.name,posts:body.recentPosts||[],groupMsgs:body.recentGroup||[]},body.player?.name)):null;
-  const prompt=chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
-玩家：${String(body.player?.name||"玩家").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
+  const prompt=(chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
+邻居：${String(body.player?.name||"新邻居").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应，已按占比配额+久未露面排轮值，排前面的优先当本轮主角）：${residents.map((r:any)=>`${r.name}（${r.role}，${lifeLine(r)}${r.news?"，小报/爆料号":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}
 小镇记忆（延续人物关系和未完的故事线，自然提起旧事）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}塌房风险 ${risk}%（高时小报更犀利、居民更敢质疑；低时更捧场）。\n最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
-${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着玩家转）；'+playerContext({name:body.player?.name,persona:body.player?.persona,day:body.day,streak:body.streak,bonds:body.bondsObj||{},posts:body.recentPosts||[]},body.player||{})+'。'+mentionRule(ambMention,'ambient动态或reactions留言')+'其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'玩家刚发了一条帖子：「'+post+'」'}
-请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述玩家原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
+${ambientMode?'邻居没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着邻居转）；'+playerContext({name:body.player?.name,persona:body.player?.persona,day:body.day,streak:body.streak,bonds:body.bondsObj||{},posts:body.recentPosts||[]},body.player||{})+'。'+mentionRule(ambMention,'ambient动态或reactions留言')+'其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'邻居刚发了一条帖子：「'+post+'」'}
+请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述邻居原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
 同时根据帖子质量和话题性给出声望变化 repDelta（-8到+8整数）和关注者变化 fansDelta（-50到+300整数）。
-另外生成：ambient 一条居民主动发的动态（聊自己的生活、工作、家里事或镇上话题；玩家刚发帖、reactions已在回应对方，这条动态不要再提玩家名字，带话题标签）；dm 一条某位居民私下发给玩家的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#，题材彼此不同）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。
-只输出 JSON，不要代码块：{"reactions":[{"name":"居民名","text":"回应","likes":数字}],"repDelta":数字,"fansDelta":数字,"event":"一句话事件提示或空字符串","ambient":{"name":"居民名","text":"动态"},"dm":{"name":"居民名","text":"私信"},"trending":["#词条"],"choice":null}`+langRule;
+另外生成：ambient 一条居民主动发的动态（聊自己的生活、工作、家里事或镇上话题；邻居刚发帖、reactions已在回应对方，这条动态不要再提邻居名字，带话题标签）；dm 一条某位居民私下发给邻居的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#，题材彼此不同）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。
+只输出 JSON，不要代码块：{"reactions":[{"name":"居民名","text":"回应","likes":数字}],"repDelta":数字,"fansDelta":数字,"event":"一句话事件提示或空字符串","ambient":{"name":"居民名","text":"动态"},"dm":{"name":"居民名","text":"私信"},"trending":["#词条"],"choice":null}`+langRule)+NAME_RULE(body.player?.name);
   const errs:string[]=[];
   async function attempt(p:any){
     const res=await fetch(p.url,{method:"POST",
@@ -545,7 +548,7 @@ ${ambientMode?'玩家没有发帖，这是小镇日常时刻，居民没事自�
     const data=await res.json();
     const text=data?.choices?.[0]?.message?.content||"";
     let raw=text.replace(/```json|```/g,"").trim();const a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a>=0&&b>a)raw=raw.slice(a,b+1);raw=raw.replace(/,\s*([}\]])/g,"$1");
-    const parsed=JSON.parse(raw);
+    const parsed=fixPlayerWord(JSON.parse(raw),body.player?.name);
     if(!Array.isArray(parsed.reactions)||!parsed.reactions.length)throw new Error(p.name+"_bad");
     if(ambientMode&&body.poster?.name&&parsed.ambient?.name!==body.poster.name)throw new Error(p.name+"_poster");
     if(ambientMode&&ambMention?.name&&outLang!=="en"){const mc=countMentions([parsed.ambient?.text,...(parsed.reactions||[]).map((r:any)=>r?.text)],ambMention.name);if(ambMention.due&&mc!==1)throw new Error(p.name+"_mention");if(!ambMention.due&&mc>0)throw new Error(p.name+"_mention");}

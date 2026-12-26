@@ -802,7 +802,7 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v219 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v220 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -999,7 +999,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=219" defer></script>
+<script src="./cloud.js?v=220" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1382,6 +1382,13 @@ S.lastVisit=typeof S.lastVisit==='string'?S.lastVisit:'';S.streak=Math.max(0,Mat
 S.eventLog=obj(S.eventLog);S.eventLog.day=Math.max(0,Math.floor(num(S.eventLog.day,0)));S.eventLog.count=Math.max(0,Math.floor(num(S.eventLog.count,0)));
 S.eventSeen=arr(S.eventSeen).map(String);S.eventQueue=arr(S.eventQueue).filter(q=>q&&typeof q==='object'&&q.tpl&&Array.isArray(q.tpl.opts)).map(q=>({dueDay:Math.max(1,num(q.dueDay,S.day+1)),tpl:q.tpl,a:str(q.a,'居民'),b:str(q.b,'居民')}));
 calibrateDay();
+/* v220 居民称呼只用用户自己的名字:把旧存档里居民说的「@玩家/玩家」改成S.name(不改用户自己写的话) */
+try{const _fx=t=>String(t??'').replaceAll('@玩家','@'+S.name).replaceAll('玩家',S.name);
+S.posts.forEach(p=>{if(!p.mine&&p.name!==S.name)p.text=_fx(p.text);(p.comments||[]).forEach(c=>{if(c.name!==S.name)c.text=_fx(c.text);(c.replies||[]).forEach(r=>{if(r.name!==S.name)r.text=_fx(r.text);});});});
+S.groupMsgs.forEach(m=>{if(m.from!==S.name)m.text=_fx(m.text);});
+Object.values(S.dms).forEach(a=>a.forEach(m=>{if(m.from!==S.name)m.text=_fx(m.text);}));
+S.memory=S.memory.map(_fx);S.history=S.history.map(_fx);S.trending=S.trending.map(_fx);
+S.chronicle.forEach(c=>c.t=_fx(c.t));}catch(_){}
 S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[]).length*2);});
 }
 function safe(fn){try{fn();}catch(e){console.warn('parallel render recovered',e);}}
