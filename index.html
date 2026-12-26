@@ -1524,7 +1524,7 @@ window.openPaper=function(id){
    <div style="display:flex;align-items:baseline;gap:7px;border-bottom:1px solid #cbbd97;padding-bottom:6px;margin-bottom:9px">
     <span style="background:#8a2f23;color:#fdf6e3;font-size:12px;font-weight:900;letter-spacing:.18em;padding:3px 8px 3px 10px">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</span>
     <span style="flex:1;border-top:1px dotted #b3a075"></span><span style="font-size:11px;color:#8a8175">第${i+2}版</span></div>
-   ${i===0?`<img src="${newsImage(seed+99)}" alt="街坊配图" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.25);margin-bottom:4px"><div style="font-size:11px;color:#8a8175;text-align:center;margin-bottom:9px">▲ 街巷一角 · 本报记者绘</div>`:''}
+   <img src="${newsImage(seed+99*(i+1))}" alt="${esc(paperSecTitle(sec.label))}配图" loading="lazy" style="width:100%;display:block;border:1px solid #d8c9a3;filter:sepia(.25);margin-bottom:4px"><div style="font-size:11px;color:#8a8175;text-align:center;margin-bottom:9px">▲ ${esc({'街坊':'街巷一角','坊间':'市集摊位','生活':'镇上晨光'}[sec.label]||'镇上一景')} · 本报记者绘</div>
    <div style="font-size:14px;line-height:1.85;color:#2b2620">${paperParas(sec.text,false)}</div>
   </article>`).join('');
  const toc=pp.secs.map((sec,i)=>`<button onclick="document.getElementById('${i===0?'paper-headline':'paper-sec-'+(i-1)}').scrollIntoView({behavior:'smooth',block:'start'})" style="border:1px solid #cbbd97;background:#fffdf8;color:#5c4a12;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">${PAPER_ICON[sec.label]||'◆'} ${esc(paperSecTitle(sec.label))}</button>`).join('');
