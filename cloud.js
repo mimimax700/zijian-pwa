@@ -114,7 +114,7 @@
   function syncSettingsAccount(){
     const name=$('#settings-account-name'),desc=$('#settings-account-desc'),btn=$('#settings-account-btn'),bioBlock=$('#settings-bio-block');
     if(!name)return;
-    if(clientUser&&profile){name.textContent=profile.display_name;desc.textContent='@'+profile.handle+(clientUser.email?' · '+clientUser.email:'');btn.textContent='已登录';btn.disabled=true;btn.style.opacity='.55';bioBlock.hidden=false;const so=$('#settings-signout-row');if(so)so.hidden=false;const del=$('#settings-delete-row');if(del)del.hidden=false;const arow=$('#settings-avatar-row');if(arow)arow.hidden=false;const sav=$('#settings-avatar');if(sav)sav.innerHTML=profile.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:esc(initials(profile.display_name));const bio=$('#settings-bio');if(bio&&document.activeElement!==bio)bio.value=profile.bio||'';}
+    if(clientUser&&profile){name.textContent=profile.display_name;desc.textContent='@'+profile.handle+(clientUser.email&&!clientUser.email.endsWith('@users.zijian.app')?' · '+clientUser.email:'');btn.textContent='已登录';btn.disabled=true;btn.style.opacity='.55';bioBlock.hidden=false;const so=$('#settings-signout-row');if(so)so.hidden=false;const del=$('#settings-delete-row');if(del)del.hidden=false;const arow=$('#settings-avatar-row');if(arow)arow.hidden=false;const sav=$('#settings-avatar');if(sav)sav.innerHTML=profile.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:esc(initials(profile.display_name));const bio=$('#settings-bio');if(bio&&document.activeElement!==bio)bio.value=profile.bio||'';}
     else if(clientUser){name.textContent='完善资料';desc.textContent=clientUser.email||'';btn.textContent='完善资料';bioBlock.hidden=true;}
     else{name.textContent='未登录';desc.textContent='登录后可以发帖、关注和收藏';btn.textContent='登录 / 注册';btn.disabled=false;btn.style.opacity='';bioBlock.hidden=true;const so=$('#settings-signout-row');if(so)so.hidden=true;const del=$('#settings-delete-row');if(del)del.hidden=true;}
   }
@@ -124,11 +124,11 @@
     banner.innerHTML='<span class="demo-dot"></span><span id="cloud-status" style="flex:1">正在连接公开广场…</span><button id="cloud-account" type="button" style="border:0;border-radius:999px;background:var(--mint,#e7f0ea);color:var(--accent-dark,#185a4a);padding:7px 13px;font-weight:700;white-space:nowrap;cursor:pointer">登录 / 注册</button>';
   }
   const style=document.createElement('style');
-  style.textContent='.auth-layer{position:fixed;inset:0;z-index:35;background:rgba(33,29,24,.42);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:7vh 14px 24px;overflow:auto}.auth-layer.open{display:flex}.auth-panel{width:min(460px,100%);background:var(--paper,#fffdf9);border:1px solid var(--line,#eae3d6);border-radius:26px;padding:24px;box-shadow:0 28px 70px rgba(33,29,24,.28);animation:pop .18s ease-out}.auth-panel .modal-title{font-size:20px}.auth-panel label{display:block;margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--ink,#211d18)}.auth-panel input{width:100%;border:1px solid var(--line,#eae3d6);border-radius:14px;padding:12px 14px;background:var(--soft,#f6f3ec);color:var(--ink,#211d18);transition:.16s}.auth-panel input:focus{outline:none;border-color:var(--accent,#1f6f5c);background:var(--paper,#fffdf9);box-shadow:0 0 0 4px rgba(31,111,92,.14)}.auth-help{font-size:12px;color:var(--muted,#8a8175);line-height:1.65;margin:8px 0}.auth-error{font-size:13px;color:#b04a5a;min-height:18px;margin:8px 0}.auth-full{width:100%;margin-top:10px;padding-top:12px;padding-bottom:12px;font-size:14px}.auth-panel .action.auth-full{justify-content:center;background:var(--soft,#f1ebdf);color:var(--ink,#211d18);font-weight:600}.auth-account{font-size:13px;color:var(--muted,#8a8175);overflow-wrap:anywhere}.auth-layer [hidden]{display:none!important}';
+  style.textContent='.auth-layer{position:fixed;inset:0;z-index:35;background:rgba(33,29,24,.42);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:7vh 14px 24px;overflow:auto}.auth-layer.open{display:flex}.auth-panel{width:min(460px,100%);background:var(--paper,#fffdf9);border:1px solid var(--line,#eae3d6);border-radius:26px;padding:24px;box-shadow:0 28px 70px rgba(33,29,24,.28);animation:pop .18s ease-out}.auth-panel .modal-title{font-size:20px}.auth-panel label{display:block;margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--ink,#211d18)}.auth-panel input{width:100%;border:1px solid var(--line,#eae3d6);border-radius:14px;padding:12px 14px;background:var(--soft,#f6f3ec);color:var(--ink,#211d18);transition:.16s}.auth-panel input:focus{outline:none;border-color:var(--accent,#1f6f5c);background:var(--paper,#fffdf9);box-shadow:0 0 0 4px rgba(31,111,92,.14)}.auth-help{font-size:12px;color:var(--muted,#8a8175);line-height:1.65;margin:8px 0}.auth-error{font-size:13px;color:#b04a5a;min-height:18px;margin:8px 0}.auth-full{width:100%;margin-top:10px;padding-top:12px;padding-bottom:12px;font-size:14px}.auth-panel .action.auth-full{justify-content:center;background:var(--soft,#f1ebdf);color:var(--ink,#211d18);font-weight:600}.auth-account{font-size:13px;color:var(--muted,#8a8175);overflow-wrap:anywhere}.auth-layer [hidden]{display:none!important}.auth-panel label.auth-agree{display:flex;font-weight:400;color:var(--muted,#8a8175);align-items:flex-start;gap:9px;margin:14px 2px 2px;font-size:12.5px;line-height:1.6;color:var(--muted,#8a8175);cursor:pointer}.auth-agree input{appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:none;margin:1px 0 0;border:1.8px solid var(--line,#d8cfbe);border-radius:50%;background:var(--paper,#fffdf9);cursor:pointer;position:relative;padding:0}.auth-agree input:checked{background:var(--accent,#1f6f5c);border-color:var(--accent,#1f6f5c)}.auth-agree input:checked::after{content:\'✓\';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800}.auth-agree.shake{animation:authshake .3s}@keyframes authshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}';
   document.head.appendChild(style);
   const layer=document.createElement('div');
   layer.className='auth-layer'; layer.id='cloud-auth-layer'; layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true');
-  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。使用邮箱和密码注册或登录，密码不会公开显示。</p><form id="cloud-login-form"><label for="cloud-email">邮箱</label><input id="cloud-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"><label for="cloud-password">密码</label><input id="cloud-password" type="password" autocomplete="current-password" required placeholder="至少 8 位"><div id="cloud-signup-fields" hidden><label for="cloud-handle">用户名</label><input id="cloud-handle" type="text" autocomplete="username" maxlength="32" placeholder="例如 liusheng 或 字间用户"><p class="auth-help">用户名 1–32 位，支持中文、英文字母、数字和下划线，只能用一次，不要输入 @。</p></div><p class="auth-help" id="cloud-auth-hint">已有账号？直接输入邮箱和密码登录。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-submit-auth" type="submit">登录</button><button class="action auth-full" id="cloud-google" type="button" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid var(--line,#eae3d6)"><span aria-hidden="true" style="font-weight:900;font-size:17px"><span style="color:#4285f4">G</span></span>使用 Google 登录</button><button class="action auth-full" id="cloud-auth-mode-toggle" type="button">没有账号？创建账号</button><button class="action auth-full" id="cloud-forgot" type="button">忘记密码？发送重置邮件</button></form><form id="cloud-recovery-form" hidden><p class="auth-help">设置一个新密码（至少 8 位）。</p><label for="cloud-new-password">新密码</label><input id="cloud-new-password" type="password" autocomplete="new-password" required placeholder="至少 8 位"><p class="auth-error" id="cloud-recovery-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存新密码</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div><p class="auth-contact">登录遇到问题？<a href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">联系我们 · 反馈问题</a> gugeyouxiang046@gmail.com</p></section>';
+  layer.innerHTML='<section class="auth-panel"><div class="modal-top"><div class="modal-title">字间账号</div><button type="button" class="close-btn" id="cloud-auth-close" aria-label="关闭">×</button></div><p class="auth-help">帖子对所有人公开可读。输入账号和密码即可进入：老账号直接登录，新账号自动注册并登录。</p><form id="cloud-login-form"><label for="cloud-email">账号</label><input id="cloud-email" type="text" autocomplete="username" maxlength="254" required placeholder="邮箱，或字母/数字/下划线账号"><label for="cloud-password">密码</label><input id="cloud-password" type="password" autocomplete="current-password" required placeholder="至少 8 位"><p class="auth-help" id="cloud-auth-hint">没有账号不用先注册，填好账号密码点下面按钮，后台自动为你注册。</p><p class="auth-error" id="cloud-auth-error" aria-live="polite"></p><button class="primary auth-full" id="cloud-submit-auth" type="submit">登录 / 自动注册</button><label class="auth-agree" id="cloud-agree-wrap"><input type="checkbox" id="cloud-agree"><span>我已阅读并同意《用户协议》和《隐私政策》，登录即视为自动注册账号。</span></label><button class="action auth-full" id="cloud-google" type="button" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid var(--line,#eae3d6)"><span aria-hidden="true" style="font-weight:900;font-size:17px"><span style="color:#4285f4">G</span></span>使用 Google 登录</button><button class="action auth-full" id="cloud-forgot" type="button">忘记密码？发送重置邮件（邮箱账号）</button></form><form id="cloud-recovery-form" hidden><p class="auth-help">设置一个新密码（至少 8 位）。</p><label for="cloud-new-password">新密码</label><input id="cloud-new-password" type="password" autocomplete="new-password" required placeholder="至少 8 位"><p class="auth-error" id="cloud-recovery-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存新密码</button></form><div id="cloud-account-pane" hidden><p class="auth-account" id="cloud-account-copy"></p><form id="cloud-profile-form" hidden><p class="auth-help">首次登录请完善公开资料，邮箱不会显示在个人主页。</p><label for="cloud-profile-handle">用户名</label><input id="cloud-profile-handle" type="text" maxlength="32" required><p class="auth-error" id="cloud-profile-error" aria-live="polite"></p><button class="primary auth-full" type="submit">保存并进入字间</button></form><button class="action auth-full" id="cloud-signout" type="button">退出登录</button></div><p class="auth-contact">登录遇到问题？<a href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">联系我们 · 反馈问题</a> gugeyouxiang046@gmail.com</p></section>';
 
   document.body.appendChild(layer);
   const userScreen=document.createElement('section');
@@ -255,26 +255,18 @@
     setAuthMode(authMode);
     $('#cloud-login-form').hidden=!!clientUser; $('#cloud-account-pane').hidden=!clientUser; $('#cloud-recovery-form').hidden=true;
     if(clientUser){
-      $('#cloud-account-copy').textContent=clientUser.email ? `已登录：${clientUser.email}` : '已登录';
+      $('#cloud-account-copy').textContent=clientUser.email&&!clientUser.email.endsWith('@users.zijian.app') ? `已登录：${clientUser.email}` : (profile?`已登录：@${profile.handle}`:'已登录');
       $('#cloud-profile-form').hidden=!!profile;
       if(!profile){$('#cloud-profile-handle').value=clientUser.user_metadata?.handle||'';}
     }
   }
-  function setAuthMode(mode){
-    authMode=mode==='signup'?'signup':'login';
-    const signup=authMode==='signup', fields=$('#cloud-signup-fields'), handle=$('#cloud-handle'), pass=$('#cloud-password');
-    fields.hidden=!signup;handle.required=signup;pass.autocomplete=signup?'new-password':'current-password';
-    $('#cloud-submit-auth').textContent=signup?'创建账号':'登录';
-    $('#cloud-auth-mode-toggle').textContent=signup?'已有账号？直接登录':'没有账号？创建账号';$('#cloud-forgot').hidden=signup;
-    $('#cloud-auth-hint').textContent=signup?'注册时设置邮箱、密码和用户名，用户名就是别人看到的名字。':'已有账号？直接输入邮箱和密码登录。';
-    $('#cloud-auth-error').textContent='';$('#cloud-auth-error').style.color='';
-  }
+  function setAuthMode(){const b=$('#cloud-submit-auth');if(b&&!authBusy)b.textContent='登录 / 自动注册';}
   function closeAuth(){layer.classList.remove('open');}
   function zijianLang(){try{return window.__zijianLang||localStorage.getItem('zijian-lang')||'zh';}catch(_){return 'zh';}}
   async function googleLogin(){
     const errBox=$('#cloud-auth-error'),en=zijianLang()==='en';
     if(!sb){errBox.textContent=en?'Sign-in is still loading. Check your connection and refresh.':'登录组件尚未加载，请检查网络后刷新。';return;}
-    const btn=$('#cloud-google');btn.disabled=true;
+    if(!requireAgree(errBox))return;const btn=$('#cloud-google');btn.disabled=true;
     try{
       const redirectTo=location.origin+location.pathname+'?lang='+(en?'en':'zh');
       const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
@@ -747,10 +739,18 @@
     const {data,error}=await sb.from('profiles').select('id,handle,display_name,bio,cover,avatar_url').eq('id',clientUser.id).maybeSingle();
     if(error)throw error;
     if(data){profile=data;try{localStorage.setItem('zijian-profile-cache',JSON.stringify(profile));}catch(_){}return true;}
-    profile=null;openAuth();$('#cloud-profile-form').hidden=false;
+    // 新用户自动建主页，不再多一步填资料；用户名被占就自动加后缀
     const meta=clientUser.user_metadata||{};
-    
-    $('#cloud-profile-handle').value=meta.handle||clientUser.email?.split('@')[0]?.replace(/[^a-z0-9_]/gi,'').slice(0,32)||'';
+    let base=normalizeHandle(meta.handle||clientUser.email?.split('@')[0]||'').replace(/[^\p{Script=Han}a-z0-9_]/gu,'').slice(0,24);
+    if(!base||!isValidHandle(base))base='zijian'+Math.floor(1000+Math.random()*9000);
+    for(let i=0;i<6;i++){
+      const handle=i===0?base:(base+Math.floor(100+Math.random()*900)).slice(0,32);
+      const ins=await sb.from('profiles').insert({id:clientUser.id,handle,display_name:meta.display_name||handle,bio:''}).select('id,handle,display_name,bio,cover,avatar_url').single();
+      if(!ins.error&&ins.data){profile=ins.data;try{localStorage.setItem('zijian-profile-cache',JSON.stringify(profile));}catch(_){}return true;}
+      if(!/duplicate|unique/i.test(String(ins.error?.message||'')))break;
+    }
+    profile=null;openAuth();$('#cloud-profile-form').hidden=false;
+    $('#cloud-profile-handle').value=base;
     $('#cloud-profile-error').textContent='首次登录请设置用户名。';
     return false;
   }
@@ -766,7 +766,7 @@
     updateAccountButton();
   }
   function updateAccountButton(){const b=$('#cloud-account');if(!b)return;b.textContent=clientUser?(profile?`@${profile.handle}`:'完善资料'):'登录 / 注册';}
-  function friendlyError(e){const m=String(e?.message||e||'操作失败');if(/redirect|allow.list|not allowed/i.test(m))return 'Supabase 尚未允许字间的登录回跳网址，请完成 Auth URL 配置后重试。';if(/already registered|already exists/i.test(m))return '这个邮箱已经注册过了，点下面的「已有账号？直接登录」用原来的密码登录即可。';
+  function friendlyError(e){const m=String(e?.message||e||'操作失败');if(/redirect|allow.list|not allowed/i.test(m))return 'Supabase 尚未允许字间的登录回跳网址，请完成 Auth URL 配置后重试。';if(/already registered|already exists/i.test(m))return '这个账号已经注册过了，密码不对，请检查后重试。';
     if(/invalid login credentials/i.test(m))return '邮箱或密码不正确，请检查后重试。';
     if(/email not confirmed/i.test(m))return '邮箱还没验证，请先到邮箱里点击确认链接。';
     if(/duplicate|unique/i.test(m))return '这个用户名已经被使用，请换一个。';
@@ -776,24 +776,48 @@
     if(/jwt|token.*expired|session/i.test(m))return '登录状态已过期，请重新登录。';
     if(/rate limit|too many/i.test(m))return '操作太频繁了，稍等一会儿再试。';
     return '操作失败，请稍后再试。';}
+  function accountToEmail(account){
+    const a=String(account||'').trim();
+    if(a.includes('@'))return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)?a.toLowerCase():null;
+    return /^[A-Za-z0-9_]{2,32}$/.test(a)?a.toLowerCase()+'@users.zijian.app':null;
+  }
+  function requireAgree(box){
+    if($('#cloud-agree')?.checked)return true;
+    box.style.color='';box.textContent='请先勾选下方圆圈，同意用户协议和隐私政策。';
+    const w=$('#cloud-agree-wrap');if(w){w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');}
+    return false;
+  }
   async function submitLogin(e){
-    e.preventDefault();if(!sb){$('#cloud-auth-error').textContent='登录组件尚未加载，请检查网络后刷新。';return;}if(authBusy)return;authBusy=true;
-    const mode=authMode,btn=$('#cloud-submit-auth'),email=$('#cloud-email').value.trim(),password=$('#cloud-password').value,handle=normalizeHandle($('#cloud-handle').value),name=handle,box=$('#cloud-auth-error');
+    e.preventDefault();if(!sb){$('#cloud-auth-error').textContent='登录组件尚未加载，请检查网络后刷新。';return;}if(authBusy)return;
+    const btn=$('#cloud-submit-auth'),account=$('#cloud-email').value.trim(),password=$('#cloud-password').value,box=$('#cloud-auth-error');
     box.textContent='';box.style.color='';
-    if(!email||!password){box.textContent='请填写邮箱和密码。';authBusy=false;return;}
-    if(mode==='signup'&&password.length<8){box.textContent='密码至少需要 8 位。';authBusy=false;return;}
-    if(mode==='signup'&&(!name||!handle||handle.length>32||!isValidHandle(handle))){box.textContent='请设置 1–32 位中文、英文字母、数字或下划线用户名。';authBusy=false;return;}
-    btn.disabled=true;btn.textContent=mode==='signup'?'正在创建…':'正在登录…';
+    if(!account||!password){box.textContent='请填写账号和密码。';return;}
+    const email=accountToEmail(account);
+    if(!email){box.textContent='账号请填邮箱，或 2–32 位字母、数字、下划线。';return;}
+    if(!requireAgree(box))return;
+    authBusy=true;btn.disabled=true;btn.textContent='正在进入…';
     try{
-      if(mode==='signup'){
-        const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:currentBaseUrl(),data:{display_name:name,handle}}});if(error)throw error;
-        if(data.session&&data.user){clientUser=data.user;try{localStorage.removeItem('zijian-signed-out');}catch(_){}closeAuth();await syncAuth();toast('账号创建成功，欢迎来到字间');}
-        else{box.style.color='#267b68';box.textContent='注册请求已提交。当前账号仍需邮箱验证才能登录，请查看邮箱并点击确认链接；若希望完全免邮箱确认，需要管理员在 Supabase 关闭 Confirm email，这会降低防滥用能力。';}
-      }else{
-        const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;clientUser=data.user;try{localStorage.removeItem('zijian-signed-out');}catch(_){}closeAuth();await syncAuth();toast('登录成功');
+      // 先按老账号登录
+      const login=await sb.auth.signInWithPassword({email,password});
+      if(!login.error&&login.data.user){clientUser=login.data.user;try{localStorage.removeItem('zijian-signed-out');}catch(_){}closeAuth();await syncAuth();toast('登录成功');return;}
+      if(!/invalid login credentials/i.test(String(login.error?.message||'')))throw login.error;
+      // 登录不上 = 新账号，后台自动注册并登录
+      if(password.length<8){box.textContent='新账号密码至少需要 8 位；老账号请检查密码是否正确。';return;}
+      btn.textContent='新账号，正在自动注册…';
+      const handle=normalizeHandle(account.includes('@')?account.split('@')[0]:account).replace(/[^\p{Script=Han}a-z0-9_]/gu,'').slice(0,24)||('zijian'+Math.floor(1000+Math.random()*9000));
+      const sign=await sb.auth.signUp({email,password,options:{emailRedirectTo:currentBaseUrl(),data:{display_name:handle,handle}}});
+      if(sign.error){
+        if(/already registered|already exists/i.test(String(sign.error.message||''))){box.textContent='这个账号已经注册过了，密码不对，请检查后重试。';return;}
+        throw sign.error;
       }
+      // 已注册但密码错时，Supabase 会返回无 identities 的假用户
+      if(sign.data.user&&Array.isArray(sign.data.user.identities)&&sign.data.user.identities.length===0){box.textContent='这个账号已经注册过了，密码不对，请检查后重试。';return;}
+      let user=sign.data.user;
+      if(!sign.data.session){const again=await sb.auth.signInWithPassword({email,password});if(again.error)throw again.error;user=again.data.user;}
+      clientUser=user;try{localStorage.removeItem('zijian-signed-out');}catch(_){}
+      closeAuth();await syncAuth();toast('已自动注册并登录，欢迎来到字间');
     }catch(err){box.style.color='';box.textContent=friendlyError(err);}
-    finally{authBusy=false;btn.disabled=false;btn.textContent=mode==='signup'?'创建账号':'登录';}
+    finally{authBusy=false;btn.disabled=false;btn.textContent='登录 / 自动注册';}
   }
 
   async function saveProfile(e){e.preventDefault();if(!sb||!clientUser)return;const handle=normalizeHandle($('#cloud-profile-handle').value),name=handle,errBox=$('#cloud-profile-error');errBox.textContent='';if(!name||name.length>40||!handle||handle.length>32||!isValidHandle(handle)){errBox.textContent='用户名需 1–32 位中文、英文字母、数字或下划线。';return;}try{const {data,error}=await sb.from('profiles').insert({id:clientUser.id,handle,display_name:name,bio:''}).select('id,handle,display_name,bio,cover,avatar_url').single();if(error)throw error;profile=data;closeAuth();toast('资料已保存，欢迎来到字间');await fetchCloud();}catch(err){errBox.textContent=friendlyError(err);}}
@@ -845,10 +869,10 @@
 
   $('#cloud-login-form').addEventListener('submit',submitLogin);
   $('#cloud-google').addEventListener('click',googleLogin);
-  $('#cloud-auth-mode-toggle').addEventListener('click',()=>{setAuthMode(authMode==='signup'?'login':'signup');$('#cloud-password').value='';});
   $('#cloud-forgot').addEventListener('click',async()=>{
-    const email=$('#cloud-email').value.trim(),box=$('#cloud-auth-error');
-    if(!email){box.style.color='';box.textContent='先在上面填写注册用的邮箱，再点忘记密码。';return;}
+    const account=$('#cloud-email').value.trim(),box=$('#cloud-auth-error');
+    if(!account.includes('@')){box.style.color='';box.textContent='忘记密码只适用于邮箱账号，请在上面填写注册用的邮箱。';return;}
+    const email=account;
     try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:currentBaseUrl()});if(error)throw error;
       box.style.color='#267b68';box.textContent='重置邮件已发送，请到邮箱点击链接设置新密码（链接可能在垃圾邮件里）。';
     }catch(err){box.style.color='';box.textContent=friendlyError(err);}
