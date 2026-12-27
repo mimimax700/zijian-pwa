@@ -860,7 +860,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v257 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v258 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1064,7 +1064,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=257" defer></script>
+<script src="./cloud.js?v=258" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1297,11 +1297,10 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <button class="btn hidden" id="post-btn" style="padding:9px 22px">发布</button>
 </div>
 </div>
-<div id="p-reply-bar" class="hidden" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(720px,calc(100vw - 16px));z-index:9999;background:#fffdf8;border:1.5px solid #237a63;border-radius:20px;box-shadow:0 16px 40px rgba(33,29,24,.28);padding:10px 12px">
-<div style="display:flex;align-items:center;gap:8px;padding:0 2px 8px"><b id="p-reply-target" style="font-size:13px;color:var(--teal);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button type="button" onclick="closeReplyBar()" aria-label="关闭" style="border:0;background:none;font:inherit;font-size:16px;color:var(--muted);cursor:pointer;padding:6px 10px;min-height:32px">✕</button></div>
-<div style="display:flex;gap:8px;align-items:flex-end">
-<textarea id="p-comment-input" rows="1" maxlength="200" placeholder="回复…" oninput="commentDraft.text=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,96)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendComment(commentDraft.postId)}" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:18px;padding:10px 14px;font:inherit;font-size:16px;line-height:1.4;background:#fff;color:var(--ink);resize:none;min-height:44px;max-height:96px;overflow-y:auto"></textarea>
-<button type="button" onclick="sendComment(commentDraft.postId)" style="border:0;border-radius:999px;background:linear-gradient(135deg,#237a63,#185a4a);color:#fff;font-weight:700;padding:11px 20px;cursor:pointer;font:inherit;flex:none;min-height:44px">发送</button></div></div>
+<div id="p-reply-bar" class="hidden" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));width:min(720px,calc(100vw - 16px));z-index:9999;background:#fffdf8;border:1.5px solid #237a63;border-radius:20px;box-shadow:0 16px 40px rgba(33,29,24,.28);padding:8px">
+<div style="display:flex;gap:6px;align-items:center">
+<textarea id="p-comment-input" rows="1" maxlength="200" placeholder="写留言…" oninput="commentDraft.text=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,96)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendComment(commentDraft.postId)}" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:18px;padding:8px 14px;font:inherit;font-size:16px;line-height:1.4;background:#fff;color:var(--ink);resize:none;min-height:40px;max-height:96px;overflow-y:auto"></textarea>
+<button type="button" onclick="sendComment(commentDraft.postId)" style="border:0;border-radius:999px;background:linear-gradient(135deg,#237a63,#185a4a);color:#fff;font-weight:700;padding:8px 18px;cursor:pointer;font:inherit;flex:none;min-height:40px">发送</button><button type="button" onclick="closeReplyBar()" aria-label="关闭" style="border:0;background:none;font:inherit;font-size:15px;color:var(--muted);cursor:pointer;padding:0;width:34px;min-height:40px;flex:none;align-self:center">✕</button></div></div>
 <div class="toast" id="p-toast"></div>
 <div id="p-chat-backdrop" class="hidden" aria-hidden="true"></div>
 <div id="p-chat-panel" class="hidden" style="position:fixed;top:0;left:0;right:0;height:100dvh;overflow:hidden;background:var(--bg);z-index:70;display:flex;flex-direction:column">
@@ -2627,14 +2626,13 @@ function focusCommentInput(){
   bar.style.display='block';bar.style.visibility='visible';bar.style.opacity='1';bar.style.zIndex='2147483000';bar.style.pointerEvents='auto';
   const comp=document.querySelector('#composer');
   if(comp){comp.style.visibility='hidden';if(window.closeTownComposer)closeTownComposer();}
-  const target=commentDraft.targetName;const t=document.querySelector('#p-reply-target');
-  if(t)t.textContent=target?(isEn()?'Replying to @':'正在回复 @')+target:(isEn()?'Write a comment':'写留言');
+  const target=commentDraft.targetName;/* v258 去掉与占位符重复的标题行,回复对象写在占位符里 */
   i.placeholder=target?(isEn()?'Reply @'+target+'…':'回复 @'+target+'…'):(isEn()?'Write a comment…':'写留言…');
   if(i.value!==(commentDraft.text||''))i.value=commentDraft.text||'';
   i.style.height='auto';
   const place=()=>{ // pin bar inside the visual viewport, above the keyboard
-    const vv=window.visualViewport;const h=bar.offsetHeight||112;
-    if(vv){const bottomEdge=vv.offsetTop+vv.height;bar.style.top=Math.max(vv.offsetTop+8,bottomEdge-h-8)+'px';bar.style.bottom='auto';}
+    const vv=window.visualViewport;const h=bar.offsetHeight||58;
+    if(vv){const bottomEdge=vv.offsetTop+vv.height;bar.style.top=Math.max(vv.offsetTop+8,bottomEdge-h-6)+'px';bar.style.bottom='auto';}
     else{bar.style.top='auto';bar.style.bottom='calc(10px + env(safe-area-inset-bottom))';}
   };
   window.__pinReplyBar=place;place();
