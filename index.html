@@ -763,6 +763,9 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
 #parallel-app .p-meta{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;gap:0}
 #parallel-app .p-meta .p-act-btn{justify-content:center;padding:10px 2px!important;min-width:0}
 #parallel-app .p-meta>span{justify-self:center;text-align:center}
+/* v255 绿色加号与回顶箭头同中轴对齐:加号52px贴composer右缘,箭头44px右移4px居中对齐 */
+#p-back-top{right:calc(max(16px,calc(50vw - 360px)) + 4px)!important}
+@media(max-width:640px){#p-back-top{right:24px!important}}
 /* v254 留言只留图标+数;回复图标与点赞同行不重叠 */
 #parallel-app .p-cmeta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11.5px;margin-top:2px;line-height:1}
 #parallel-app .p-cmeta button{margin:0}
@@ -857,7 +860,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v254 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v255 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1061,7 +1064,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=254" defer></script>
+<script src="./cloud.js?v=255" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
