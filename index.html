@@ -113,9 +113,9 @@
     .action:hover .action-icon{background:rgba(31,111,92,.10);color:var(--accent)}
     .action[data-action="like"]:hover .action-icon{background:rgba(214,90,116,.13);color:#c94f6d}
     .action[data-action="bookmark"]:hover .action-icon{background:rgba(201,138,27,.15);color:#b57d16}
-    .action.liked{color:#c94f6d}.action.liked .action-icon{background:rgba(214,90,116,.13)}
-    .action.reposted{color:var(--accent)}.action.reposted .action-icon{background:rgba(31,111,92,.12)}
-    .action.bookmarked{color:#b57d16}.action.bookmarked .action-icon{background:rgba(201,138,27,.15)}
+    .action.liked{color:#c94f6d}
+    .action.reposted{color:var(--accent)}
+    .action.bookmarked{color:#b57d16}
     .empty{background:rgba(255,253,249,.6);border:1px dashed #ddd2bf}
     .empty strong{font-family:var(--serif);letter-spacing:.05em}
     .search-box{border-radius:999px;border-color:var(--line);background:var(--paper);padding:13px 18px;box-shadow:0 4px 16px rgba(64,52,32,.05)}
@@ -750,6 +750,14 @@ html.parallel-open,body.parallel-open{overflow:hidden!important}
 html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
 .notice-unread-num{background:#e23b2e;color:#fff;border-radius:999px;font-size:10.5px;font-weight:800;padding:0 6px;line-height:16px;min-width:16px;text-align:center}
 </style>
+<style>/* v249 广场操作行五图标统一占位 */
+.post-actions{justify-content:space-between;gap:0}
+.post-actions .action{flex:1 1 0;justify-content:flex-start;padding:4px 0;min-height:36px;font-size:12.5px;gap:5px}
+.post-actions .action:last-child{justify-content:flex-end}
+.post-actions .action-icon{width:30px;height:30px;flex:none}
+.post-actions .action-icon svg{width:18px;height:18px}
+@media(max-width:640px){.post-actions{margin-left:43px}.post-actions .action{padding:4px 0}}
+</style>
 </head>
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:24px;font-family:serif;line-height:1.8"><h1>字间 · 让想法有回声</h1><p>字间是一个纯文字社交小广场：没有图片，没有视频，只有文字。可以发日常、写思考、写仅自己可见的日记，帖子能设定时消失，互相关注才能私信，还能建群聊。还有「平行字间」——搬进文字小镇，和 AI 居民一起生活。</p><p>联系我们 / 反馈问题：<a href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a>。请开启 JavaScript 后访问 <a href="https://zijian.duckdns.org/">zijian.duckdns.org</a>。</p></div></noscript>
@@ -833,7 +841,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v248 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v249 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -943,7 +951,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
     return feedMode === 'latest' ? [...posts].reverse() : [...posts].sort((a,b) => a.rank-b.rank);
   }
   function postMarkup(p) {
-    return `<article class="post" data-post-id="${safe(p.id)}"><div class="post-head"><div class="avatar ${safe(p.avatarClass)}">${safe(p.avatar)}</div><div class="post-author"><div class="author-line"><span class="author-name">${safe(p.name)}</span><span class="handle">${safe(p.handle)}</span><span class="time">· ${safe(p.time)}</span></div></div><button class="post-menu" aria-label="更多选项" title="更多选项"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button></div><div class="post-body">${withTopics(p.text)}</div><div class="post-actions"><button class="action ${p.liked?'liked':''}" data-action="like" aria-label="${p.liked?'取消赞':'点赞'}"><span class="action-icon">${p.liked?'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>'}</span><span>${p.likes||''}</span></button><button class="action" data-action="reply" aria-label="回复"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.8a7.8 7.8 0 0 1-7.8 7.8c-1.4 0-2.8-.4-4-1.1L4 20l1.6-4.4a7.8 7.8 0 1 1 14.9-3.8Z"/></svg></span><span>${p.replies||''}</span></button><button class="action ${p.reposted?'reposted':''}" data-action="repost" aria-label="转发"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.8 3.6 3.4 3.4-3.4 3.4"/><path d="M20.2 7H8.4a4.4 4.4 0 0 0-4.4 4.4v.8"/><path d="m7.2 20.4-3.4-3.4 3.4-3.4"/><path d="M3.8 17h11.8a4.4 4.4 0 0 0 4.4-4.4v-.8"/></svg></span><span>${p.reposts||''}</span></button><button class="action" data-action="share" aria-label="分享"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5v-11"/><path d="m7.2 7.8 4.8-4.8 4.8 4.8"/><path d="M5 13.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-5.5"/></svg></span></button></div><div class="reply-thread">${(p.comments||[]).map(c => `<div class="reply-item"><div class="reply-head"><strong>${safe(c.name)}</strong><span>${safe(c.handle)}</span><time>${safe(c.time)}</time></div><div class="reply-text">${safe(c.text)}</div></div>`).join('')}</div></article>`;
+    return `<article class="post" data-post-id="${safe(p.id)}"><div class="post-head"><div class="avatar ${safe(p.avatarClass)}">${safe(p.avatar)}</div><div class="post-author"><div class="author-line"><span class="author-name">${safe(p.name)}</span><span class="handle">${safe(p.handle)}</span><span class="time">· ${safe(p.time)}</span></div></div><button class="post-menu" aria-label="更多选项" title="更多选项"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button></div><div class="post-body">${withTopics(p.text)}</div><div class="post-actions"><button class="action ${p.liked?'liked':''}" data-action="like" aria-label="${p.liked?'取消赞':'点赞'}"><span class="action-icon">${p.liked?'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.2 16.6 3.6 13.4 3.6 9.7 3.6 7.1 5.6 5.1 8 5.1c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.4 0 4.4 2 4.4 4.6 0 3.7-3.6 6.9-8.4 10.7Z"/></svg>'}</span><span>${p.likes||''}</span></button><button class="action" data-action="reply" aria-label="回复"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.8a7.8 7.8 0 0 1-7.8 7.8c-1.4 0-2.8-.4-4-1.1L4 20l1.6-4.4a7.8 7.8 0 1 1 14.9-3.8Z"/></svg></span><span>${p.replies||''}</span></button><button class="action ${p.reposted?'reposted':''}" data-action="repost" aria-label="转发"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.8 3.6 3.4 3.4-3.4 3.4"/><path d="M20.2 7H8.4a4.4 4.4 0 0 0-4.4 4.4v.8"/><path d="m7.2 20.4-3.4-3.4 3.4-3.4"/><path d="M3.8 17h11.8a4.4 4.4 0 0 0 4.4-4.4v-.8"/></svg></span><span>${p.reposts||''}</span></button><button class="action ${p.bookmarked?'bookmarked':''}" data-action="bookmark" aria-label="收藏"><span class="action-icon"><svg viewBox="0 0 24 24" fill="${p.bookmarked?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.8h11a.7.7 0 0 1 .7.7v15.2a.5.5 0 0 1-.8.4L12 15.9l-5.4 4.2a.5.5 0 0 1-.8-.4V4.5a.7.7 0 0 1 .7-.7Z"/></svg></span></button><button class="action" data-action="share" aria-label="分享"><span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5v-11"/><path d="m7.2 7.8 4.8-4.8 4.8 4.8"/><path d="M5 13.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-5.5"/></svg></span></button></div><div class="reply-thread">${(p.comments||[]).map(c => `<div class="reply-item"><div class="reply-head"><strong>${safe(c.name)}</strong><span>${safe(c.handle)}</span><time>${safe(c.time)}</time></div><div class="reply-text">${safe(c.text)}</div></div>`).join('')}</div></article>`;
   }
   function render() {
     const list = orderedPosts();
@@ -1037,7 +1045,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=248" defer></script>
+<script src="./cloud.js?v=249" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
