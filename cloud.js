@@ -1488,6 +1488,22 @@
     if(e.target.closest('.mobile-nav [data-page]'))setTimeout(moveNavIndicator,30);
   });
   window.addEventListener('resize',()=>{centerMobileNav();moveNavIndicator();});
+  // v231 发帖/私信键盘弹起时底栏会被 iOS 顶到输入框和键盘之间露出来:
+  // 输入框聚焦或 visualViewport 被键盘压小就给 body 加 kb-open 隐藏底栏,失焦/键盘收起恢复。
+  (function hideNavOnKeyboard(){
+    const isEditable=el=>!!(el&&el.closest&&el.closest('input,textarea,select,[contenteditable="true"]')&&!['checkbox','radio','file','button','submit','hidden'].includes((el.type||'').toLowerCase()));
+    function kbOpen(){
+      const vv=window.visualViewport;
+      const shrunk=vv?Math.max(0,window.innerHeight-vv.height-(vv.offsetTop||0))>80:false;
+      return shrunk||isEditable(document.activeElement);
+    }
+    function upd(){document.body.classList.toggle('kb-open',kbOpen());if(!document.body.classList.contains('kb-open')){centerMobileNav();moveNavIndicator();}}
+    document.addEventListener('focusin',e=>{if(isEditable(e.target)){document.body.classList.add('kb-open');[150,400,800].forEach(ms=>setTimeout(upd,ms));}},true);
+    document.addEventListener('focusout',()=>{[0,150,400,800].forEach(ms=>setTimeout(upd,ms));},true);
+    if(window.visualViewport){window.visualViewport.addEventListener('resize',upd);window.visualViewport.addEventListener('scroll',upd);}
+    window.addEventListener('resize',upd);
+    upd();
+  })();
   // 底栏液态玻璃：手指拖动胶囊左右滑动切换
   (function navDrag(){
     const nav=document.querySelector('.mobile-nav'),ind=$('#nav-indicator');
