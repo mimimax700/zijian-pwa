@@ -200,8 +200,23 @@ function mentionInfo(state:any,playerName:any,now=Date.now()){
 }
 function countMentions(texts:any[],name:string){if(!name)return 0;return texts.reduce((n,t)=>n+(String(t||"").includes(name)?1:0),0);}
 // v220 居民称呼用户只用其自己的名字(留声/各自名字),绝不叫「玩家/用户」:提示词去玩家化+生成结果兜底替换
-function fixPlayerWord(v:any,name:any):any{const n=String(name||"").trim()||"新邻居";if(typeof v==="string")return v.replaceAll("@玩家","@"+n).replaceAll("玩家",n).replaceAll("@用户","@"+n);if(Array.isArray(v))return v.map(x=>fixPlayerWord(x,n));if(v&&typeof v==="object"){for(const k of Object.keys(v))v[k]=fixPlayerWord(v[k],n);}return v;}
-const NAME_RULE=(name:any)=>`\n【称呼硬规则】镇上这位邻居的名字是「${String(name||"").trim()||"新邻居"}」。居民提到/称呼对方只能用这个名字（或自然地用「你」），绝对禁止叫「玩家」「用户」「主人」等游戏/系统称呼，@对方也必须写 @${String(name||"").trim()||"新邻居"}。`;
+function normGender(v:any){return v==="male"||v==="female"?v:"";}
+function normAge(v:any){const n=Math.floor(Number(v));return Number.isFinite(n)&&n>=6&&n<=100?n:null;}
+function genderAgeOf(src:any){const g=normGender(src?.gender);const a=normAge(src?.age);return {gender:g,age:a,text:[g==="male"?"男性":g==="female"?"女性":"",a?a+"岁":""].filter(Boolean).join("，")};}
+function fixPlayerWord(v:any,name:any,src:any=null):any{const n=String(name||"").trim()||"新邻居";const ga=genderAgeOf(src);
+ if(typeof v==="string"){let x=v.replaceAll("@玩家","@"+n).replaceAll("玩家",n).replaceAll("@用户","@"+n);
+  if(ga.gender){const bad=ga.gender==="male"?["丫头","姑娘","小姑娘","姐姐","妹妹"]:["小伙子","大哥","小哥","哥哥","弟弟"];
+   bad.forEach(w=>{x=x.split(n+w).join(n);});
+   x=ga.gender==="male"?x.split(n+"她").join(n+"他"):x.split(n+"他").join(n+"她");}
+  return x;}
+ if(Array.isArray(v))return v.map(x=>fixPlayerWord(x,n,src));
+ if(v&&typeof v==="object"){for(const k of Object.keys(v))v[k]=fixPlayerWord(v[k],n,src);}return v;}
+const NAME_RULE=(name:any,src:any=null)=>{const n=String(name||"").trim()||"新邻居";const ga=genderAgeOf(src);
+ const gRule=ga.gender==="male"?`对方是男性${ga.age?"，"+ga.age+"岁":""}：代词用「他」，绝对禁止叫「丫头」「姑娘」「姐姐」「妹妹」等女性称呼。`
+  :ga.gender==="female"?`对方是女性${ga.age?"，"+ga.age+"岁":""}：代词用「她」，绝对禁止叫「小伙子」「大哥」「哥哥」「弟弟」等男性称呼。`
+  :`对方性别未填写：只用名字或「你」，不要猜性别，不要用「丫头/姑娘/小伙子/大哥」等带性别的称呼，代词也尽量避开。`;
+ const aRule=ga.age?`称呼要合年龄（${ga.age}岁）：长辈居民可自然带叔/姨/哥/姐等辈分称呼，同辈直呼名字；不要把成年人叫成小朋友，也不要把孩子叫成叔叔阿姨。`:`年龄未填写：不要用叔/姨/小朋友等带年龄的称呼，直呼名字最稳妥。`;
+ return `\n【称呼硬规则】镇上这位邻居的名字是「${n}」${ga.text?"（"+ga.text+"）":""}。居民提到/称呼对方只能用这个名字（或自然地用「你」），绝对禁止叫「玩家」「用户」「主人」等游戏/系统称呼，@对方也必须写 @${n}。${gRule}${aRule}`;};
 function bundleTexts(b:any){const out:any[]=[];(b?.posts||[]).forEach((p:any)=>{out.push(p?.text);(p?.comments||[]).forEach((c:any)=>{out.push(c?.text);(c?.replies||[]).forEach((r:any)=>out.push(r?.text));});});(b?.paper?.comments||[]).forEach((c:any)=>{out.push(c?.text);(c?.replies||[]).forEach((r:any)=>out.push(r?.text));});(b?.cross?.comments||[]).forEach((c:any)=>{out.push(c?.text);(c?.replies||[]).forEach((r:any)=>out.push(r?.text));});(b?.group||[]).forEach((m:any)=>out.push(m?.text));return out;}
 /* v225 居民在状态下彼此回复:留言下要有嵌套回复——作者本人回留言者,另一位居民也接留言者的话;
    清洗规则:留言者互不相同且不是作者本人,回复者不能回复自己,to 必须是正文实际称呼/回复的那个人,称呼第三人就填第三人,不在本楼就留空,文本去重。 */
@@ -274,7 +289,7 @@ function playerContext(state:any,player:any){
   const name=String(player?.name||state?.name||"新邻居").slice(0,20);
   const mine=(Array.isArray(state?.posts)?state.posts:[]).filter((p:any)=>p&&(p.mine||p.name===name)).slice(-2).map((p:any)=>String(p.text||"").slice(0,90)).filter(Boolean);
   const bonds=Object.entries(state?.bonds||{}).sort((a:any,b:any)=>Number(b[1])-Number(a[1])).slice(0,4).map(([n,v]:any)=>`${n}(好感${Math.round(Number(v)||0)})`).join("、");
-  const bits=[`邻居${name}（${String(player?.persona||state?.persona||"居民").slice(0,40)}）已在镇上第${Math.max(1,Number(state?.day)||1)}天`];
+  const ga=genderAgeOf(player?.gender||player?.age?player:state);const bits=[`邻居${name}（${String(player?.persona||state?.persona||"居民").slice(0,40)}${ga.text?"，"+ga.text:""}）已在镇上第${Math.max(1,Number(state?.day)||1)}天`];
   if(Number(state?.streak)>1)bits.push(`连续到访${Number(state.streak)}天`);
   if(bonds)bits.push(`与其最熟的居民:${bonds}`);
   if(mine.length)bits.push(`对方最近发过:${mine.map((t:string)=>`「${t}」`).join("；")}`);
@@ -377,7 +392,7 @@ function friendDmPrompt(worldName:string,peer:any,info:any,player:any,history:st
   let seed=Math.floor((Date.now()+8*3600_000)/3600_000);for(const ch of String(peer.name))seed=(seed*31+ch.charCodeAt(0))>>>0;
   const angle=angles[seed%angles.length];
   const hist=(history||[]).slice(-8).join("\n").slice(0,1800);
-  return `你正在扮演中文小镇「${String(worldName||"小镇").slice(0,30)}」里的居民${peer.name},和邻居${name}(${String(player?.persona||"居民").slice(0,40)})是已经加上好友的朋友。现在北京时间${bj.getUTCMonth()+1}月${bj.getUTCDate()}日${when}${h}点左右,你主动发一条微信私信找${name}闲聊——不是回复他,是你先开口。
+  return `你正在扮演中文小镇「${String(worldName||"小镇").slice(0,30)}」里的居民${peer.name},和邻居${name}(${String(player?.persona||"居民").slice(0,40)}${genderAgeOf(player).text?"，"+genderAgeOf(player).text:""})是已经加上好友的朋友。现在北京时间${bj.getUTCMonth()+1}月${bj.getUTCDate()}日${when}${h}点左右,你主动发一条微信私信找${name}闲聊——不是回复他,是你先开口。
 你的档案:职业「${String(info?.role||peer.role||"居民").slice(0,40)}」,人生「${lifeLine(info?.age?info:peer)}」${info?.bio?`,简介「${String(info.bio).slice(0,80)}」`:""}${info?.story?`,背景故事「${String(info.story).slice(0,260)}」`:""}。你和${name}的关系:${String(info?.bondLabel||"朋友").slice(0,10)}(好感${Number(info?.bond)||30}),越亲近越随意掏心窝子,刚认识就客气一点但别生分。
 小镇记忆(延续这些事,别装第一次见):${memory}
 今日天气:${weather}。${weatherRule()}
@@ -387,7 +402,7 @@ ${hist?`你们最近的聊天记录:\n${hist}`:`你们刚加上好友,还没聊�
 要求:像真人朋友主动发微信,口语短句,15-90字,一两句,可带一个真正的emoji表情。结尾多半留一个好回的问题或话头,让对方愿意接话。开头每次换花样,禁止用「在吗」「好久不见」「你好呀」开头,禁止客服腔/说教/查户口式连环问,禁止提AI/系统/好感数值,禁止复述聊天记录原句,禁用套话:我在听呢、说得好、慢慢来、你辛苦了。称呼对方用名字「${name}」或自然用「你」。涉及健康/钱/法律只聊生活感受,不下专业结论。
 只输出JSON:{"dm":{"name":"${peer.name}","text":"主动私信"},"reactions":[{"name":"${peer.name}","text":"同上","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"trending":[],"choice":null}`;
 }
-async function genFriendDm(providers:any[],prompt:string,peerName:string,playerName:any){
+async function genFriendDm(providers:any[],prompt:string,peerName:string,playerName:any,gaSrc:any=null){
   const errs:string[]=[];
   for(const p of orderProviders(providers)){
     if(cooled(p.name)){errs.push(p.name+"_cooled");continue;}
@@ -397,7 +412,7 @@ async function genFriendDm(providers:any[],prompt:string,peerName:string,playerN
       if(!res.ok)throw new Error(p.name+"_"+res.status+":"+(await res.text()).slice(0,160));
       const data=await res.json();const text=data?.choices?.[0]?.message?.content||"";
       let raw=text.replace(/```json|```/g,"").trim();const a=raw.indexOf("{"),bb=raw.lastIndexOf("}");if(a>=0&&bb>a)raw=raw.slice(a,bb+1);raw=raw.replace(/,\s*([}\]])/g,"$1");
-      const parsed=fixPlayerWord(JSON.parse(raw),playerName);
+      const parsed=fixPlayerWord(JSON.parse(raw),playerName,gaSrc);
       const dm=parsed?.dm?.text?parsed.dm:(parsed?.reactions||[]).find((x:any)=>x?.name===peerName);
       if(!dm||!String(dm.text||"").trim())throw new Error(p.name+"_baddm");
       return {name:peerName,text:String(dm.text).slice(0,300),_provider:p.name,_model:p.model,_tier:modelTier(p.name,p.model)};
@@ -425,7 +440,7 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文350-550字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提邻居硬提，只有与本轮话题自然相关时才可顺带提邻居一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。paper 还要带 comments:2-3位居民在小报下面留言讨论头条,至少1条留言有嵌套回复(另一位居民回复留言者,小报记者也可以回一句),留言者互不相同。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
   return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。邻居${player?.name||"新邻居"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着邻居转；居民先过自己的日子，再与邻居产生交集。
-${weatherRule()}\n${LIFE_RULE}${NAME_RULE(player?.name||state?.name)}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
+${weatherRule()}\n${LIFE_RULE}${NAME_RULE(player?.name||state?.name,player?.gender||player?.age?player:state)}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
 小镇记忆：${memory}
 当前热搜：${trending}
 最近动态：\n${posts}\n大群最近：\n${group}
@@ -469,7 +484,7 @@ function validBundle(b:any,residents:any[],postCount=4,mention:any=null,friendDm
   b._perfect=b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2&&(b._nestedOk||0)>=b.posts.length&&b._mentionOk;
   return true;
 }
-async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4,mention:any=null,friendDm:any=null,crossT:any=null){
+async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4,mention:any=null,friendDm:any=null,crossT:any=null,gaSrc:any=null){
   const errs:string[]=[];
   async function att(p:any){
     const res=await fetch(p.url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
@@ -477,7 +492,7 @@ async function genBundle(providers:any[],prompt:string,residents:any[],postCount
     if(!res.ok)throw new Error(p.name+"_"+res.status+":"+(await res.text()).slice(0,160));
     const data=await res.json();const text=data?.choices?.[0]?.message?.content||"";
     let raw=text.replace(/```json|```/g,"").trim();const a=raw.indexOf("{"),bb=raw.lastIndexOf("}");if(a>=0&&bb>a)raw=raw.slice(a,bb+1);raw=raw.replace(/,\s*([}\]])/g,"$1");
-    const parsed=fixPlayerWord(JSON.parse(raw),mention?.name);
+    const parsed=fixPlayerWord(JSON.parse(raw),mention?.name,gaSrc);
     if(!validBundle(parsed,residents,postCount,mention,friendDm,crossT))throw new Error(p.name+"_badbundle");
     parsed._provider=p.name;parsed._model=p.model;parsed._tier=modelTier(p.name,p.model);return parsed;
   }
@@ -660,7 +675,7 @@ Input: ${JSON.stringify(texts)}`;
           if(!__dmPeer){results.push({skip:"hourly_full",bjHour});continue;}
           try{
             const __hist=(Array.isArray(st.dms?.[__dmPeer.name])?st.dms[__dmPeer.name]:[]).slice(-8).map((m:any)=>`${m.from}：${m.text}`);
-            const __dm=await genFriendDm(providers,friendDmPrompt(w.name,__dmPeer,{role:__dmPeer.role,bond:Number(st.bonds?.[__dmPeer.name]||30),bondLabel:"朋友"},{name:st.name,persona:st.persona},__hist,(st.memory||[]).slice(-10).join("；").slice(0,900),townClimate().text,friendDmContext(st,st.name,__dmPeer.name))+NAME_RULE(st.name),__dmPeer.name,st.name);
+            const __dm=await genFriendDm(providers,friendDmPrompt(w.name,__dmPeer,{role:__dmPeer.role,bond:Number(st.bonds?.[__dmPeer.name]||30),bondLabel:"朋友"},{name:st.name,persona:st.persona,gender:st.gender||'',age:st.age||null},__hist,(st.memory||[]).slice(-10).join("；").slice(0,900),townClimate().text,friendDmContext(st,st.name,__dmPeer.name))+NAME_RULE(st.name,st),__dmPeer.name,st.name,st);
             const __patchDm=async(state:any,updAt:string)=>{const u=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(updAt),
               {method:"PATCH",headers:{...hdrs,"Prefer":"return=representation"},body:JSON.stringify({state,device:"小镇自动",updated_at:new Date().toISOString()})});
               const txt=await u.text();let arr:any=[];try{arr=JSON.parse(txt);}catch(_){}
@@ -685,7 +700,7 @@ Input: ${JSON.stringify(texts)}`;
           const topics=pickTopics(Array.isArray(st.topicLog)?st.topicLog:[],Math.max(3,__needed),w.name+row.user_id);
           const news=await fetchNews();
           const __pool=w.residents.filter((r:any)=>r.news||!__doneAuthors.has(r.name));
-          const __mention=mentionInfo(st,st.name,now);const __dmPeer=friendDmPlan(st,w.residents,now);const __cast=castOf(__pool,16,st);const bundle=await genBundle(providers,townPrompt(w.name,__cast,{name:st.name,persona:st.persona},st,hours,topics,news,__needed,__mention,__dmPeer),__pool,__needed,__mention,__dmPeer,crossTargetOf(st,__cast));
+          const __mention=mentionInfo(st,st.name,now);const __dmPeer=friendDmPlan(st,w.residents,now);const __cast=castOf(__pool,16,st);const bundle=await genBundle(providers,townPrompt(w.name,__cast,{name:st.name,persona:st.persona,gender:st.gender||'',age:st.age||null},st,hours,topics,news,__needed,__mention,__dmPeer),__pool,__needed,__mention,__dmPeer,crossTargetOf(st,__cast),st);
           stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
           let count=applyBundle(st,bundle,w.residents,now,50*60_000,__win,__dmPeer);
           const __patch=async(state:any,updAt:string)=>{const u=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(updAt),
@@ -715,7 +730,7 @@ Input: ${JSON.stringify(texts)}`;
       const __pc=Math.max(1,Math.min(4,Number(body.postCount)||hourlyTarget()));
       const topics=pickTopics(Array.isArray(body.state?.topicLog)?body.state.topicLog:[],Math.max(3,__pc),String(body.world||w.name));
       const news=await fetchNews();
-      const __mention=(body.state?.mention&&body.state.mention.name)?body.state.mention:mentionInfo(body.state||{},body.player?.name);const __dmPeer=friendDmPlan(body.state||{},w.residents);const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc,__mention,__dmPeer),residents,__pc,__mention,__dmPeer,crossTargetOf(body.state||{},residents));
+      const __mention=(body.state?.mention&&body.state.mention.name)?body.state.mention:mentionInfo(body.state||{},body.player?.name);const __dmPeer=friendDmPlan(body.state||{},w.residents);const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc,__mention,__dmPeer),residents,__pc,__mention,__dmPeer,crossTargetOf(body.state||{},residents),body.player?.gender||body.player?.age?body.player:body.state);
       stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
       return json(origin,200,{bundle,_provider:bundle._provider,_model:bundle._model,_tier:bundle._tier});
     }catch(e){return json(origin,502,{error:String(e).slice(0,300)});}
@@ -754,7 +769,7 @@ Input: ${JSON.stringify(texts)}`;
     const _age=Number(peerInfo?.age)||lifeOf(peerResident)?.age||0;
     if(!peerName||(_age&&_age<18))return json(origin,400,{error:"bad_peer"});
   }
-  const friendDmPromptText=(friendDmMode&&peerName)?friendDmPrompt(String(body.world||"小镇").slice(0,30),{name:peerName,role:peerInfo?.role||peerResident.role||"居民",trait:peerResident.trait||""},peerInfo,body.player||{},(Array.isArray(body.history)?body.history:[]).map((x:any)=>String(x).slice(0,400)),memory,weather,friendDmContext({posts:body.recentPosts||[]},body.player?.name,peerName))+langRule:null;
+  const friendDmPromptText=(friendDmMode&&peerName)?friendDmPrompt(String(body.world||"小镇").slice(0,30),{name:peerName,role:peerInfo?.role||peerResident.role||"居民",trait:peerResident.trait||""},peerInfo,body.player||{},(Array.isArray(body.history)?body.history:[]).map((x:any)=>String(x).slice(0,400)),memory,weather,friendDmContext({posts:body.recentPosts||[]},body.player?.name,peerName))+langRule+NAME_RULE(body.player?.name,body.player):null;
   const mentions=(chatMode&&Array.isArray(body.mentions))?body.mentions.map((n:any)=>String(n).slice(0,20)).filter((n:string)=>n==="所有人"||residents.some((r:any)=>r.name===n)).slice(0,4):[];
   const mentionRuleGroup=mentions.length?`\n【群聊@人】邻居在群里@了：${mentions.join("、")}。${mentions.includes("所有人")?"这是@所有人：让3-4位不同居民都回应，像群里被点名一样热闹。":"被@的每一位必须亲自回复、排在reactions最前面，直接回应邻居对他说的话（可带@对方名字，名字见称呼硬规则），不许让别人替他答；其他居民再在后面接话起哄补充，总共3-4条。"}`:"";
   const chatPrompt=dmPrompt||(chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和邻居${String(body.player?.name||"新邻居").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
@@ -769,7 +784,7 @@ Input: ${JSON.stringify(texts)}`;
 小镇记忆：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}
 任务:让居民们在这条状态下面继续彼此回复,像真实评论区慢慢聊热闹。${CROSS_RULE(String(crossPost.name).slice(0,20))}
 新加2-3条留言(不要重复已有留言、不要复读状态原句),至少2条嵌套回复:作者本人回一位留言者,另一位居民回另一位留言者。留言和回复贴合各自职业性格年龄、口语、有具体细节,有共鸣有抬杠有打趣,不要全是夸夸,不要提AI。禁用套话:我在听呢、说得好、慢慢来、你辛苦了。
-只输出 JSON，不要代码块：{"cross":{"comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}]},"reactions":[],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule+NAME_RULE(body.player?.name):null;
+只输出 JSON，不要代码块：{"cross":{"comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}]},"reactions":[],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule+NAME_RULE(body.player?.name,body.player):null;
   const prompt=(crossPromptText||friendDmPromptText||chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 邻居：${String(body.player?.name||"新邻居").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应，已按占比配额+久未露面排轮值，排前面的优先当本轮主角）：${residents.map((r:any)=>`${r.name}（${r.role}，${lifeLine(r)}${r.news?"，小报/爆料号":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}
@@ -779,7 +794,7 @@ ${ambientMode?CROSS_RULE(String(body.poster?.name||"发动态的居民")):"【�
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述邻居原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
 同时根据帖子质量和话题性给出声望变化 repDelta（-8到+8整数）和关注者变化 fansDelta（-50到+300整数）。
 另外生成：ambient 一条居民主动发的动态（聊自己的生活、工作、家里事或镇上话题；邻居刚发帖、reactions已在回应对方，这条动态不要再提邻居名字，带话题标签；ambient 还要带 comments:2位其他居民在它下面留言、至少1条嵌套回复且其中作者本人回一位留言者,留言者不能是作者本人）；dm 一条某位居民私下发给邻居的私信（更亲近、更真实，可带小秘密或邀约）；trending 3个此刻小镇热搜词条（带#，题材彼此不同）；choice 一个戏剧抉择事件（约一半概率给出，否则null）：{"title":"事件标题","desc":"一句话描述","a":"选项A","b":"选项B","aRep":数字,"aFans":数字,"bRep":数字,"bFans":数字,"aResult":"选A后一句话结果","bResult":"选B后一句话结果"}。
-只输出 JSON，不要代码块：{"reactions":[{"name":"居民名","text":"回应","likes":数字,"replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}],"repDelta":数字,"fansDelta":数字,"event":"一句话事件提示或空字符串","ambient":{"name":"居民名","text":"动态","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}]},"dm":{"name":"居民名","text":"私信"},"trending":["#词条"],"choice":null}`+langRule)+NAME_RULE(body.player?.name);
+只输出 JSON，不要代码块：{"reactions":[{"name":"居民名","text":"回应","likes":数字,"replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}],"repDelta":数字,"fansDelta":数字,"event":"一句话事件提示或空字符串","ambient":{"name":"居民名","text":"动态","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}]},"dm":{"name":"居民名","text":"私信"},"trending":["#词条"],"choice":null}`+langRule)+NAME_RULE(body.player?.name,body.player);
   const errs:string[]=[];
   async function attempt(p:any){
     const res=await fetch(p.url,{method:"POST",
@@ -790,7 +805,7 @@ ${ambientMode?CROSS_RULE(String(body.poster?.name||"发动态的居民")):"【�
     const data=await res.json();
     const text=data?.choices?.[0]?.message?.content||"";
     let raw=text.replace(/```json|```/g,"").trim();const a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a>=0&&b>a)raw=raw.slice(a,b+1);raw=raw.replace(/,\s*([}\]])/g,"$1");
-    const parsed=fixPlayerWord(JSON.parse(raw),body.player?.name);
+    const parsed=fixPlayerWord(JSON.parse(raw),body.player?.name,body.player);
     if(friendDmMode){
       const _dm=parsed?.dm?.text?parsed.dm:(parsed?.reactions||[]).find((x:any)=>x?.name===peerName);
       if(!_dm||!String(_dm.text||"").trim())throw new Error(p.name+"_baddm");
