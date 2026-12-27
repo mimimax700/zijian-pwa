@@ -1041,7 +1041,7 @@
       return;}
     if(target.closest('#visibility-toggle')){e.preventDefault();e.stopImmediatePropagation();
       composerVisibility=composerVisibility==='public'?'private':'public';
-      const vt=$('#visibility-toggle');vt.textContent=composerVisibility==='public'?'🌐 公开':'🔒 仅自己';vt.classList.toggle('private',composerVisibility==='private');
+      const vt=$('#visibility-toggle');vt.innerHTML=composerVisibility==='public'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg> 公开':'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> 仅自己';vt.classList.toggle('private',composerVisibility==='private');
       return;}
     const mention=target.closest('[data-mention]');
     if(mention){e.preventDefault();e.stopImmediatePropagation();
