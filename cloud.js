@@ -305,16 +305,19 @@
     const existing=new Map();let footer=null;
     for(const el of [...container.children]){if(el.dataset&&el.dataset.postId)existing.set(el.dataset.postId,el);else if(el.dataset&&el.dataset.feedFooter)footer=el;else el.remove();}
     const seen=new Set();
+    /* v245: 已在正确位置的节点绝不移动(appendChild挪节点会重播动画/重绘图片=闪),只在顺序不对时insertBefore */
+    let cursor=container.firstElementChild;
+    const place=(node)=>{if(node===cursor){cursor=cursor.nextElementSibling;}else{container.insertBefore(node,cursor);}};
     for(const post of posts){
       const html=postMarkup(post),sig=zjHash(html);seen.add(String(post.id));
       let el=existing.get(String(post.id));
-      if(el&&el.__zjSig===sig){container.appendChild(el);continue;}
+      if(el&&el.__zjSig===sig){place(el);continue;}
       const node=zjNode(html);node.__zjSig=sig;
-      if(el)el.replaceWith(node);else container.appendChild(node);
-      container.appendChild(node);
+      if(el){if(el===cursor)cursor=cursor.nextElementSibling;el.replaceWith(node);place(node);}
+      else place(node);
     }
     for(const [id,el] of existing)if(!seen.has(id))el.remove();
-    if(footerHtml){const sig=zjHash(footerHtml);if(footer&&footer.__zjSig===sig)container.appendChild(footer);else{const node=zjNode(footerHtml);node.dataset.feedFooter='1';node.__zjSig=sig;if(footer)footer.replaceWith(node);container.appendChild(node);}}
+    if(footerHtml){const sig=zjHash(footerHtml);if(footer&&footer.__zjSig===sig)place(footer);else{const node=zjNode(footerHtml);node.dataset.feedFooter='1';node.__zjSig=sig;if(footer){if(footer===cursor)cursor=cursor.nextElementSibling;footer.replaceWith(node);}place(node);}}
     else if(footer)footer.remove();
   }
   let feedShown=20; window.__zjMoreFeed=()=>{feedShown+=20;render();};
