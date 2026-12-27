@@ -396,7 +396,7 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const crossT=crossTargetOf(state,residents);
   const crossRule=crossT?`\n3b) cross:镇上还有一条之前的居民动态下面没聊热闹——作者「${crossT.name}」:「${crossT.text}」${crossT.comments.length?`,已有留言:${crossT.comments.map((c:any)=>`${c.name}「${c.text}」`).join("；")}`:",还没有留言"}。请让居民们在这条老状态下面继续彼此回复:新加2条留言(留言者互不相同、不能是作者本人、不要重复已有留言),至少2条嵌套回复,其中至少1条是作者「${crossT.name}」本人回复留言者、至少1条是另一位居民回复留言者;cross.postId 必须原样填 ${JSON.stringify(crossT.id)}。`:`\n3b) cross 必须给 null(本轮没有需要补聊的老状态)。`;
   const dmRule=friendDm?`\n6) dm:好友${friendDm.name}(${friendDm.role})主动给邻居${player?.name||"新邻居"}发一条私信闲聊——他们已经是好友,这是${friendDm.name}先开口,不是回复。${dmHist?`他们最近聊过:\n${dmHist}\n可以接上次话题,也可以自然开新话题。`:"他们刚加上好友还没聊过,自然打招呼带个具体小事。"}内容落到${friendDm.name}今天的具体小事/邀约/关心上,15-90字口语短句,结尾留个好回的问题;禁止「在吗/好久不见/你好呀」开头,称呼对方用名字或「你」。dm.name 必须正是「${friendDm.name}」。`:`\n6) dm 必须给 null(本轮没有好友主动私信)。`;
-  const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文450-700字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提邻居硬提，只有与本轮话题自然相关时才可顺带提邻居一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。paper 还要带 comments:2-3位居民在小报下面留言讨论头条,至少1条留言有嵌套回复(另一位居民回复留言者,小报记者也可以回一句),留言者互不相同。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
+  const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文350-550字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提邻居硬提，只有与本轮话题自然相关时才可顺带提邻居一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。paper 还要带 comments:2-3位居民在小报下面留言讨论头条,至少1条留言有嵌套回复(另一位居民回复留言者,小报记者也可以回一句),留言者互不相同。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
   return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。邻居${player?.name||"新邻居"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着邻居转；居民先过自己的日子，再与邻居产生交集。
 ${weatherRule()}\n${LIFE_RULE}${NAME_RULE(player?.name||state?.name)}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
@@ -408,8 +408,8 @@ ${topicLine(topics)}
 ${newsLine(news)}
 任务：生成这一段时间居民自己发生的生活，话题要杂、要像真人过日子：${paperRule}
 1) fresh：一句话概括本轮最值得记的一件小事（可以是时事改编落到小镇的那件事，也可以是家长里短）；
-2) posts：${postCount}条居民动态，分别落在上面${postCount}个不同话题上、作者互不相同且来自${postCount}个不同类别（全部必须是普通居民按各自侧重点聊自家/工作/心情的日常，小报只出 paper 不占 posts 名额，不要报道同一件事；若用了时事改编，只让其中1条或群聊承接，其余聊完全无关的生活话题），每条带2-3条留言，且每条动态下面居民必须彼此回复：至少2条留言带嵌套回复（replies），其中至少1条是动态作者本人回复留言者、至少1条是另一位居民回复留言者（接梗、抬杠、补充、打趣，像真实评论区聊起来）；留言者互不相同且不能是作者本人，回复者不能回复自己，replies 的 to 必须是被回复的留言者。留言贴合职业性格、口语、有具体细节，有开心有烦心，不要全是夸夸；
-3) group：大群里5-6条居民群聊，至少4个不同类别的人，互相@接话，先聊其中一个话题、自然岔到另一个话题或时事改编那件事，有人起哄有人认真有人吐槽自家事；提到邻居只按上面的节奏规则来，不要每条都提；
+2) posts：${postCount}条居民动态，分别落在上面${postCount}个不同话题上、作者互不相同且来自${postCount}个不同类别（全部必须是普通居民按各自侧重点聊自家/工作/心情的日常，小报只出 paper 不占 posts 名额，不要报道同一件事；若用了时事改编，只让其中1条或群聊承接，其余聊完全无关的生活话题），每条带恰好2条留言(第一条由动态作者本人嵌套回复,第二条由另一位居民嵌套回复)，且每条动态下面居民必须彼此回复：至少2条留言带嵌套回复（replies），其中至少1条是动态作者本人回复留言者、至少1条是另一位居民回复留言者（接梗、抬杠、补充、打趣，像真实评论区聊起来）；留言者互不相同且不能是作者本人，回复者不能回复自己，replies 的 to 必须是被回复的留言者。留言贴合职业性格、口语、有具体细节，有开心有烦心，不要全是夸夸；
+3) group：大群里4-5条居民群聊，至少4个不同类别的人，互相@接话，先聊其中一个话题、自然岔到另一个话题或时事改编那件事，有人起哄有人认真有人吐槽自家事；提到邻居只按上面的节奏规则来，不要每条都提；
 ${crossRule}\n4) trending：3个热搜词条带#，分别来自不同话题，不要三个都围着同一件事；5) memory：一句值得记住的后续（记人物和事，不要记话题名）。${dmRule}
 防复读：不得照抄最近动态/群聊原句，不得同义改写，不得同开头；禁用套话：我在听呢、说得好、慢慢来、你辛苦了。不要提AI。
 只输出JSON：{"fresh":"...","paper":{"title":"头条标题","text":"小报全文","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"被回复者","text":"回复"}]}]}或null,"posts":[{"name":"居民名","text":"动态","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"被回复者","text":"回复"}]}]}],"group":[{"name":"居民名","text":"群聊"}],"cross":{"postId":老状态id,"comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"被回复者","text":"回复"}]}]}或null,"trending":["#词条"],"memory":"...","dm":{"name":"好友名","text":"主动私信"}或null}`;
@@ -421,8 +421,8 @@ function validBundle(b:any,residents:any[],postCount=4,mention:any=null,friendDm
   const __seen=new Set<string>();b.posts=b.posts.filter((p:any)=>{if(!names.has(p?.name)||!String(p?.text||"").trim()||__seen.has(p.name))return false;__seen.add(p.name);return true;}).slice(0,Math.max(1,Math.min(4,postCount)));
   b.group=b.group.filter((m:any)=>names.has(m?.name)&&String(m?.text||"").trim()).slice(0,6);
   b.posts.forEach((p:any)=>{p.text=String(p.text).slice(0,300);p.comments=cleanCrossComments(p.comments,names,p.name).slice(0,3);});
-  /* v225 每条居民动态下面必须彼此回复:>=2留言、>=2嵌套、作者回1+另一居民回1,不合格换下一个模型重生成,不用模板凑 */
-  for(const p of b.posts){const st=nestedStats(p.comments,p.name);if(st.commenters<2||st.total<2||st.authorReplies<1||st.thirdReplies<1)return false;}
+  /* v226 嵌套互回是质量分不是生死线:结构完美优先,但不完美也先保住真实动态,不能整轮丢弃导致小镇停发 */
+  b._nestedOk=b.posts.filter((p:any)=>{const st=nestedStats(p.comments,p.name);return st.commenters>=2&&st.total>=2&&st.authorReplies>=1&&st.thirdReplies>=1;}).length;
   /* v225 老状态补聊:只认计划内的那条,结构不合格就丢弃 cross,不拖垮整轮 */
   if(crossT&&b.cross&&String(b.cross.postId)===String(crossT.id)){
     const cc=cleanCrossComments(b.cross.comments,names,crossT.name).slice(0,3);
@@ -435,15 +435,19 @@ function validBundle(b:any,residents:any[],postCount=4,mention:any=null,friendDm
   b.paper=(b.paper&&String(b.paper.text||"").trim().length>80)?{title:String(b.paper.title||"").slice(0,80),text:String(b.paper.text).slice(0,1200),comments:cleanCrossComments(b.paper.comments,names,residents.find((r:any)=>r.news)?.name||"镇小报").slice(0,3)}:null;
   /* v221 好友主动私信:只认计划内的那位好友,写错人/没写就丢弃,不拖垮整轮动态 */
   b.dm=(friendDm&&b.dm&&b.dm.name===friendDm.name&&String(b.dm.text||"").trim())?{name:friendDm.name,text:String(b.dm.text).slice(0,300)}:null;
-  if(!(b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2))return false;
-  if(mention?.name){const mc=countMentions(bundleTexts(b),mention.name);if(mention.due&&mc!==1)return false;if(!mention.due&&mc>0)return false;}
+  if(!(b.posts.length>=1&&b.group.length>=1))return false;
+  /* v226 提及节奏同样只计分:多提/没提不整轮作废,下一轮节奏自然修正 */
+  b._mentionCount=mention?.name?countMentions(bundleTexts(b),mention.name):0;
+  b._mentionOk=!mention?.name||(mention.due?b._mentionCount===1:b._mentionCount===0);
+  b._score=b.posts.length*10+(b._nestedOk||0)*4+Math.min(6,b.group.length)+(b._mentionOk?3:0)+(b.paper?4:0)+(b.cross?2:0)+(b.dm?2:0);
+  b._perfect=b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2&&(b._nestedOk||0)>=b.posts.length&&b._mentionOk;
   return true;
 }
 async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4,mention:any=null,friendDm:any=null,crossT:any=null){
   const errs:string[]=[];
   async function att(p:any){
     const res=await fetch(p.url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
-      body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.9,response_format:{type:"json_object"},max_tokens:p.name==="megaseek"?6000:4000}),signal:AbortSignal.timeout(p.timeout+8000)});
+      body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.9,...(p.name==="groq"?{}:{response_format:{type:"json_object"}}),max_tokens:7000}),signal:AbortSignal.timeout(p.timeout+8000)});
     if(!res.ok)throw new Error(p.name+"_"+res.status+":"+(await res.text()).slice(0,160));
     const data=await res.json();const text=data?.choices?.[0]?.message?.content||"";
     let raw=text.replace(/```json|```/g,"").trim();const a=raw.indexOf("{"),bb=raw.lastIndexOf("}");if(a>=0&&bb>a)raw=raw.slice(a,bb+1);raw=raw.replace(/,\s*([}\]])/g,"$1");
@@ -451,8 +455,20 @@ async function genBundle(providers:any[],prompt:string,residents:any[],postCount
     if(!validBundle(parsed,residents,postCount,mention,friendDm,crossT))throw new Error(p.name+"_badbundle");
     parsed._provider=p.name;parsed._model=p.model;parsed._tier=modelTier(p.name,p.model);return parsed;
   }
-  // v201 单轮有序切换 Gemini->Groq->DeepSeek->... 不再两轮重试耗光前端超时
-  for(const p of orderProviders(providers)){if(cooled(p.name)){errs.push(p.name+"_cooled");continue;}try{const r=await att(p);const q=errs.find((e:string)=>isQuotaErr(e)||/_503\b/.test(e));if(q)r._switchedFrom=q.split("_")[0];if(errs.length)r._errors=errs;return r;}catch(e){const m=String(e).slice(0,160);errs.push(m);markCool(p.name,m);}}
+  // v226 有序切换但保底:完美包立即用;不完美先留作最佳候选,最多再试3家,仍无完美就用最佳真实包,
+  // 绝不因嵌套/提及差一点把整轮动态丢掉(2026-12-27晨小镇停发根因)。部分包由下个10分钟回补补齐人数。
+  let best:any=null,tried=0;
+  for(const p of orderProviders(providers)){
+    if(cooled(p.name)){errs.push(p.name+"_cooled");continue;}
+    if(tried>=4)break;
+    tried++;
+    try{const r=await att(p);
+      if(!best||(r._score||0)>(best._score||0))best=r;
+      const enough=best.posts.length>=Math.min(3,Math.max(1,postCount))&&(best._nestedOk||0)>=Math.ceil(best.posts.length/2);
+      if(best._perfect||(tried>=2&&enough))break;
+    }catch(e){const m=String(e).slice(0,160);errs.push(m);markCool(p.name,m);}
+  }
+  if(best){const q=errs.find((e:string)=>isQuotaErr(e)||/_503\b/.test(e));if(q)best._switchedFrom=q.split("_")[0];if(errs.length)best._errors=errs;return best;}
   throw new Error(errs.join("|")||"bundle_fail");
 }
 function applyBundle(state:any,bundle:any,residents:any[],now:number,spreadMs:number,win?:{start:number,end:number},friendDm:any=null){
