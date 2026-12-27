@@ -769,6 +769,27 @@
       }catch(err){toast('建群失败：'+friendlyError(err));}
     });
   }
+
+  /* v228 广场实时同步:Realtime推送+轮询兜底,所有人时刻看到新状态 */
+  let liveChannel=null,liveTimer=null,fetchingCloud=false;
+  async function fetchCloudLive(){
+    if(fetchingCloud||document.hidden)return;
+    fetchingCloud=true;
+    const y=window.scrollY;
+    let anchor=null,anchorTop=0;
+    if(y>140){for(const el of document.querySelectorAll('#feed-posts .post')){const r=el.getBoundingClientRect();if(r.bottom>90){anchor=el.dataset.postId;anchorTop=r.top;break;}}}
+    try{await fetchCloud();const pill=$('#new-posts-pill');if(pill)pill.classList.remove('show');
+      if(anchor){const el=document.querySelector(`#feed-posts .post[data-post-id="${anchor}"]`);if(el)window.scrollBy(0,el.getBoundingClientRect().top-anchorTop);}
+    }catch(_){}finally{fetchingCloud=false;}
+  }
+  function startPlazaLive(){
+    if(!sb||liveChannel||!sb.channel)return;
+    try{
+      liveChannel=sb.channel('plaza-live-v228')
+        .on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>{clearTimeout(liveTimer);liveTimer=setTimeout(fetchCloudLive,500);})
+        .subscribe();
+    }catch(_){liveChannel=null;}
+  }
   async function fetchCloud(){
     if(!sb)return false;
     const {data:main,error}=await sb.from('posts').select('id,author_id,parent_id,content,image_url,created_at,likes_count,replies_count,reposts_count,visibility,pinned,expires_at').is('parent_id',null).order('created_at',{ascending:false}).limit(100);
@@ -825,7 +846,7 @@
       profile=null;
       try{await fetchCloud();}catch(e){if(loadCache()){render();setStatus('网络暂时不可用 · 显示本机云端缓存',false);}else{setStatus('云端暂时无法连接 · 请检查网络后刷新',false);}}
     }
-    updateAccountButton();
+    updateAccountButton();startPlazaLive();
   }
   function updateAccountButton(){const b=$('#cloud-account');if(!b)return;b.textContent=clientUser?(profile?(publicHandle(profile.handle)||profile.display_name||'我的账号'):'完善资料'):'登录 / 注册';}
   function friendlyError(e){const m=String(e?.message||e||'操作失败');if(/redirect|allow.list|not allowed/i.test(m))return 'Supabase 尚未允许字间的登录回跳网址，请完成 Auth URL 配置后重试。';if(/already registered|already exists/i.test(m))return '这个账号已经注册过了，密码不对，请检查后重试。';
@@ -917,7 +938,7 @@
   },true);
   async function createPost(){if(!clientUser||!profile){openAuth();return;}const input=$('#post-input'),btn=$('#submit-post');let text=input.value.trim();if(document.querySelector('#post-image-wrap')&&!postImageBlob){toast('配图没选好，请重新选一张图再发布');return;}if(!text&&!postImageBlob){toast('写一句话或加张图片');return;}
     if(editingPost){btn.disabled=true;try{const {error}=await sb.from('posts').update({content:text}).eq('id',editingPost.id).eq('author_id',clientUser.id);if(error)throw error;editingPost=null;btn.textContent='发布';document.querySelector('#close-modal')?.click();await fetchCloud();toast('动态已更新');}catch(e){toast('保存失败：'+friendlyError(e));}finally{btn.disabled=false;}return;}
-    const parent=replyTarget;btn.disabled=true;try{let image_url=null;if(postImageBlob){btn.textContent='上传图片…';const path=`${clientUser.id}/post-${Date.now()}.jpg`;const up=await sb.storage.from('post-images').upload(path,postImageBlob,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;image_url=sb.storage.from('post-images').getPublicUrl(path).data.publicUrl;btn.textContent='发布';}const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text,image_url,visibility:parent?'public':composerVisibility,expires_at:(!parent&&composerExpiry)?new Date(Date.now()+composerExpiry*60000).toISOString():null});if(error)throw error;try{localStorage.removeItem('zijian-draft');}catch(_){}clearPostImage();document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();toast(parent?'回复已发布':(composerVisibility==='private'?'已保存为仅自己可见':'动态已发布到云端'));}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
+    const parent=replyTarget;btn.disabled=true;try{let image_url=null;if(postImageBlob){btn.textContent='上传图片…';const path=`${clientUser.id}/post-${Date.now()}.jpg`;const up=await sb.storage.from('post-images').upload(path,postImageBlob,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;image_url=sb.storage.from('post-images').getPublicUrl(path).data.publicUrl;btn.textContent='发布';}const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text,image_url,visibility:parent?'public':composerVisibility,expires_at:(!parent&&composerExpiry)?new Date(Date.now()+composerExpiry*60000).toISOString():null});if(error)throw error;try{localStorage.removeItem('zijian-draft');}catch(_){}clearPostImage();document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();if(!parent&&composerVisibility!=='private'){try{document.querySelector('.mobile-nav [data-page="home"]')?.click();if(typeof showPage==='function')showPage('home');window.scrollTo(0,0);}catch(_){}}toast(parent?'回复已发布':(composerVisibility==='private'?'已保存为仅自己可见':'动态已发布到云端'));}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
   async function toggleInteraction(p,kind){if(!clientUser||!profile){openAuth();return;}const table=kind==='like'?'post_likes':'post_reposts',field=kind==='like'?'liked':'reposted';try{let result;if(p[field])result=await sb.from(table).delete().eq('post_id',p.id).eq('user_id',clientUser.id);else result=await sb.from(table).insert({post_id:p.id,user_id:clientUser.id});if(result.error)throw result.error;await fetchCloud();toast(kind==='like'?(p[field]?'已取消赞':'已点赞'):(p[field]?'已取消转发':'已转发'));}catch(e){toast('互动失败：'+friendlyError(e));}}
   async function deletePost(p){if(!clientUser||p.author_id!==clientUser.id)return;if(!confirm('确定删除这条自己的动态吗？'))return;const {error}=await sb.from('posts').delete().eq('id',p.id).eq('author_id',clientUser.id);if(error){toast('删除失败：'+friendlyError(error));return;}await fetchCloud();toast('动态已删除');}
   async function searchCloud(query){
@@ -996,7 +1017,7 @@
       return;}
     const mention=target.closest('[data-mention]');
     if(mention){e.preventDefault();e.stopImmediatePropagation();
-      try{const {data}=await sb.from('profiles').select('id').eq('handle',mention.dataset.mention).maybeSingle();
+      try{const {data}=await sb.from('profiles').select('id').or(`handle.eq.${mention.dataset.mention},display_name.eq.${mention.dataset.mention}`).limit(1).maybeSingle();
         if(data)await openUserProfile(data.id);else toast('没有找到这个用户');}catch(_){toast('没有找到这个用户');}
       return;}
     if(target.closest('#cover-upload-btn')){e.preventDefault();e.stopImmediatePropagation();
@@ -1419,12 +1440,17 @@
     ptrReset();
   },{passive:true});
   setInterval(async()=>{
-    if(!sb||document.hidden||!latestPostAt)return;
+    if(!sb||document.hidden||!latestPostAt||fetchingCloud)return;
     try{
       const {count,error}=await sb.from('posts').select('id',{count:'exact',head:true}).is('parent_id',null).gt('created_at',latestPostAt).neq('author_id',clientUser?.id||'00000000-0000-0000-0000-000000000000');
-      if(!error&&count>0){const pill=$('#new-posts-pill');if(pill){pill.textContent=`↑ ${count} 条新动态`;pill.classList.add('show');}}
+      if(!error&&count>0){
+        if(window.scrollY<140&&document.querySelector('#screen-home')?.classList.contains('active'))fetchCloudLive();
+        else{const pill=$('#new-posts-pill');if(pill){pill.textContent=`↑ ${count} 条新动态`;pill.classList.add('show');}}
+      }
     }catch(_){}
-  },45000);
+  },15000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchCloudLive();});
+  window.addEventListener('focus',()=>fetchCloudLive());
   function moveNavIndicator(){
     const nav=document.querySelector('.mobile-nav'),ind=$('#nav-indicator');
     if(!nav||!ind)return;
@@ -1531,5 +1557,81 @@
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applySettings();});}catch(_){}
   document.addEventListener('visibilitychange',()=>{if(document.hidden){try{const v=localStorage.getItem(AUTH_KEY);if(v)idbAuth('set',v);}catch(_){}}else if(sb)sb.auth.getSession().catch(()=>{});});
   window.addEventListener('online',()=>{if(sb)sb.auth.getSession().catch(()=>{});});
+  /* v228 发状态 @用户/好友:打@或点按钮选人,好友优先,可搜所有用户 */
+  (function mentionPicker(){
+    const input=$('#post-input');if(!input)return;
+    const box=document.createElement('div');box.id='mention-picker';box.hidden=true;
+    box.style.cssText='margin:8px 0 2px;border:1px solid var(--line);border-radius:16px;background:var(--paper,#fffdf9);overflow:hidden;max-height:260px;overflow-y:auto;box-shadow:0 10px 28px rgba(33,29,24,.12)';
+    const compose=document.querySelector('.modal-compose');compose?.after(box);
+    let atStart=-1,query='',seq=0;
+    const tagOf=u=>isPrivateHandle(u.handle)?u.display_name:String(u.handle).replace(/^@+/,'');
+    function hide(){box.hidden=true;atStart=-1;}
+    function renderList(list,label){
+      if(!list.length){box.innerHTML='<div style="padding:13px 15px;color:var(--muted);font-size:13px">没有找到这个用户</div>';box.hidden=false;return;}
+      box.innerHTML=`<div style="padding:9px 15px 3px;font-size:11px;color:var(--muted);font-weight:700">${esc(label)}</div>`+list.map(u=>`
+        <button type="button" data-mention-pick="${esc(tagOf(u))}" style="display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;padding:9px 15px;cursor:pointer;text-align:left;font:inherit;color:var(--ink)">
+          <span class="avatar" style="width:36px;height:36px;font-size:13px">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="">`:esc(initials(u.display_name))}</span>
+          <span style="min-width:0"><strong style="display:block;font-size:14px">${esc(u.display_name)}</strong>${publicHandle(u.handle)?`<span style="font-size:12px;color:var(--muted)">${esc(publicHandle(u.handle))}</span>`:''}</span>
+          ${followingSet.has(u.id)&&followerSet.has(u.id)?'<span style="margin-left:auto;font-size:11px;color:var(--accent);font-weight:700">好友</span>':followingSet.has(u.id)?'<span style="margin-left:auto;font-size:11px;color:var(--muted)">已关注</span>':''}
+        </button>`).join('');
+      box.hidden=false;
+    }
+    async function show(q){
+      const my=++seq;query=q;
+      if(!sb){hide();return;}
+      try{
+        let list=[];
+        if(!q){
+          const ids=[...new Set([...followingSet,...followerSet])].filter(id=>id!==clientUser?.id);
+          if(ids.length){const {data}=await sb.from('profiles').select('id,handle,display_name,avatar_url').in('id',ids.slice(0,30));list=data||[];
+            list.sort((a,b)=>((followingSet.has(b.id)&&followerSet.has(b.id))-(followingSet.has(a.id)&&followerSet.has(a.id))));}
+          if(!list.length){const {data}=await sb.from('profiles').select('id,handle,display_name,avatar_url').neq('id',clientUser?.id||'00000000-0000-0000-0000-000000000000').limit(10);list=data||[];}
+          if(my===seq)renderList(list,'@ 谁？好友和关注的人在前面');
+        }else{
+          const safe=q.replace(/[%_,()]/g,'');
+          const [a,b]=await Promise.all([
+            sb.from('profiles').select('id,handle,display_name,avatar_url').ilike('display_name',`%${safe}%`).limit(10),
+            sb.from('profiles').select('id,handle,display_name,avatar_url').ilike('handle',`%${safe}%`).limit(10)]);
+          const seen=new Set();list=[...(a.data||[]),...(b.data||[])].filter(u=>u.id!==clientUser?.id&&!seen.has(u.id)&&seen.add(u.id));
+          list.sort((x,y)=>((followingSet.has(y.id)&&followerSet.has(y.id))-(followingSet.has(x.id)&&followerSet.has(x.id))));
+          if(my===seq)renderList(list,'选择要 @ 的用户');
+        }
+      }catch(_){if(my===seq)hide();}
+    }
+    function detect(){
+      const pos=input.selectionStart??input.value.length;
+      const before=input.value.slice(0,pos);
+      const m=before.match(/(^|\s)@([A-Za-z0-9_一-鿿]{0,32})$/);
+      if(!m){hide();return;}
+      atStart=pos-m[2].length-1;show(m[2]);
+    }
+    input.addEventListener('input',detect);
+    input.addEventListener('click',detect);
+    box.addEventListener('mousedown',e=>{
+      const b=e.target.closest('[data-mention-pick]');if(!b)return;
+      e.preventDefault();
+      const tag=b.dataset.mentionPick;
+      const pos=input.selectionStart??input.value.length;
+      const start=atStart>=0?atStart:pos;
+      input.value=input.value.slice(0,start)+'@'+tag+' '+input.value.slice(pos);
+      const np=start+tag.length+2;input.focus();input.setSelectionRange(np,np);
+      input.dispatchEvent(new Event('input',{bubbles:true}));hide();
+    });
+    document.addEventListener('click',e=>{
+      if(e.target.closest('#mention-btn')){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(!clientUser||!profile){openAuth();return;}
+        const pos=input.selectionStart??input.value.length;
+        const needSpace=pos>0&&!/\s/.test(input.value[pos-1]);
+        input.value=input.value.slice(0,pos)+(needSpace?' @':'@')+input.value.slice(pos);
+        input.focus();input.setSelectionRange(pos+(needSpace?2:1),pos+(needSpace?2:1));
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        return;
+      }
+      if(!e.target.closest('#mention-picker')&&e.target!==input)hide();
+      if(e.target.closest('#close-modal,#submit-post'))hide();
+    },true);
+  })();
+
   start();
 })();
