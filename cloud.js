@@ -1451,6 +1451,30 @@
   },15000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchCloudLive();});
   window.addEventListener('focus',()=>fetchCloudLive());
+  // v229 底栏有时不居中:iOS 缩放/输入框自动放大/键盘收起后,visualViewport 会偏移,
+  // fixed 底栏按布局视口定位就会一边大一边小。按可见区域中心校准,恢复正常则清掉内联值回 CSS 居中。
+  function centerMobileNav(){
+    const nav=document.querySelector('.mobile-nav');
+    if(!nav)return;
+    if(window.innerWidth>640||document.body.classList.contains('landscape-lock')){
+      nav.style.left='';nav.style.width='';return;
+    }
+    const vv=window.visualViewport;
+    if(vv&&(Math.abs(vv.offsetLeft)>0.5||vv.width<window.innerWidth-1)){
+      nav.style.left=(vv.offsetLeft+vv.width/2)+'px';
+      nav.style.width=Math.max(240,vv.width-24)+'px';
+    }else{
+      nav.style.left='';nav.style.width='';
+    }
+  }
+  window.centerMobileNav=centerMobileNav;
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',()=>{centerMobileNav();moveNavIndicator();});
+    window.visualViewport.addEventListener('scroll',()=>{centerMobileNav();moveNavIndicator();});
+  }
+  window.addEventListener('orientationchange',()=>[60,300,800].forEach(ms=>setTimeout(()=>{centerMobileNav();moveNavIndicator();},ms)));
+  window.addEventListener('pageshow',()=>{centerMobileNav();moveNavIndicator();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){centerMobileNav();moveNavIndicator();}});
   function moveNavIndicator(){
     const nav=document.querySelector('.mobile-nav'),ind=$('#nav-indicator');
     if(!nav||!ind)return;
@@ -1463,7 +1487,7 @@
   document.addEventListener('click',e=>{
     if(e.target.closest('.mobile-nav [data-page]'))setTimeout(moveNavIndicator,30);
   });
-  window.addEventListener('resize',moveNavIndicator);
+  window.addEventListener('resize',()=>{centerMobileNav();moveNavIndicator();});
   // 底栏液态玻璃：手指拖动胶囊左右滑动切换
   (function navDrag(){
     const nav=document.querySelector('.mobile-nav'),ind=$('#nav-indicator');
@@ -1515,7 +1539,8 @@
     },{passive:true});
   })();
 
-  setTimeout(moveNavIndicator,300);setTimeout(moveNavIndicator,1200);
+  centerMobileNav();
+  setTimeout(()=>{centerMobileNav();moveNavIndicator();},300);setTimeout(()=>{centerMobileNav();moveNavIndicator();},1200);
   let lastScrollY=window.scrollY,navTicking=false;
   window.addEventListener('scroll',()=>{
     if(navTicking)return;navTicking=true;
