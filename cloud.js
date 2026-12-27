@@ -59,7 +59,7 @@
   const toast = msg => { const n=$('#toast'); if(!n) return; n.textContent=msg; n.classList.add('show'); clearTimeout(window.__zjToastTimer); window.__zjToastTimer=setTimeout(()=>n.classList.remove('show'),2600); };
   let hiddenPosts=new Set(JSON.parse(localStorage.getItem('zijian-hidden-posts')||'[]')), hiddenAuthors=new Set(JSON.parse(localStorage.getItem('zijian-hidden-authors')||'[]'));
   let clientUser=null, profile=(()=>{try{return JSON.parse(localStorage.getItem('zijian-profile-cache')||'null');}catch(_){return null;}})(), rows=[], feedMode='recommend', replyTarget=null, authBusy=false, dataReady=false, authMode='login';
-  let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, chatMode='dm', chatGroup=null, groupMembersCache=new Map(), chatExpiry=0, mySearchQuery='', myTimeRange='all', bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
+  let followingSet=new Set(), followerSet=new Set(), dmUnread=0, chatPeer=null, chatTimer=null, chatMode='dm', chatGroup=null, groupMembersCache=new Map(), chatExpiry=0, mySearchQuery='', myTimeRange='all', bookmarkSet=new Set(), blockedSet=new Set(), notifications=[], socialReady=false, collapsedNoticeGroups=new Set(), expandedNoticeClusters=new Set(), profileTab='posts', viewingUser=null, editingPost=null, detailPostId=null, composerVisibility='public', composerExpiry=0, latestPostAt=null;
   const DEFAULT_SETTINGS={theme:'system',font:'m',compact:false,reduceMotion:false,defaultFeed:'recommend',interests:[]};
   let settings={...DEFAULT_SETTINGS};
   try{const saved=JSON.parse(localStorage.getItem('zijian-settings')||'null');if(saved&&typeof saved==='object')settings={...DEFAULT_SETTINGS,...saved};const zt=localStorage.getItem('zijian-theme');if(zt==='light'||zt==='dark')settings.theme=zt;}catch(_){}
@@ -370,7 +370,7 @@
   }
   async function renderNotices(own){
     const box=$('#notice-list');if(!box)return;
-    if(!clientUser){box.innerHTML='<div class="empty"><strong>登录后查看通知</strong>私信、回复和关注都会出现在这里。</div>';return;}
+    if(!clientUser){box.innerHTML='<div class="empty"><strong>登录后查看通知</strong>私信、回复和关注都会出现在这里。</div>';updateNoticeBadge();return;}
     const words={like:'赞了你的动态',repost:'转发了你的动态',reply:'回复了你',follow:'开始关注你',mention:'在动态中提到了你'};
     const items=notifications.map(n=>({
       kind:n.type,at:n.created_at,unread:!n.read_at,
@@ -410,22 +410,59 @@
         });
       }
     }catch(_){}
-    if(!items.length){box.innerHTML='<div class="empty"><strong>暂时没有新通知</strong>私信、点赞、回复和关注都会出现在这里。</div>';return;}
+    if(!items.length){box.innerHTML='<div class="empty"><strong>暂时没有新通知</strong>私信、点赞、回复和关注都会出现在这里。</div>';updateNoticeBadge();return;}
     items.sort((a,b)=>new Date(b.at)-new Date(a.at));
     const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
     const weekAgo=new Date(today.getTime()-6*86400000);
     const groupOf=t=>{const d=new Date(t);return d>=today?'今天':d>=weekAgo?'本周':'更早';};
-    let html='',lastGroup=null;
-    for(const it of items){
-      const g=groupOf(it.at);
-      if(g!==lastGroup){html+=`<div class="notice-group">${g}</div>`;lastGroup=g;}
-      html+=`<button type="button" class="notice-row" data-notice-kind="${it.kind}" data-notice-peer="${esc(it.peer||'')}" data-notice-post="${esc(it.postId||'')}" data-notice-actor="${esc(it.actorId||'')}" data-notice-group="${esc(it.groupId||'')}" data-notice-group-name="${esc(it.groupName||'')}">
+    const rowHtml=(it,extra='')=>`<button type="button" class="notice-row ${it.unread?'unread':''}" data-notice-kind="${it.kind}" data-notice-peer="${esc(it.peer||'')}" data-notice-post="${esc(it.postId||'')}" data-notice-actor="${esc(it.actorId||'')}" data-notice-group="${esc(it.groupId||'')}" data-notice-group-name="${esc(it.groupName||'')}">
         <span class="notice-ava"><span class="avatar">${it.avatar?`<img src="${esc(it.avatar)}" alt="">`:esc(initials(it.name))}</span><span class="notice-type ${it.kind}">${NOTICE_ICONS[it.kind]||NOTICE_ICONS.dm}</span></span>
-        <span class="notice-main"><strong>${esc(it.name)}</strong>${it.text?' '+esc(it.text):''}${it.preview?`<div class="notice-preview">${esc(it.preview)}</div>`:''}</span>
+        <span class="notice-main"><strong>${esc(it.name)}</strong>${it.text?' '+esc(it.text):''}${extra}${it.preview?`<div class="notice-preview">${esc(it.preview)}</div>`:''}</span>
         <span class="notice-side"><span>${it.at&&new Date(it.at).getFullYear()>1970?esc(relativeTime(it.at)):''}</span>${it.unreadCount?`<span class="dm-unread">${it.unreadCount}</span>`:it.unread?'<span class="notice-dot"></span>':''}</span>
       </button>`;
+    // 按时间分组;组内同人同类(如连赞)合并成可折叠的一条
+    const groups=['今天','本周','更早'].map(g=>({name:g,items:items.filter(it=>groupOf(it.at)===g)})).filter(g=>g.items.length);
+    let html='';
+    for(const g of groups){
+      const gUnread=g.items.reduce((n,it)=>n+(it.unreadCount||(it.unread?1:0)),0);
+      const gCollapsed=collapsedNoticeGroups.has(g.name);
+      html+=`<div class="notice-group ${gCollapsed?'collapsed':''}"><button type="button" class="notice-group-head" data-notice-group-toggle="${g.name}" aria-expanded="${!gCollapsed}"><span>${g.name}</span><span class="notice-group-count">${g.items.length} 条</span>${gUnread?`<span class="notice-group-unread">${gUnread>99?'99+':gUnread}</span>`:''}<span class="notice-chevron">⌄</span></button><div class="notice-group-body">`;
+      const seenClusters=new Set();
+      for(const it of g.items){
+        const clusterable=it.actorId&&['like','repost','reply','mention','follow'].includes(it.kind);
+        const key=clusterable?`${g.name}|${it.actorId}|${it.kind}`:null;
+        const siblings=key?g.items.filter(x=>x.actorId===it.actorId&&x.kind===it.kind):[it];
+        if(key&&siblings.length>=2){
+          if(seenClusters.has(key))continue;
+          seenClusters.add(key);
+          const cUnread=siblings.filter(x=>x.unread).length;
+          const expanded=expandedNoticeClusters.has(key);
+          html+=`<div class="notice-cluster ${expanded?'':'collapsed'}"><button type="button" class="notice-row notice-cluster-head ${cUnread?'unread':''}" data-notice-cluster-toggle="${esc(key)}" aria-expanded="${expanded}">
+            <span class="notice-ava"><span class="avatar">${it.avatar?`<img src="${esc(it.avatar)}" alt="">`:esc(initials(it.name))}</span><span class="notice-type ${it.kind}">${NOTICE_ICONS[it.kind]||NOTICE_ICONS.dm}</span></span>
+            <span class="notice-main"><strong>${esc(it.name)}</strong>${it.text?' '+esc(it.text):''} <span class="notice-cluster-count">· ${siblings.length} 条</span>${it.preview?`<div class="notice-preview">${esc(it.preview)}</div>`:''}</span>
+            <span class="notice-side"><span>${it.at&&new Date(it.at).getFullYear()>1970?esc(relativeTime(it.at)):''}</span>${cUnread?`<span class="notice-unread-num">${cUnread>99?'99+':cUnread}</span>`:''}<span class="notice-chevron">⌄</span></span>
+          </button><div class="notice-cluster-body">${siblings.map(x=>rowHtml(x)).join('')}</div></div>`;
+        }else{
+          html+=rowHtml(it);
+        }
+      }
+      html+='</div></div>';
     }
     box.innerHTML=html;
+    box.querySelectorAll('[data-notice-group-toggle]').forEach(head=>head.addEventListener('click',()=>{
+      const name=head.dataset.noticeGroupToggle;
+      const wrap=head.closest('.notice-group');
+      const collapsed=wrap.classList.toggle('collapsed');
+      head.setAttribute('aria-expanded',String(!collapsed));
+      if(collapsed)collapsedNoticeGroups.add(name);else collapsedNoticeGroups.delete(name);
+    }));
+    box.querySelectorAll('[data-notice-cluster-toggle]').forEach(head=>head.addEventListener('click',()=>{
+      const key=head.dataset.noticeClusterToggle;
+      const wrap=head.closest('.notice-cluster');
+      const collapsed=wrap.classList.toggle('collapsed');
+      head.setAttribute('aria-expanded',String(!collapsed));
+      if(collapsed)expandedNoticeClusters.delete(key);else expandedNoticeClusters.add(key);
+    }));
     box.querySelectorAll('[data-notice-kind]').forEach(row=>row.addEventListener('click',async()=>{
       const kind=row.dataset.noticeKind;
       if(kind==='dm'){const {data:who}=await sb.from('profiles').select('id,display_name,avatar_url').eq('id',row.dataset.noticePeer).maybeSingle();openChat(row.dataset.noticePeer,who);return;}
@@ -433,8 +470,8 @@
       if(row.dataset.noticePost){const p=rows.find(x=>x.id===row.dataset.noticePost);if(p){openPostDetail(p);return;}}
       if(row.dataset.noticeActor)openUserProfile(row.dataset.noticeActor);
     }));
+    updateNoticeBadge();
   }
-
   function renderTrends(){
     const counts=new Map();
     for(const p of rows){const tags=p.text.match(/#[\p{L}\p{N}_]+/gu)||[];for(const t of new Set(tags))counts.set(t,(counts.get(t)||0)+1);}
@@ -474,22 +511,36 @@
     updateNoticeBadge();
   }
   function updateDmBadge(){const b=$('#dm-badge');if(!b)return;b.hidden=!dmUnread;b.textContent=dmUnread>99?'99+':String(dmUnread);}
+  function unreadNoticeCount(){return notifications.filter(n=>!n.read_at).length+dmUnread;}
   function updateNoticeBadge(){
-    const unread=notifications.filter(n=>!n.read_at).length+dmUnread;
-    document.querySelectorAll('.mobile-nav button[data-page="notifications"] .nav-badge').forEach(b=>{b.hidden=!unread;b.textContent=unread>99?'99+':String(unread);});
-  }
-  function updateNoticeBadgeOld(){
-    const unread=notifications.filter(n=>!n.read_at).length;
-    document.querySelectorAll('[data-page="notifications"] .nav-label').forEach(el=>{el.textContent=unread?`通知 (${unread})`:'通知';});
-    document.querySelectorAll('.mobile-nav [data-page="notifications"]').forEach(btn=>{
-      btn.querySelector('.nav-badge')?.remove();
-      if(unread){const b=document.createElement('span');b.className='nav-badge';b.textContent=unread>99?'99+':unread;btn.appendChild(b);}
+    const unread=unreadNoticeCount();
+    document.querySelectorAll('button[data-page="notifications"] .nav-icon').forEach(icon=>{
+      let b=icon.querySelector('.nav-badge');
+      if(!b){b=document.createElement('span');b.className='nav-badge';icon.classList.add('nav-icon-badge');icon.appendChild(b);}
+      b.hidden=!unread;
+      b.textContent=unread>99?'99+':String(unread);
+      b.setAttribute('aria-label',unread?`未读通知 ${unread}`:'');
     });
+    const readAll=$('#notice-read-all');
+    if(readAll){readAll.hidden=!unread||!clientUser;readAll.disabled=false;}
   }
   async function markNoticesRead(){
-    if(!socialReady||!clientUser||!notifications.some(n=>!n.read_at))return;
-    const {error}=await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('user_id',clientUser.id).is('read_at',null);
-    if(!error){notifications.forEach(n=>n.read_at=n.read_at||new Date().toISOString());updateNoticeBadge();}
+    if(!clientUser||!unreadNoticeCount())return;
+    const btn=$('#notice-read-all');if(btn)btn.disabled=true;
+    const nowIso=new Date().toISOString();
+    let failed=false;
+    if(notifications.some(n=>!n.read_at)){
+      const {error}=await sb.from('notifications').update({read_at:nowIso}).eq('user_id',clientUser.id).is('read_at',null);
+      if(error)failed=true;else notifications.forEach(n=>{n.read_at=n.read_at||nowIso;});
+    }
+    if(dmUnread>0){
+      const {error}=await sb.from('direct_messages').update({read_at:nowIso}).eq('recipient_id',clientUser.id).is('read_at',null);
+      if(error)failed=true;else{dmUnread=0;updateDmBadge();}
+    }
+    updateNoticeBadge();
+    if(failed){toast('标记已读失败，检查一下网络再试');if(btn)btn.disabled=false;return;}
+    toast('已全部标为已读');
+    renderNotices();
   }
   async function toggleFollow(userId){
     if(!clientUser||!profile){openAuth();return;}
@@ -1067,8 +1118,7 @@
     if(target.closest('[data-user-back]')){e.preventDefault();e.stopImmediatePropagation();viewingUser=null;document.querySelector('[data-page="home"]')?.click();return;}
     const ptab=target.closest('[data-profile-tab]');
     if(ptab){e.preventDefault();e.stopImmediatePropagation();profileTab=ptab.dataset.profileTab;render();return;}
-    const navBtn=target.closest('[data-page="notifications"]');
-    if(navBtn){setTimeout(()=>{markNoticesRead();},600);}
+    if(target.closest('#notice-read-all')){e.preventDefault();e.stopImmediatePropagation();await markNoticesRead();return;}
     const compose=target.closest('[data-compose]');if(compose&&!clientUser){e.preventDefault();e.stopImmediatePropagation();if(window.__zijianLang==='en')toast('Sign in to post — posts are public, your password stays private.');openAuth();return;}if(compose){replyTarget=null;editingPost=null;const s=$('#submit-post');if(s)s.textContent='发布';}
     const tab=target.closest('[data-feed]');if(tab){e.preventDefault();e.stopImmediatePropagation();feedMode=tab.dataset.feed;document.querySelectorAll('.feed-tab').forEach(b=>{const on=b===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});render();return;}
     const action=target.closest('[data-action]');if(action){const p=rows.find(x=>x.id===action.closest('[data-post-id]')?.dataset.postId);if(!p)return;const kind=action.dataset.action;if(kind==='bookmark'){e.preventDefault();e.stopImmediatePropagation();await toggleBookmark(p);return;}if(kind==='share'){e.preventDefault();e.stopImmediatePropagation();const shareText=`${p.name}：${p.text}`;if(navigator.share)navigator.share({title:'字间',text:shareText,url:location.href}).catch(()=>{});else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(shareText).then(()=>toast('文字已复制'));return;}if(kind==='like'||kind==='repost'){e.preventDefault();e.stopImmediatePropagation();await toggleInteraction(p,kind);return;}if(kind==='reply'&&!clientUser){e.preventDefault();e.stopImmediatePropagation();openAuth();return;}if(kind==='reply'){e.preventDefault();e.stopImmediatePropagation();replyTarget=p;
