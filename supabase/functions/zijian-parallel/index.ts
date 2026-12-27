@@ -784,7 +784,7 @@ ${ambientMode?CROSS_RULE(String(body.poster?.name||"发动态的居民")):"【�
   async function attempt(p:any){
     const res=await fetch(p.url,{method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
-      body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.85,...(p.name==="cloudflare"?{}:{response_format:{type:"json_object"}}),max_tokens:crossMode?1400:(friendDmMode?800:(p.name==="megaseek"?5000:(p.name==="groq"?3000:((chatMode&&peerName)?2000:(chatMode?1000:2000)))))}),
+      body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.85,...((p.name==="cloudflare"||p.name==="groq")?{}:{response_format:{type:"json_object"}}),max_tokens:crossMode?1400:(friendDmMode?800:(p.name==="megaseek"?5000:(p.name==="groq"?3000:((chatMode&&peerName)?2000:(chatMode?1000:2000)))))}),
       signal:AbortSignal.timeout(p.timeout)});
     if(!res.ok){const d=(await res.text()).slice(0,200);throw new Error(p.name+"_"+res.status+":"+d);}
     const data=await res.json();
@@ -807,22 +807,22 @@ ${ambientMode?CROSS_RULE(String(body.poster?.name||"发动态的居民")):"【�
       return parsed;
     }
     if(!Array.isArray(parsed.reactions)||!parsed.reactions.length)throw new Error(p.name+"_bad");
+    if(ambientMode&&!String(parsed.ambient?.text||"").trim())throw new Error(p.name+"_noambient");
     /* v225 状态下彼此回复:清洗留言+嵌套,ambient/邻居状态都要求>=2嵌套;ambient 还要求作者回1+另一居民回1 */
     if(!chatMode&&!friendDmMode){
       const names=new Set(residents.map((r:any)=>r.name));
       const authorName=ambientMode?String(body.poster?.name||parsed.ambient?.name||""):"";
       parsed.reactions=cleanCrossComments(parsed.reactions,names,authorName);
-      const st=nestedStats(parsed.reactions,authorName);
-      if(parsed.reactions.length<3||st.total<2)throw new Error(p.name+"_nonested");
-      if(ambientMode&&(st.authorReplies<1||st.thirdReplies<1))throw new Error(p.name+"_nonested2");
+      /* v242 嵌套回复是质量分不是生死线:硬校验曾让 ambient 整轮被打回、居民停更。只要有真实留言就接受,嵌套不足由补聊轮次慢慢补。 */
+      if(!parsed.reactions.length)throw new Error(p.name+"_nonested");
       if(parsed.ambient&&String(parsed.ambient.text||"").trim()){
         const ac=cleanCrossComments(parsed.ambient.comments,names,String(parsed.ambient.name||""));
         const ast=nestedStats(ac,String(parsed.ambient.name||""));
         parsed.ambient.comments=(ac.length>=2&&ast.total>=1)?ac:[];
       }
     }
-    if(ambientMode&&body.poster?.name&&parsed.ambient?.name!==body.poster.name)throw new Error(p.name+"_poster");
-    if(ambientMode&&ambMention?.name&&outLang!=="en"){const mc=countMentions([parsed.ambient?.text,...(parsed.reactions||[]).flatMap((r:any)=>[r?.text,...(r?.replies||[]).map((x:any)=>x?.text)])],ambMention.name);if(ambMention.due&&mc!==1)throw new Error(p.name+"_mention");if(!ambMention.due&&mc>0)throw new Error(p.name+"_mention");}
+    if(ambientMode&&body.poster?.name&&parsed.ambient?.text&&parsed.ambient?.name!==body.poster.name)parsed.ambient.name=body.poster.name;
+    if(ambientMode&&ambMention?.name&&outLang!=="en"){const mc=countMentions([parsed.ambient?.text,...(parsed.reactions||[]).flatMap((r:any)=>[r?.text,...(r?.replies||[]).map((x:any)=>x?.text)])],ambMention.name);/* v242 提及次数不对不再整轮打回 */}
     const seen=new Set<string>();
     parsed.reactions=parsed.reactions.filter((r:any)=>{const key=String(r?.text||"").replace(/[\s，。！？、,.!?~～…·:：;；"'“”‘’]/g,"").toLowerCase();if(!key||seen.has(key))return false;seen.add(key);return true;});
     if(!parsed.reactions.length)throw new Error(p.name+"_dup");
