@@ -379,7 +379,7 @@
       postId:n.post_id,actorId:n.actor_id
     }));
     try{
-      const {data}=await sb.from('direct_messages').select('id,sender_id,recipient_id,content,read_at,created_at,recalled').or(`sender_id.eq.${clientUser.id},recipient_id.eq.${clientUser.id}`).order('created_at',{ascending:false}).limit(100);
+      const {data}=await sb.from('direct_messages').select('id,sender_id,recipient_id,content,image_url,read_at,created_at,recalled').or(`sender_id.eq.${clientUser.id},recipient_id.eq.${clientUser.id}`).order('created_at',{ascending:false}).limit(100);
       const convs=new Map();
       for(const m of data||[]){
         const peer=m.sender_id===clientUser.id?m.recipient_id:m.sender_id;
@@ -397,7 +397,7 @@
             kind:'dm',at:cv.last?.created_at||new Date(0).toISOString(),unread:cv.unread>0,unreadCount:cv.unread,
             name:who.display_name,avatar:who.avatar_url,
             text:'',peer,who,
-            preview:cv.last?(cv.last.recalled?'撤回了一条消息':(cv.last.sender_id===clientUser.id?'我：':'')+cv.last.content):'互相关注，打个招呼吧'
+            preview:cv.last?(cv.last.recalled?'撤回了一条消息':(cv.last.sender_id===clientUser.id?'我：':'')+(cv.last.content||(cv.last.image_url?'[图片]':''))):'互相关注，打个招呼吧'
           });
         }
       }
@@ -406,7 +406,7 @@
         items.push({
           kind:'group',at:g.last?.created_at||g.created_at,unread:false,
           name:g.name,avatar:null,text:'',groupId:g.id,groupName:g.name,
-          preview:g.last?(g.last.sender_id===clientUser.id?'我：':'')+g.last.content:'群聊已创建，打个招呼吧'
+          preview:g.last?(g.last.sender_id===clientUser.id?'我：':'')+(g.last.content||(g.last.image_url?'[图片]':'')):'群聊已创建，打个招呼吧'
         });
       }
     }catch(_){}
@@ -613,7 +613,7 @@
   if(mainInner)mainInner.appendChild(dmScreen);
   const chatScreen=document.createElement('section');
   chatScreen.className='screen';chatScreen.id='screen-chat';chatScreen.setAttribute('aria-label','聊天');
-  chatScreen.innerHTML='<div class="page-heading"><button class="action" data-chat-back type="button">← 返回</button><h1 style="font-size:18px" id="chat-title">聊天</h1><span></span></div><div class="chat-thread" id="chat-thread"></div><div class="chat-input-row" id="chat-input-row" hidden><button type="button" id="chat-expiry" aria-label="选择消息停留时间" style="background:var(--soft);color:var(--muted);padding:9px 12px">♾</button><input id="chat-input" maxlength="2000" placeholder="写点什么…" aria-label="私信内容"><button type="button" id="chat-send">发送</button></div>';
+  chatScreen.innerHTML='<div class="page-heading"><button class="action" data-chat-back type="button">← 返回</button><h1 style="font-size:18px" id="chat-title">聊天</h1><span></span></div><div class="chat-thread" id="chat-thread"></div><div class="chat-input-row" id="chat-input-row" hidden><button type="button" id="chat-image-btn" aria-label="发送图片" title="发送图片" style="background:var(--soft);color:var(--muted);padding:9px 12px">🖼</button><button type="button" id="chat-expiry" aria-label="选择消息停留时间" style="background:var(--soft);color:var(--muted);padding:9px 12px">♾</button><input id="chat-input" maxlength="2000" placeholder="写点什么…" aria-label="私信内容"><button type="button" id="chat-send">发送</button></div>';
   if(mainInner)mainInner.appendChild(chatScreen);
   function showScreen(id){document.querySelectorAll('.screen').forEach(s=>{const on=s.id===id;s.classList.toggle('active',on);s.style.display=on?'block':'none';});window.scrollTo(0,0);}
   async function openDmList(){
@@ -621,7 +621,7 @@
     showScreen('screen-dm');
     const list=$('#dm-list');list.innerHTML='<div class="empty">加载中…</div>';
     try{
-      const {data,error}=await sb.from('direct_messages').select('id,sender_id,recipient_id,content,read_at,created_at').or(`sender_id.eq.${clientUser.id},recipient_id.eq.${clientUser.id}`).order('created_at',{ascending:false}).limit(200);
+      const {data,error}=await sb.from('direct_messages').select('id,sender_id,recipient_id,content,image_url,read_at,created_at').or(`sender_id.eq.${clientUser.id},recipient_id.eq.${clientUser.id}`).order('created_at',{ascending:false}).limit(200);
       if(error)throw error;
       const convs=new Map();
       for(const m of data||[]){
@@ -637,7 +637,7 @@
       const pm=new Map((profs||[]).map(x=>[x.id,x]));
       list.innerHTML=[...convs.values()].map(cv=>{
         const who=pm.get(cv.peer)||{display_name:'字间用户'};
-        const preview=cv.last?(cv.last.sender_id===clientUser.id?'我：':'')+cv.last.content:'互相关注，打个招呼吧';
+        const preview=cv.last?(cv.last.sender_id===clientUser.id?'我：':'')+(cv.last.content||(cv.last.image_url?'[图片]':'')):'互相关注，打个招呼吧';
         return `<button type="button" class="dm-row" data-dm-peer="${esc(cv.peer)}"><span class="avatar">${who.avatar_url?`<img src="${esc(who.avatar_url)}" alt="">`:esc(initials(who.display_name))}</span><span class="dm-row-main"><span class="dm-row-name">${esc(who.display_name)}</span><div class="dm-row-preview">${esc(preview)}</div></span>${cv.unread?`<span class="dm-unread">${cv.unread}</span>`:''}</button>`;
       }).join('');
       list.querySelectorAll('[data-dm-peer]').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.dmPeer,pm.get(b.dataset.dmPeer))));
@@ -647,10 +647,10 @@
     if(chatMode==='group')return renderGroupChat();
     if(!chatPeer)return;
     try{
-      const {data,error}=await sb.from('direct_messages').select('id,sender_id,content,created_at,expires_at,recalled').or(`and(sender_id.eq.${clientUser.id},recipient_id.eq.${chatPeer}),and(sender_id.eq.${chatPeer},recipient_id.eq.${clientUser.id})`).order('created_at',{ascending:true}).limit(200);
+      const {data,error}=await sb.from('direct_messages').select('id,sender_id,content,image_url,created_at,expires_at,recalled').or(`and(sender_id.eq.${clientUser.id},recipient_id.eq.${chatPeer}),and(sender_id.eq.${chatPeer},recipient_id.eq.${clientUser.id})`).order('created_at',{ascending:true}).limit(200);
       if(error)throw error;
       const thread=$('#chat-thread');
-      thread.innerHTML=(data||[]).length?(data||[]).map(m=>m.recalled?`<div class="chat-time">${m.sender_id===clientUser.id?'你撤回了一条消息':'对方撤回了一条消息'}</div>`:`<div class="chat-bubble ${m.sender_id===clientUser.id?'me':'them'}" ${m.sender_id===clientUser.id?`data-own-msg="${m.id}" data-msg-at="${m.created_at}"`:''}>${esc(m.content)}${m.expires_at?`<div style="font-size:11px;opacity:.75;margin-top:4px">⏳ ${expiryLabel(m.expires_at)}</div>`:''}</div>`).join(''):'<div class="chat-time">互相关注成功，来说第一句话吧</div>';
+      thread.innerHTML=(data||[]).length?(data||[]).map(m=>m.recalled?`<div class="chat-time">${m.sender_id===clientUser.id?'你撤回了一条消息':'对方撤回了一条消息'}</div>`:`<div class="chat-bubble ${m.sender_id===clientUser.id?'me':'them'}" ${m.sender_id===clientUser.id?`data-own-msg="${m.id}" data-msg-at="${m.created_at}"`:''}>${m.image_url?`<img src="${esc(m.image_url)}" alt="图片消息" loading="lazy" class="chat-msg-img" onclick="window.open(this.src,'_blank')">`:''}${m.content?esc(m.content):''}${m.expires_at?`<div style="font-size:11px;opacity:.75;margin-top:4px">⏳ ${expiryLabel(m.expires_at)}</div>`:''}</div>`).join(''):'<div class="chat-time">互相关注成功，来说第一句话吧</div>';
       thread.scrollTop=thread.scrollHeight;
       await sb.from('direct_messages').update({read_at:new Date().toISOString()}).eq('recipient_id',clientUser.id).eq('sender_id',chatPeer).is('read_at',null);
       dmUnread=Math.max(0,dmUnread-((data||[]).filter(m=>m.sender_id===chatPeer).length?0:0));
@@ -689,6 +689,34 @@
       await renderChat();
     }catch(err){input.value=text;toast('发送失败：'+friendlyError(err));}
   }
+
+  /* v232 私信/群聊发图片:压缩后传 post-images 桶,image_url 落消息表,纯图片 content 为空 */
+  async function sendChatImage(file){
+    if(!file||!clientUser)return;
+    if(!file.type.startsWith('image/')){toast('请选择图片文件');return;}
+    if(file.size>20*1024*1024){toast('图片太大了，请选 20MB 以内的');return;}
+    if(chatMode==='group'?!chatGroup:!chatPeer)return;
+    const btn=$('#chat-image-btn');if(btn){btn.disabled=true;btn.textContent='…';}
+    try{
+      let img;try{img=await createImageBitmap(file);}catch(_){img=await new Promise((res,rej)=>{const i=new Image();const u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i);};i.onerror=rej;i.src=u;});}
+      const scale=Math.min(1,1600/Math.max(img.width,img.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.85));if(!blob)throw new Error('blob');
+      const path=`${clientUser.id}/dm-${Date.now()}.jpg`;
+      const up=await sb.storage.from('post-images').upload(path,blob,{contentType:'image/jpeg',upsert:true});
+      if(up.error)throw up.error;
+      const image_url=sb.storage.from('post-images').getPublicUrl(path).data.publicUrl;
+      const expires_at=chatExpiry?new Date(Date.now()+chatExpiry*60000).toISOString():null;
+      const {error}=chatMode==='group'
+        ?await sb.from('group_messages').insert({group_id:chatGroup.id,sender_id:clientUser.id,content:'',image_url,expires_at})
+        :await sb.from('direct_messages').insert({sender_id:clientUser.id,recipient_id:chatPeer,content:'',image_url,expires_at});
+      if(error)throw error;
+      if(chatMode==='group')await renderGroupChat();else await renderChat();
+    }catch(err){toast('发送失败：'+friendlyError(err));}
+    finally{if(btn){btn.disabled=false;btn.textContent='🖼';}}
+  }
   async function openGroupChat(group){
     if(!clientUser){openAuth();return;}
     chatMode='group';chatGroup=group;chatPeer=null;
@@ -703,7 +731,7 @@
     if(!chatGroup)return;
     try{
       const [{data:msgs,error},{data:members}]=await Promise.all([
-        sb.from('group_messages').select('id,sender_id,content,created_at,expires_at').eq('group_id',chatGroup.id).order('created_at',{ascending:true}).limit(200),
+        sb.from('group_messages').select('id,sender_id,content,image_url,created_at,expires_at').eq('group_id',chatGroup.id).order('created_at',{ascending:true}).limit(200),
         sb.from('group_members').select('user_id').eq('group_id',chatGroup.id)
       ]);
       if(error)throw error;
@@ -719,7 +747,7 @@
         const mine=m.sender_id===clientUser.id;
         const who=groupMembersCache.get(m.sender_id);
         if(m.content==='已撤回')return `<div class="chat-time">${mine?'你撤回了一条消息':esc(who?.display_name||'成员')+'撤回了一条消息'}</div>`;
-        return `${mine?'':`<div class="group-sender">${esc(who?.display_name||'字间用户')}</div>`}<div class="chat-bubble ${mine?'me':'them'}" ${mine?`data-own-gmsg="${m.id}" data-msg-at="${m.created_at}"`:''}>${esc(m.content)}${m.expires_at?`<div style="font-size:11px;opacity:.75;margin-top:4px">⏳ ${expiryLabel(m.expires_at)}</div>`:''}</div>`;
+        return `${mine?'':`<div class="group-sender">${esc(who?.display_name||'字间用户')}</div>`}<div class="chat-bubble ${mine?'me':'them'}" ${mine?`data-own-gmsg="${m.id}" data-msg-at="${m.created_at}"`:''}>${m.image_url?`<img src="${esc(m.image_url)}" alt="图片消息" loading="lazy" class="chat-msg-img" onclick="window.open(this.src,'_blank')">`:''}${m.content?esc(m.content):''}${m.expires_at?`<div style="font-size:11px;opacity:.75;margin-top:4px">⏳ ${expiryLabel(m.expires_at)}</div>`:''}</div>`;
       }).join(''):'<div class="chat-time">群建好了，来说第一句话吧</div>';
       thread.scrollTop=thread.scrollHeight;
     }catch(err){toast('加载失败：'+friendlyError(err));}
@@ -731,7 +759,7 @@
       const ids=(memberships||[]).map(x=>x.group_id);
       if(!ids.length)return [];
       const {data:groups}=await sb.from('chat_groups').select('id,name,owner_id,created_at').in('id',ids);
-      const {data:msgs}=await sb.from('group_messages').select('group_id,sender_id,content,created_at').in('group_id',ids).order('created_at',{ascending:false}).limit(100);
+      const {data:msgs}=await sb.from('group_messages').select('group_id,sender_id,content,image_url,created_at').in('group_id',ids).order('created_at',{ascending:false}).limit(100);
       const lastBy=new Map();
       for(const m of msgs||[])if(!lastBy.has(m.group_id))lastBy.set(m.group_id,m);
       return (groups||[]).map(g=>({...g,last:lastBy.get(g.id)||null}));
@@ -1120,7 +1148,7 @@
       const age=Date.now()-new Date(ownGmsg.dataset.msgAt).getTime();
       if(age>5*60000){toast('发送超过 5 分钟，不能撤回了');return;}
       openSheet('',[{label:'撤回这条消息',danger:true,run:async()=>{
-        try{const {error}=await sb.from('group_messages').update({content:'已撤回'}).eq('id',ownGmsg.dataset.ownGmsg).eq('sender_id',clientUser.id);if(error)throw error;await renderGroupChat();toast('已撤回');}
+        try{const {error}=await sb.from('group_messages').update({content:'已撤回',image_url:null}).eq('id',ownGmsg.dataset.ownGmsg).eq('sender_id',clientUser.id);if(error)throw error;await renderGroupChat();toast('已撤回');}
         catch(err){toast('撤回失败：'+friendlyError(err));}
       }}]);
       return;}
@@ -1129,10 +1157,11 @@
       const age=Date.now()-new Date(ownMsg.dataset.msgAt).getTime();
       if(age>5*60000){toast('发送超过 5 分钟，不能撤回了');return;}
       openSheet('',[{label:'撤回这条消息',danger:true,run:async()=>{
-        try{const {error}=await sb.from('direct_messages').update({recalled:true,content:'已撤回'}).eq('id',ownMsg.dataset.ownMsg).eq('sender_id',clientUser.id);if(error)throw error;await renderChat();toast('已撤回');}
+        try{const {error}=await sb.from('direct_messages').update({recalled:true,content:'已撤回',image_url:null}).eq('id',ownMsg.dataset.ownMsg).eq('sender_id',clientUser.id);if(error)throw error;await renderChat();toast('已撤回');}
         catch(err){toast('撤回失败：'+friendlyError(err));}
       }}]);
       return;}
+    if(target.closest('#chat-image-btn')){e.preventDefault();e.stopImmediatePropagation();const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.onchange=()=>sendChatImage(fi.files?.[0]);fi.click();return;}
     if(target.closest('#chat-send')){e.preventDefault();e.stopImmediatePropagation();await sendChat();return;}
     const authorBtn=target.closest('[data-author-id]');
     if(authorBtn&&authorBtn.dataset.authorId){e.preventDefault();e.stopImmediatePropagation();await openUserProfile(authorBtn.dataset.authorId);return;}
