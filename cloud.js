@@ -1526,11 +1526,12 @@
       const shrunk=vv?Math.max(0,window.innerHeight-vv.height-(vv.offsetTop||0))>80:false;
       return shrunk||isEditable(document.activeElement);
     }
-    function upd(){document.body.classList.toggle('kb-open',kbOpen());if(!document.body.classList.contains('kb-open')){centerMobileNav();moveNavIndicator();}}
+    function upd(){const kb=kbOpen();document.body.classList.toggle('kb-open',kb);const nav=document.querySelector('.mobile-nav');const chatOn=document.body.classList.contains('chat-open')||document.body.classList.contains('p-panel-open')||!!document.querySelector('#screen-chat.active');if(nav){if(kb||chatOn)nav.style.setProperty('display','none','important');else nav.style.removeProperty('display');}if(!kb&&!chatOn){centerMobileNav();moveNavIndicator();}}
     document.addEventListener('focusin',e=>{if(isEditable(e.target)){document.body.classList.add('kb-open');[150,400,800].forEach(ms=>setTimeout(upd,ms));}},true);
     document.addEventListener('focusout',()=>{[0,150,400,800].forEach(ms=>setTimeout(upd,ms));},true);
     if(window.visualViewport){window.visualViewport.addEventListener('resize',upd);window.visualViewport.addEventListener('scroll',upd);}
     window.addEventListener('resize',upd);
+    setInterval(upd,600);
     upd();
   })();
   // 底栏液态玻璃：手指拖动胶囊左右滑动切换
