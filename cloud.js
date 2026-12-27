@@ -1491,7 +1491,7 @@
     const vv=window.visualViewport;
     if(vv&&(Math.abs(vv.offsetLeft)>0.5||vv.width<window.innerWidth-1)){
       nav.style.left=(vv.offsetLeft+vv.width/2)+'px';
-      nav.style.width=Math.max(240,vv.width-24)+'px';
+      nav.style.width=Math.min(560,Math.max(240,vv.width-40))+'px';
     }else{
       nav.style.left='';nav.style.width='';
     }
