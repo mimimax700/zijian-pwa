@@ -833,7 +833,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v239 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v240 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1030,7 +1030,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=239" defer></script>
+<script src="./cloud.js?v=240" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2269,7 +2269,7 @@ function residentPhotoHtml(p){
 function postCard(p){
 const d=document.createElement('div');
 if(p.news){
-d.className='card post';
+d.className='card post paper-post';
 d.style.cssText='background:linear-gradient(180deg,#fdf8ec,#fbf2dc);border:1px solid #d8c9a3;border-radius:6px;box-shadow:0 4px 16px rgba(90,70,20,.12);font-family:serif;cursor:pointer';
 const seed=p.id||String(p.text).length*13;
 const pp=parsePaper(p);
@@ -2301,7 +2301,7 @@ d.innerHTML=`<div class="p-head">${avHtml(p.name,'#1f6f5c')}<div><div class="p-n
 return d;
 }
 if(p.kind==='event'&&p.event){
-d.className='card post';d.style.cssText='background:linear-gradient(135deg,#fff8ec,#fdf0ec);border:1.5px solid #e8b04a;box-shadow:0 6px 20px rgba(180,120,20,.16)';
+d.className='card post event-post';d.style.cssText='background:linear-gradient(135deg,#fff8ec,#fdf0ec);border:1.5px solid #e8b04a;box-shadow:0 6px 20px rgba(180,120,20,.16)';
 d.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><div style="font-size:30px">${esc(p.event.icon||'🎲')}</div><div><div style="font-family:serif;font-size:17px;font-weight:900">${esc(p.event.title)}</div><div style="font-size:11.5px;color:#b45309;font-weight:700;letter-spacing:.08em">${p.event.follow?(isEn()?'FOLLOW-UP':'事件后续'):(isEn()?'RANDOM TOWN EVENT':'随机事件')} · ${esc(p.event.a)} / ${esc(p.event.b)} · ${postDate(p)}</div></div></div>
 <div class="p-body" style="margin-top:8px">${esc(p.event.desc)}</div>
 ${p.done==null?p.event.opts.map((o,i)=>`<button onclick="chooseRandomEvent(${p.id},${i})" style="display:block;width:100%;text-align:left;margin-top:8px;border:1px solid #e3d3a8;background:#fffdf8;border-radius:14px;padding:11px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)">${esc(o.t)}<span style="display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px">${o.energy?(isEn()?'Energy -1 · ':'精力-1 · '):''}${isEn()?'Rep':'声望'} ${o.rep>=0?'+':''}${o.rep} · ${isEn()?'Fans':'关注者'} +${o.fans} · Aura +${o.aura}${o.bond?' · '+(isEn()?'Bond':'好感')+' +'+o.bond:''}</span></button>`).join('')
@@ -3668,5 +3668,56 @@ html[lang="en"] .avatar,html[lang="en"] .av{font-size:15px!important;letter-spac
 </style>
 <button id="p-back-top" type="button" aria-label="返回顶端" title="返回顶端" style="position:fixed;right:max(16px,calc(50vw - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#e7dfd2);background:rgba(255,253,248,.96);color:#1f6f5c;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(33,29,24,.18);display:none;place-items:center;padding:0;z-index:9996">↑</button>
 <script>(function(){var b=document.getElementById('p-back-top'),pa=document.getElementById('parallel-app');if(!b||!pa)return;function upd(){var open=pa.style.display!=='none'&&location.hash==='#parallel';var comp=document.getElementById('composer');var typing=comp&&comp.classList.contains('open');var panelOpen=document.body.classList.contains('p-panel-open');b.style.display=(open&&!typing&&!panelOpen&&pa.scrollTop>600)?'grid':'none';}pa.addEventListener('scroll',upd,{passive:true});window.addEventListener('hashchange',upd);setInterval(upd,800);b.onclick=function(){pa.scrollTo({top:0,behavior:'smooth'});};upd();})();</script>
+
+<style id="v240-divider-feed">
+/* v240 状态去卡片化:像 X 一样全宽行 + 细线分隔,保留纸感底色与文学字体;镇小报/随机事件保留原样 */
+.posts{gap:0!important}
+.post{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:16px 4px 10px!important;transition:background .15s!important}
+.post:hover{transform:none!important;box-shadow:none!important;background:rgba(31,111,92,.035)!important}
+html[data-theme="dark"] .post:hover{background:rgba(127,211,186,.05)!important}
+.post-body{margin:6px 0 8px 53px!important}
+.post>img{margin-left:53px!important;width:calc(100% - 53px)!important;border-radius:16px}
+.post .expand-btn{margin-left:53px}
+.post-actions{margin-left:45px!important;justify-content:space-between!important;gap:2px!important;max-width:460px}
+.reply-thread{margin-left:53px!important}
+.detail-comment .post-body{margin-left:0!important}
+.skeleton-card{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;margin:0!important;padding:16px 4px!important}
+.detail-comment{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;margin:0!important;padding:14px 4px!important}
+html[data-density="compact"] .post{padding:12px 4px 8px!important}
+html[data-density="compact"] .post-body{margin-top:4px!important}
+@media(max-width:640px){
+ .posts:not(#user-posts){margin-left:-13px;margin-right:-13px}
+ .post{padding:14px 17px 9px!important}
+ html[data-density="compact"] .post{padding:11px 17px 7px!important}
+ .post-body{margin-left:49px!important}
+ .post>img{margin-left:49px!important;width:calc(100% - 49px)!important}
+ .post .expand-btn{margin-left:49px}
+ .post-actions{margin-left:41px!important}
+ .reply-thread{margin-left:49px!important}
+ .skeleton-card{padding:14px 17px!important}
+ #detail-body,#detail-comments{margin-left:-13px;margin-right:-13px}
+ .detail-comment{padding:13px 17px!important}
+ #user-posts{padding:4px 12px 8px!important}
+ #user-posts .post{padding-left:2px!important;padding-right:2px!important}
+}
+/* 平行字间居民状态 */
+#feed .card.post:not(.paper-post):not(.event-post){background:transparent!important;background-image:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:16px 4px 12px!important;overflow:visible}
+#feed .card.post.paper-post,#feed .card.post.event-post{margin:14px 0!important}
+#feed .card.post:not(.paper-post):not(.event-post) .p-body{margin:6px 0 6px 52px}
+#feed .card.post:not(.paper-post):not(.event-post) .p-meta{margin-left:52px}
+#feed .card.post:not(.paper-post):not(.event-post)>figure{margin-left:52px!important}
+#feed .card.post:not(.paper-post):not(.event-post)>img{margin-left:52px!important;width:calc(100% - 52px)!important}
+#feed .card.post:not(.paper-post):not(.event-post)>div[style*="padding:10px 0 0 8px"]{margin-left:44px}
+#feed .card.post:not(.paper-post):not(.event-post)>div[style*="margin-top:6px"]{margin-left:44px}
+#feed .card.post:not(.paper-post):not(.event-post)>button[onclick^="expandComments"]{margin-left:44px}
+#feed .card.post:not(.paper-post):not(.event-post)>div[style*="justify-content:space-between"]{margin-left:52px}
+#feed .card.post:not(.paper-post):not(.event-post)>.row{margin-left:52px}
+#feed .card.post:not(.paper-post):not(.event-post)>div[style*="justify-content:space-between"] button{white-space:nowrap;padding:6px 1px!important}
+@media(max-width:640px){
+ #feed{margin-left:-16px;margin-right:-16px}
+ #feed .card.post:not(.paper-post):not(.event-post){padding:14px 20px 10px!important}
+ #feed .card.post.paper-post,#feed .card.post.event-post{margin:14px 16px!important}
+}
+</style>
 </body>
 </html>
