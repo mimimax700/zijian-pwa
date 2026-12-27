@@ -833,7 +833,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v234 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v235 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1030,7 +1030,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" integrity="sha384-/E7xfJz9bbCsrwJAbrt9CO5JB1REPVQjuSrQT4Cpz2BQBocDVsGLB2/VMAEzYaf+" crossorigin="anonymous" defer></script>
-<script src="./cloud.js?v=234" defer></script>
+<script src="./cloud.js?v=235" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1261,7 +1261,7 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <div id="p-emoji-panel" class="hidden" style="padding:10px 14px;border-top:1px solid var(--line);background:#fffdf8;display:grid;grid-template-columns:repeat(8,1fr);gap:2px"></div>
 <div id="p-p-chat-input-row" class="hidden" style="flex:none;position:sticky;bottom:0;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fffdf8">
 <button id="p-chat-img-btn" aria-label="发送图片" title="发送图片" style="border:0;background:none;font-size:22px;cursor:pointer;padding:0 2px">🖼</button><button id="p-emoji-btn" style="border:0;background:none;font-size:24px;cursor:pointer;padding:0 2px">😊</button>
-<textarea id="p-chat-input" rows="1" placeholder="发消息…（回车发送，Shift+回车换行）" style="flex:1;font:inherit;font-size:16px;line-height:1.4;min-height:40px;max-height:96px;border:0;border-radius:8px;background:#fff;padding:9px 12px;box-shadow:none;resize:none;overflow-y:auto"></textarea>
+<textarea id="p-chat-input" rows="1" placeholder="发消息…" style="flex:1;min-width:0;font:inherit;font-size:16px;line-height:1.4;min-height:40px;max-height:96px;border:0;border-radius:8px;background:#fff;padding:9px 12px;box-shadow:none;resize:none;overflow-y:auto"></textarea>
 <button class="btn" id="p-chat-send" style="padding:9px 18px;border-radius:8px;box-shadow:none">发送</button></div>
 </div>
 <div id="world-confirm" class="hidden" style="position:fixed;inset:0;background:rgba(33,29,24,.45);z-index:80;display:grid;place-items:center;padding:24px">
@@ -3292,7 +3292,7 @@ save();showFriends();toast('已添加 '+name+' 为好友');
 window.openDM=function(name){
 chatMode='dm';chatPeer=name;openPanel(name);hideMentionPanel();
 if(S.dmUnread&&S.dmUnread[name]){delete S.dmUnread[name];save();}try{updateDmBadge();}catch(e){}
-const _di=$('#p-chat-input');if(_di)_di.placeholder='发消息…（回车发送，Shift+回车换行）';
+const _di=$('#p-chat-input');if(_di)_di.placeholder=isEn()?'Message…':'发消息…';
 $('#p-p-chat-input-row').classList.remove('hidden');$('#p-p-chat-input-row').style.display='flex';
 renderChat();
 };
@@ -3310,7 +3310,7 @@ $('#p-p-chat-input-row').classList.remove('hidden');$('#p-p-chat-input-row').sty
 if(!S.groupMsgs.length){const news=world().residents.find(r=>r.news);
 S.groupMsgs.push({from:news.name,text:'欢迎 '+S.name+' 加入'+world().name+'大群！镇上大小事都在这儿聊。'});save();}
 renderChat();
-const _gi=$('#p-chat-input');if(_gi)_gi.placeholder='发消息…点头像 @人，或打 @ 选人';
+const _gi=$('#p-chat-input');if(_gi)_gi.placeholder=isEn()?'Message… type @ to mention':'发消息…打 @ 选人';
 };
 async function aiChat(peer,history,text,mentions){migrate();
 /* v191 私聊带上居民档案(职业/性格/简介/背景/好感),后端按职业专长详细解答 */
