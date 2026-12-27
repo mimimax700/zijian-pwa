@@ -613,7 +613,7 @@
   if(mainInner)mainInner.appendChild(dmScreen);
   const chatScreen=document.createElement('section');
   chatScreen.className='screen';chatScreen.id='screen-chat';chatScreen.setAttribute('aria-label','聊天');
-  chatScreen.innerHTML='<div class="page-heading"><button class="action" data-chat-back type="button">← 返回</button><h1 style="font-size:18px" id="chat-title">聊天</h1><span></span></div><div class="chat-thread" id="chat-thread"></div><div class="chat-input-row" id="chat-input-row" hidden><button type="button" id="chat-image-btn" aria-label="发送图片" title="发送图片" style="background:var(--soft);color:var(--muted);padding:9px 12px">🖼</button><button type="button" id="chat-expiry" aria-label="选择消息停留时间" style="background:var(--soft);color:var(--muted);padding:9px 12px">♾</button><input id="chat-input" maxlength="2000" placeholder="写点什么…" aria-label="私信内容"><button type="button" id="chat-send">发送</button></div>';
+  chatScreen.innerHTML='<div class="page-heading"><button class="action" data-chat-back type="button">← 返回</button><h1 style="font-size:18px" id="chat-title">聊天</h1><span></span></div><div class="chat-thread" id="chat-thread"></div><div class="chat-input-row" id="chat-input-row" hidden><button type="button" id="chat-image-btn" aria-label="发送图片" title="发送图片" style="background:var(--soft);color:var(--muted);padding:9px 12px"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/></svg></button><button type="button" id="chat-expiry" aria-label="选择消息停留时间" style="background:var(--soft);color:var(--muted);padding:9px 12px">♾</button><input id="chat-input" maxlength="2000" placeholder="写点什么…" aria-label="私信内容"><button type="button" id="chat-send">发送</button></div>';
   if(mainInner)mainInner.appendChild(chatScreen);
   function showScreen(id){document.querySelectorAll('.screen').forEach(s=>{const on=s.id===id;s.classList.toggle('active',on);s.style.display=on?'block':'none';});window.scrollTo(0,0);}
   async function openDmList(){
@@ -715,7 +715,7 @@
       if(error)throw error;
       if(chatMode==='group')await renderGroupChat();else await renderChat();
     }catch(err){toast('发送失败：'+friendlyError(err));}
-    finally{if(btn){btn.disabled=false;btn.textContent='🖼';}}
+    finally{if(btn){btn.disabled=false;btn.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/></svg>';}}
   }
   async function openGroupChat(group){
     if(!clientUser){openAuth();return;}
