@@ -757,6 +757,13 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
 .post-actions .action-icon{width:30px;height:30px;flex:none}
 .post-actions .action-icon svg{width:18px;height:18px}
 @media(max-width:640px){.post-actions{margin-left:43px}.post-actions .action{padding:4px 0}}
+/* v251 操作行等分:五图标各居其列,镇子四图标等分 */
+.post-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;gap:0}
+.post-actions .action{flex:none;justify-content:center!important;padding:4px 0}
+#parallel-app .p-meta{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;gap:0}
+#parallel-app .p-meta .p-act-btn{justify-content:center;padding:10px 2px!important;min-width:0}
+#parallel-app .p-meta>span{justify-self:center;text-align:center}
+
 </style>
 </head>
 <body>
@@ -841,7 +848,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v250 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v251 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1045,7 +1052,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=250" defer></script>
+<script src="./cloud.js?v=251" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2121,7 +2128,7 @@ function socialHtml(p){const rb=Array.isArray(p.repostsBy)?p.repostsBy:[];const 
  +(sb.length?'<div>'+pBookmarkIco(true)+esc(sb.join(isEn()?', ':'、'))+' '+(isEn()?'saved this':'收藏了这条')+'</div>':'')+'</div>';}
 function repostCount(p){return (Number(p.reposts)||0)+(Array.isArray(p.repostsBy)?p.repostsBy.length:0);}
 function saveCount(p){return (Array.isArray(p.savesBy)?p.savesBy.length:0)+(p.bookmarked?1:0);}
-const pShareBtns=(p,fn)=>'<button class="p-act-btn" onclick="'+fn+'('+p.id+',\'repost\')" style="color:'+(p.reposted?'#1f6f5c':'var(--muted)')+'" aria-label="'+(isEn()?'Repost':'转发')+'">'+P_REPOST_ICON+'<span class="p-act-n">'+repostCount(p)+'</span></button><button class="p-act-btn" onclick="'+fn+'('+p.id+',\'bookmark\')" style="color:'+(p.bookmarked?'#c99a2e':'var(--muted)')+'" aria-label="'+(isEn()?'Bookmark':'收藏')+'">'+pBookmarkIco(p.bookmarked)+'<span class="p-act-n">'+saveCount(p)+'</span></button><button class="p-act-btn" onclick="'+fn+'('+p.id+',\'share\')" aria-label="'+(isEn()?'Share':'分享')+'">'+P_SHARE_ICON+'</button>';
+const pShareBtns=(p,fn)=>'<button class="p-act-btn" onclick="'+fn+'('+p.id+',\'bookmark\')" style="color:'+(p.bookmarked?'#c99a2e':'var(--muted)')+'" aria-label="'+(isEn()?'Bookmark':'收藏')+'">'+pBookmarkIco(p.bookmarked)+'<span class="p-act-n">'+saveCount(p)+'</span></button><button class="p-act-btn" onclick="'+fn+'('+p.id+',\'share\')" aria-label="'+(isEn()?'Share':'分享')+'">'+P_SHARE_ICON+'</button>';
 window.__expC=window.__expC||new Set();/* v241 小镇状态留言折叠:集合里=已展开,默认折叠;只存内存不清存档 */
 window.expandComments=function(id){window.__expC.add(String(id));renderFeed();};
 function foldLabel(count,open){return open?(isEn()?'Collapse comments':'收起留言'):(isEn()?count+' comments · Expand':'留言 '+count+' · 展开');}
@@ -2344,11 +2351,10 @@ d.className='card post';
 const __allC=p.comments||[];const comments=__allC.map((c,ci)=>`<div style="display:flex;gap:8px;padding:10px 0;border-top:1px solid var(--line)">${avHtml(c.name,c.color,'width:32px;height:32px;font-size:13px')}<div style="flex:1"><span style="font-weight:700;font-size:13.5px">${esc(c.name)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(c.role||'')} ${c.news?'🗞':''}</span><div style="font-size:14.5px;line-height:1.65;margin-top:2px">${esc(c.text)}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">♥ ${c.likes||0} <button data-reply="comment" data-pid="${p.id}" data-ci="${ci}" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:12px 14px;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent">回复</button></div>${(c.replies||[]).map((r,ri)=>`<div style="display:flex;gap:7px;margin-top:8px;padding-left:6px;border-left:2px solid var(--line)">${avHtml(r.name,r.color||'#1f6f5c','width:26px;height:26px;font-size:11px')}<div style="flex:1;font-size:13.5px;line-height:1.6"><b>${esc(r.name)}</b>${r.to?' 回复 <span style="color:var(--teal)">@'+esc(r.to)+'</span>':''} ${esc(r.text)} <button type="button" data-reply="nested" data-pid="${p.id}" data-ci="${ci}" data-ri="${ri}" style="border:0;background:none;font:inherit;color:var(--teal);cursor:pointer;padding:12px 14px;font-size:13px;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent">回复</button></div></div>`).join('')}</div></div>`).join('');
 d.innerHTML=`<div class="p-head">${avHtml(p.name,'#1f6f5c')}<div><div class="p-name">${esc(p.name)}</div><div class="p-role">${esc(p.role)} · ${postDate(p)}</div></div></div>
 <div class="p-body">${esc(p.text)}</div>${socialHtml(p)}${p.image?`<img src="${esc(p.image)}" alt="帖子配图" loading="lazy" style="width:100%;height:auto;max-height:640px;object-fit:contain;background:#efe9db;border-radius:16px;margin:8px 0;display:block;cursor:zoom-in" onclick="window.open(this.src,'_blank')">`:""}
-<div style="display:flex;justify-content:space-between;padding:10px 2px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">
+<div class="p-meta" style="padding:4px 2px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">
 <button class="p-act-btn" onclick="actPost(${p.id},'like')" style="color:${p.liked?'#e8734a':'var(--muted)'}">${pHeartIco(p.liked)}<span class="p-act-n">点赞 ${p.likes||0}</span></button>
 <button onclick="actPost(${p.id},'bookmark')" class="p-act-btn" style="color:${p.bookmarked?'#c99a2e':'var(--muted)'}">${pBookmarkIco(p.bookmarked)}<span class="p-act-n">收藏 ${saveCount(p)}</span></button>
 <button class="p-act-btn" data-reply="open" data-pid="${p.id}">${P_COMMENT_ICON}留言 ${commentTotal(p)}</button>
-<button onclick="actPost(${p.id},'repost')" class="p-act-btn" style="color:${p.reposted?'#1f6f5c':'var(--muted)'}">${P_REPOST_ICON}转发 ${repostCount(p)}</button>
 <button onclick="actPost(${p.id},'recommend')" class="p-act-btn" style="color:${p.recommended?'#1f6f5c':'var(--muted)'}">✦ 推荐</button>
 <button class="p-act-btn" onclick="actPost(${p.id},'share')" aria-label="分享">${P_SHARE_ICON}<span class="p-act-n">分享</span></button>
 </div>${foldWrap(p,comments)}${commentBox(p)}${p.delta?`<div class="p-meta"><span class="delta ${p.delta>0?'up':'down'}">声望 ${p.delta>0?'+':''}${p.delta}</span><span class="delta ${p.fansDelta>0?'up':'down'}">关注者 ${p.fansDelta>0?'+':''}${p.fansDelta}</span></div>`:''}`;
