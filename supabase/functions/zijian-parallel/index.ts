@@ -142,6 +142,41 @@ const LIFE:any={"沈掌柜":[52,"中年守店，女儿在省城读研，店里�
 function lifeOf(r:any){const v=LIFE[r?.name];if(v)return {age:v[0],now:v[1],high:v[2],low:v[3],voice:v[4]};if(r?.age)return {age:r.age,now:r.now||'',high:r.high||'',low:r.low||'',voice:r.voice||''};return null;}
 function lifeLine(r:any){const lf=lifeOf(r);if(!lf)return '';return `${lf.age}岁·${lf.now}；高光:${lf.high}；低谷:${lf.low}；性格说话:${lf.voice}`;}
 // v259 居民像正常人运转:绝大多数日常,哲思讲道理极偶尔(用户:不要总是讲道理,讲上几次就行)
+
+/* v264 聊天时间与现实一致:所有生成路径注入精确北京时间+星期+时段,吃饭/活动/问候必须合时辰。
+   根源:私聊 prompt 根本没带时间,模型夜里问「中午吃的啥」;主动私信只写「夜里几点左右」太粗。 */
+function bjNow(now=Date.now()){const bj=new Date(now+8*3600_000);const h=bj.getUTCHours(),mi=bj.getUTCMinutes();
+  const phase=h<1?"深夜":h<5?"凌晨":h<8?"清晨":h<11?"上午":h<14?"中午":h<17?"下午":h<19?"傍晚":h<23?"夜里":"深夜";
+  const wd=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][bj.getUTCDay()];
+  return {h,mi,phase,wd,label:`${bj.getUTCFullYear()}年${bj.getUTCMonth()+1}月${bj.getUTCDate()}日${wd} ${String(h).padStart(2,"0")}:${String(mi).padStart(2,"0")}`};}
+function timeRule(now=Date.now()){const t=bjNow(now);
+  const meal=t.h<5?"现在是凌晨,绝大多数居民在睡觉,醒着的也只聊夜里的话(夜班、失眠、起夜),问候只能是「这么晚还没睡」一类,绝不问早饭/午饭吃了啥":
+    t.h<8?"现在是清晨,聊起床、早饭、晨练、开店准备;问吃饭只能问早饭":
+    t.h<11?"现在是上午,聊干活上班、买菜;问吃饭可以问早饭吃的啥或中午打算吃啥,不能问晚饭":
+    t.h<14?"现在是中午,聊午饭、午休;问吃饭问午饭吃的啥":
+    t.h<17?"现在是下午,聊干活、接孩子、晚饭打算做啥;午饭只能当过去的事提一句,不能问「中午吃的啥」当现在":
+    t.h<19?"现在是傍晚,聊收工回家、做晚饭;问吃饭问晚饭吃啥/吃了没":
+    t.h<23?"现在是夜里,聊晚饭后散步、看电视、家里闲话、准备休息;问吃饭只能问晚饭吃了没,绝不问「中午吃的啥」「早饭吃的啥」":
+    "现在是深夜,聊夜里的话:还没睡的原因、夜班、想心事、催对方早点睡;问吃饭至多问晚饭吃了没,绝不问「中午吃的啥」「早饭吃的啥」";
+  return `\n【现实时间·硬规则】现在是北京时间${t.label},${t.phase}。居民的吃饭、活动、问候、提问必须和这个真实时间一致,像真人一样过日子:${meal}。过去时段的事只能用过去时提(「中午炖的汤还剩半锅」可以,但夜里不能问「你中午吃的啥」);将来的事用打算/明天说。问候语合时辰:早上好只在清晨上午、下午好只在下午、晚上好只在夜里、晚安只在夜里深夜。状态和留言的时间感也要对:夜里不写晒太阳赶早市,清晨不写吃完晚饭散步。`;}
+/* v264 错时校验:现在时问错餐/问候错时辰/活动错时辰 -> 打回重生成。过去时提及(中午炖了)不拦。 */
+function timeMismatch(text:string,now=Date.now()){const t=String(text||"");const h=bjNow(now).h;
+  const bad:(RegExp|string)[]=[];
+  const q=(meal:string)=>new RegExp(`(${meal}[^，。！？、]{0,8}(吃的啥|吃啥|吃了没|吃没吃|吃的什么)|吃${meal}了没|${meal}吃了没)`);
+  if(h>=11&&q("早饭|早餐").test(t))bad.push("问早饭");
+  if((h>=15||h<10)&&q("中午|午饭|午餐").test(t))bad.push("问午饭");
+  if(h<16&&q("晚饭|晚餐").test(t))bad.push("问晚饭");
+  if(h>=11&&/早上好|早安/.test(t))bad.push("早上好");
+  if((h<12||h>=19)&&/下午好/.test(t))bad.push("下午好");
+  if(h<17&&/晚上好/.test(t))bad.push("晚上好");
+  if(h>=5&&h<19&&/晚安/.test(t))bad.push("晚安");
+  if(h>=11&&/(现在|正|刚|这会儿|这会)[^，。！？、]{0,6}(吃早饭|吃早餐|晨练|赶早市|刚起床|起床了)/.test(t))bad.push("清晨活动");
+  if((h>=16||h<10)&&/(现在|正|刚|这会儿|这会)[^，。！？、]{0,6}(吃午饭|吃中饭|睡午觉|午休)/.test(t))bad.push("中午活动");
+  if(h<16&&/(现在|正|刚|这会儿|这会)[^，。！？、]{0,6}(吃晚饭|吃晚餐|晚饭后)/.test(t))bad.push("晚饭活动");
+  if((h>=19||h<6)&&/(晒太阳|太阳晒|太阳出来|天亮了|阳光正好)/.test(t))bad.push("白天景象");
+  if(h>=6&&h<19&&/(夜深了|夜里了|这么晚了|大半夜)/.test(t))bad.push("夜里腔");
+  return bad.join("/");}
+
 const INNER_RULE=`【像正常人过日子】居民就是真实世界里的正常人,每天忙自己的吃喝工作家常:上班干活、买菜做饭、孩子作业、老人身体、邻里闲聊、天气冷暖、挣钱花钱、开心烦心的小事。状态绝大多数(九成以上)就是这种具体日常,带职业和家里的细节,情绪藏在事情里——高兴就笑、委屈就嘟囔、生气就吐槽、想念就提一句,不用上升到道理。哲理句子、名人名言、人生感悟极偶尔才出现:大约十条状态里至多一条,很多轮一条都没有,连着几轮不出现完全正常;真出现时也只是顺口一句大白话的感慨(十几二十字),嵌在日常里,不单独成篇、不引经据典排场、不说教别人、不总结人生。严禁用「人生就是…」「生活教会我…」「日子是…不是…」这类讲道理句式收尾,不要鸡汤、不要金句腔;引用名言古诗更是难得一回,出处确定才署名,拿不准就不引。留言/群聊/私信同样以家常闲聊为主:接话、打趣、抬杠、问候、说自家事,不要动不动感慨人生。底线:小镇温暖宽容,生气委屈可以有,不骂人、不仇恨、不刻薄伤人;未成年只写学习玩耍家人。`;
 // v250 居民之间互相转发收藏
 const SOCIAL_RULE=`【互相转发收藏】居民之间也会像真人一样转发、收藏彼此的帖子:被某条日常说到心坎里、或实用经验帮上忙时,有人转发并带一句自己的感言(共鸣、想起自己的事、打趣、不同意但尊重),有人默默收藏(收藏者只报名字,偶尔在留言/群聊/私信里提一句「我收藏了谁那条」)。实用经验、老照片回忆、说到心坎里的家常最容易被转发收藏;普通日常偶尔也有,不要条条有人转发。转发者/收藏者不能是作者本人,同一条不要人人转发,感言要带这个人自己的情绪和生活,不要复读原帖。`;
@@ -450,11 +485,11 @@ function friendDmPrompt(worldName:string,peer:any,info:any,player:any,history:st
   let seed=Math.floor((Date.now()+8*3600_000)/3600_000);for(const ch of String(peer.name))seed=(seed*31+ch.charCodeAt(0))>>>0;
   const angle=angles[seed%angles.length];
   const hist=(history||[]).slice(-8).join("\n").slice(0,1800);
-  return `你正在扮演中文小镇「${String(worldName||"小镇").slice(0,30)}」里的居民${peer.name},和邻居${name}(${String(player?.persona||"居民").slice(0,40)}${genderAgeOf(player).text?"，"+genderAgeOf(player).text:""})是已经加上好友的朋友。现在北京时间${bj.getUTCMonth()+1}月${bj.getUTCDate()}日${when}${h}点左右,你主动发一条微信私信找${name}闲聊——不是回复他,是你先开口。
+  return `你正在扮演中文小镇「${String(worldName||"小镇").slice(0,30)}」里的居民${peer.name},和邻居${name}(${String(player?.persona||"居民").slice(0,40)}${genderAgeOf(player).text?"，"+genderAgeOf(player).text:""})是已经加上好友的朋友。现在是北京时间${bjNow().label}(${bjNow().phase}),你主动发一条微信私信找${name}闲聊——不是回复他,是你先开口。
 你的档案:职业「${String(info?.role||peer.role||"居民").slice(0,40)}」,人生「${lifeLine(info?.age?info:peer)}」${info?.bio?`,简介「${String(info.bio).slice(0,80)}」`:""}${info?.story?`,背景故事「${String(info.story).slice(0,260)}」`:""}。你和${name}的关系:${String(info?.bondLabel||"朋友").slice(0,10)}(好感${Number(info?.bond)||30}),越亲近越随意掏心窝子,刚认识就客气一点但别生分。
 小镇记忆(延续这些事,别装第一次见):${memory}
 今日天气:${weather}。${weatherRule()}
-${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${THREAD_RULE(peer.name,String(info?.role||peer.role||"居民"))}${extra?`\n近况:${extra}`:""}
+${timeRule()}${timeRule()}${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${THREAD_RULE(peer.name,String(info?.role||peer.role||"居民"))}${extra?`\n近况:${extra}`:""}
 ${hist?`你们最近的聊天记录:\n${hist}`:`你们刚加上好友,还没聊过天:自然打个招呼,带一句你是谁/在忙什么,再聊个具体小事,不要客套模板。`}
 这次开口的角度:${angle}。只选这一个角度,落到一个具体细节上(你职业/家里/当下生活里的真东西),不要泛泛而谈。
 要求:像真人朋友主动发微信,口语短句,15-90字,一两句,可带一个真正的emoji表情。结尾多半留一个好回的问题或话头,让对方愿意接话。开头每次换花样,禁止用「在吗」「好久不见」「你好呀」开头,禁止客服腔/说教/查户口式连环问,禁止提AI/系统/好感数值,禁止复述聊天记录原句,禁用套话:我在听呢、说得好、慢慢来、你辛苦了。称呼对方用名字「${name}」或自然用「你」。涉及健康/钱/法律只聊生活感受,不下专业结论。
@@ -473,7 +508,7 @@ async function genFriendDm(providers:any[],prompt:string,peerName:string,playerN
       const parsed=fixPlayerWord(JSON.parse(raw),playerName,gaSrc);
       const dm=parsed?.dm?.text?parsed.dm:(parsed?.reactions||[]).find((x:any)=>x?.name===peerName);
       if(!dm||!String(dm.text||"").trim())throw new Error(p.name+"_baddm");
-      const __xt=crossTalk(String(dm.text),peerRole,ctxText);if(__xt)throw new Error(p.name+"_crosstalk:"+__xt);
+      const __xt=crossTalk(String(dm.text),peerRole,ctxText)||timeMismatch(String(dm.text));if(__xt)throw new Error(p.name+"_crosstalk:"+__xt);
       return {name:peerName,text:String(dm.text).slice(0,300),_provider:p.name,_model:p.model,_tier:modelTier(p.name,p.model)};
     }catch(e){const m=String(e).slice(0,160);errs.push(m);markCool(p.name,m);}
   }
@@ -497,9 +532,9 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const crossRule=crossT?`\n3b) cross:镇上还有一条之前的居民动态下面没聊热闹——作者「${crossT.name}」:「${crossT.text}」${crossT.comments.length?`,已有留言:${crossT.comments.map((c:any)=>`${c.name}「${c.text}」`).join("；")}`:",还没有留言"}。请让居民们在这条老状态下面继续彼此回复:新加2条留言(留言者互不相同、不能是作者本人、不要重复已有留言),至少2条嵌套回复,其中至少1条是作者「${crossT.name}」本人回复留言者、至少1条是另一位居民回复留言者;cross.postId 必须原样填 ${JSON.stringify(crossT.id)}。`:`\n3b) cross 必须给 null(本轮没有需要补聊的老状态)。`;
   const dmRule=false?`\n6) dm:好友${friendDm.name}(${friendDm.role})主动给邻居${player?.name||"新邻居"}发一条私信闲聊——他们已经是好友,这是${friendDm.name}先开口,不是回复。${dmHist?`他们最近聊过:\n${dmHist}\n可以接上次话题,也可以自然开新话题。`:"他们刚加上好友还没聊过,自然打招呼带个具体小事。"}内容落到${friendDm.name}今天的具体小事/邀约/关心上,15-90字口语短句,结尾留个好回的问题;禁止「在吗/好久不见/你好呀」开头,称呼对方用名字或「你」。dm.name 必须正是「${friendDm.name}」。【对话隔离】这条私信只能聊${friendDm.name}自己的生活和你们俩聊过的话,绝不许把本轮其他居民动态/群聊里的话题、货物、承诺搬进这条私信当成${friendDm.name}自己的事接着聊,别人的行当绝不能安到${friendDm.name}身上。`:`\n6) dm 必须给 null(本轮没有好友主动私信)。`;
   const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文350-550字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提邻居硬提，只有与本轮话题自然相关时才可顺带提邻居一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。paper 还要带 comments:2-3位居民在小报下面留言讨论头条,至少1条留言有嵌套回复(另一位居民回复留言者,小报记者也可以回一句),留言者互不相同。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
-  return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在北京时间${when}。邻居${player?.name||"新邻居"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
+  return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在是北京时间${bjNow().label}(${bjNow().phase})。邻居${player?.name||"新邻居"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着邻居转；居民先过自己的日子，再与邻居产生交集。
-${weatherRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${NAME_RULE(player?.name||state?.name,player?.gender||player?.age?player:state)}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
+${weatherRule()}${timeRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${NAME_RULE(player?.name||state?.name,player?.gender||player?.age?player:state)}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
 小镇记忆：${memory}
 当前热搜：${trending}
 最近动态：\n${posts}\n大群最近：\n${group}
@@ -539,8 +574,9 @@ function validBundle(b:any,residents:any[],postCount=4,mention:any=null,friendDm
   /* v226 提及节奏同样只计分:多提/没提不整轮作废,下一轮节奏自然修正 */
   b._mentionCount=mention?.name?countMentions(bundleTexts(b),mention.name):0;
   b._mentionOk=!mention?.name||(mention.due?b._mentionCount===1:b._mentionCount===0);
-  b._score=b.posts.length*10+(b._nestedOk||0)*4+Math.min(6,b.group.length)+(b._mentionOk?3:0)+(b.paper?4:0)+(b.cross?2:0)+(b.dm?2:0);
-  b._perfect=b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2&&(b._nestedOk||0)>=b.posts.length&&b._mentionOk;
+  b._timeBad=bundleTexts(b).filter((x:any)=>timeMismatch(String(x||""))).length;
+  b._score=b.posts.length*10-b._timeBad*6+(b._nestedOk||0)*4+Math.min(6,b.group.length)+(b._mentionOk?3:0)+(b.paper?4:0)+(b.cross?2:0)+(b.dm?2:0);
+  b._perfect=b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2&&(b._nestedOk||0)>=b.posts.length&&b._mentionOk&&!b._timeBad;
   return true;
 }
 async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4,mention:any=null,friendDm:any=null,crossT:any=null,gaSrc:any=null){
@@ -814,7 +850,7 @@ Input: ${JSON.stringify(texts)}`;
   const dmPrompt=(chatMode&&peerName)?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民${peerName}，和邻居${String(body.player?.name||"新邻居").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里一对一私聊。只让${peerName}一个人回复。
 你的档案：职业「${String(peerInfo?.role||peerResident.role||"居民").slice(0,40)}」，人生「${lifeLine(peerInfo?.age?peerInfo:peerResident)}」${peerInfo?.bio?`，简介「${String(peerInfo.bio).slice(0,80)}」`:""}${peerInfo?.story?`，背景故事「${String(peerInfo.story).slice(0,180)}」`:""}。你和邻居的关系：${String(peerInfo?.bondLabel||"朋友").slice(0,10)}（好感${Number(peerInfo?.bond)||30}），越亲近越掏心窝子、越不藏私。
 镇上其他居民的事你一概不带进这段私聊；真要推荐更对口的人，只说「镇上做这行的」不点名编事。${Array.isArray(body.publicPosts)&&body.publicPosts.length?`\n公开动态（只有你和邻居发过的）：${body.publicPosts.filter((x:any)=>x&&(x.name===peerName||x.name===body.player?.name)).slice(-3).map((x:any)=>`${x.name}：「${String(x.text||"").slice(0,120)}」`).join("；")}`:""}
-与你有关的记忆（只延续这些，别装作第一次见；没写在这里的事你不知道）：${memoryForPeer(body.memory||[],peerName,body.player?.name,residents.map((r:any)=>r.name))}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${THREAD_RULE(peerName,String(peerInfo?.role||peerResident.role||"居民"))}私聊里聊到你的人生时可以自然讲自己的高光/低谷和当下阶段，像真人掏心窝子，不要背档案。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-8):[]).map((h:any)=>String(h).slice(0,300)).join("\n").slice(0,1800)}
+与你有关的记忆（只延续这些，别装作第一次见；没写在这里的事你不知道）：${memoryForPeer(body.memory||[],peerName,body.player?.name,residents.map((r:any)=>r.name))}\n今日天气/节日：${weather}。${weatherRule()}\n${timeRule()}${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${THREAD_RULE(peerName,String(peerInfo?.role||peerResident.role||"居民"))}私聊里聊到你的人生时可以自然讲自己的高光/低谷和当下阶段，像真人掏心窝子，不要背档案。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-8):[]).map((h:any)=>String(h).slice(0,300)).join("\n").slice(0,1800)}
 邻居刚说：「${post}」
 先判断邻居这句话属于哪一类，再按对应方式回复：
 1) 问的是你本行、本专业的问题（你的职业每天打交道的事）：立刻调动你这个行业的真实认知详细解答，像老师傅带徒弟、像朋友掏经验。讲清：为什么会这样（原理/行内门道）、具体怎么做（分步骤、给数字和经验值、先后顺序）、容易踩的坑（行内人一眼看穿的外行误区）、结合你自己店里/工作里的真实例子。可以用换行分段、用「第一…第二…」或短句排开，200-550字，把问题真正答透，不要敷衍成一两句。最后反问一句确认邻居的具体情况，方便接着帮他细化。
@@ -833,7 +869,7 @@ Input: ${JSON.stringify(texts)}`;
   const mentionRuleGroup=mentions.length?`\n【群聊@人】邻居在群里@了：${mentions.join("、")}。${mentions.includes("所有人")?"这是@所有人：让3-4位不同居民都回应，像群里被点名一样热闹。":"被@的每一位必须亲自回复、排在reactions最前面，直接回应邻居对他说的话（可带@对方名字，名字见称呼硬规则），不许让别人替他答；其他居民再在后面接话起哄补充，总共3-4条。"}`:"";
   const chatPrompt=dmPrompt||(chatMode?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民，和邻居${String(body.player?.name||"新邻居").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里聊天。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}职业：${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}）`).join("；")}
-小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}【对话隔离】群聊里每位居民只说自己行当和生活里的话,不许把别人的货物/承诺/私事说成自己的;接话要接群里刚说过的话,不要串到谁和邻居的私聊话题。塌房风险 ${risk}%。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).join("\n").slice(0,1500)}
+小镇记忆（要延续这些事，别装作第一次见）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${timeRule()}${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}【对话隔离】群聊里每位居民只说自己行当和生活里的话,不许把别人的货物/承诺/私事说成自己的;接话要接群里刚说过的话,不要串到谁和邻居的私聊话题。塌房风险 ${risk}%。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).join("\n").slice(0,1500)}
 邻居刚说：「${post}」${mentionRuleGroup}
 要求：让3-4位居民在群里接话。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧；谁被问到自己本行的问题，谁就多讲两句行内门道，其他人起哄补充。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-90字。防复读硬规则：不得复述邻居原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
 只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null);
@@ -847,7 +883,7 @@ Input: ${JSON.stringify(texts)}`;
   const prompt=(crossPromptText||friendDmPromptText||chatPrompt||`你是一个中文社交模拟游戏「平行字间」的导演。世界：${String(body.world||"小镇").slice(0,30)}。
 邻居：${String(body.player?.name||"新邻居").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应，已按占比配额+久未露面排轮值，排前面的优先当本轮主角）：${residents.map((r:any)=>`${r.name}（${r.role}，${lifeLine(r)}${r.news?"，小报/爆料号":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}
-小镇记忆（延续人物关系和未完的故事线，自然提起旧事）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}塌房风险 ${risk}%（高时小报更犀利、居民更敢质疑；低时更捧场）。\n最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
+小镇记忆（延续人物关系和未完的故事线，自然提起旧事）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${timeRule()}${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}塌房风险 ${risk}%（高时小报更犀利、居民更敢质疑；低时更捧场）。\n最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
 ${ambientMode?'邻居没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着邻居转；绝大多数时候就聊具体日常,不要发哲思/名言/感悟帖——那种大约十条里至多一条,至多顺口一句大白话感慨,严禁讲道理）；'+playerContext({name:body.player?.name,persona:body.player?.persona,day:body.day,streak:body.streak,bonds:body.bondsObj||{},posts:body.recentPosts||[]},body.player||{})+'。'+mentionRule(ambMention,'ambient动态或reactions留言')+'其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'邻居刚发了一条帖子：「'+post+'」'}
 ${ambientMode?CROSS_RULE(String(body.poster?.name||"发动态的居民")):"【状态下彼此回复·硬规则】邻居这条状态下面,居民之间也要互相回复:至少2条留言带嵌套回复(replies),回复者是另一位居民、回复对象是正文实际称呼的那个人(to填被称呼者名字,正文喊谁填谁,绝不张冠李戴),接梗抬杠补充打趣都可以,像真实评论区居民聊起来;不许冒充邻居本人回复,留言者互不相同,回复者不能回复自己。"}
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述邻居原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
@@ -868,7 +904,7 @@ social：居民对邻居这条帖子的转发收藏——0-2位转发带感言�
     if(friendDmMode){
       const _dm=parsed?.dm?.text?parsed.dm:(parsed?.reactions||[]).find((x:any)=>x?.name===peerName);
       if(!_dm||!String(_dm.text||"").trim())throw new Error(p.name+"_baddm");
-      const __xt=crossTalk(String(_dm.text),String(peerInfo?.role||peerResident.role||""),(Array.isArray(body.history)?body.history.join("\n"):""));if(__xt)throw new Error(p.name+"_crosstalk:"+__xt);
+      const __xt=crossTalk(String(_dm.text),String(peerInfo?.role||peerResident.role||""),(Array.isArray(body.history)?body.history.join("\n"):""))||timeMismatch(String(_dm.text));if(__xt)throw new Error(p.name+"_crosstalk:"+__xt);
       parsed.dm={name:peerName,text:String(_dm.text).slice(0,300)};
       parsed.reactions=[{name:peerName,text:parsed.dm.text,likes:0}];
     }
@@ -886,11 +922,11 @@ social：居民对邻居这条帖子的转发收藏——0-2位转发带感言�
     if(chatMode&&peerName){
       const __r=(parsed.reactions||[]).find((x:any)=>x?.name===peerName)||parsed.reactions[0];
       const __ctx2=post+"\n"+(Array.isArray(body.history)?body.history.join("\n"):"")+"\n"+String(peerInfo?.bio||"")+" "+String(peerInfo?.story||"")+" "+String(peerInfo?.role||"")+" "+(Array.isArray(body.publicPosts)?body.publicPosts.map((x:any)=>String(x?.text||"")).join(" "):"");
-      const __xt=crossTalk(String(__r?.text||""),String(peerInfo?.role||peerResident.role||""),__ctx2)||ungroundedSpecifics(String(__r?.text||""),__ctx2);
+      const __xt=crossTalk(String(__r?.text||""),String(peerInfo?.role||peerResident.role||""),__ctx2)||ungroundedSpecifics(String(__r?.text||""),__ctx2)||timeMismatch(String(__r?.text||""));
       if(__xt)throw new Error(p.name+"_crosstalk:"+__xt);
     }else if(chatMode){
       const __ctx=post+"\n"+(Array.isArray(body.history)?body.history.join("\n"):"");
-      parsed.reactions=parsed.reactions.filter((x:any)=>{const __rr=residents.find((r:any)=>r.name===x?.name);return !crossTalk(String(x?.text||""),String(__rr?.role||""),__ctx);});
+      parsed.reactions=parsed.reactions.filter((x:any)=>{const __rr=residents.find((r:any)=>r.name===x?.name);return !crossTalk(String(x?.text||""),String(__rr?.role||""),__ctx)&&!timeMismatch(String(x?.text||""));});
       if(!parsed.reactions.length)throw new Error(p.name+"_crosstalk_group");
     }
     if(!chatMode&&!friendDmMode&&parsed.dm&&String(parsed.dm.text||"").trim()){
@@ -898,6 +934,7 @@ social：居民对邻居这条帖子的转发收藏——0-2位转发带感言�
       if(!__dr||crossTalk(String(parsed.dm.text),String(__dr.role||""),post))parsed.dm=null;
     }
     if(ambientMode&&!String(parsed.ambient?.text||"").trim())throw new Error(p.name+"_noambient");
+    if(ambientMode&&timeMismatch(String(parsed.ambient?.text||"")))throw new Error(p.name+"_timebad:"+timeMismatch(String(parsed.ambient.text)));
     /* v225 状态下彼此回复:清洗留言+嵌套,ambient/邻居状态都要求>=2嵌套;ambient 还要求作者回1+另一居民回1 */
     if(!chatMode&&!friendDmMode){
       const names=new Set(residents.map((r:any)=>r.name));
