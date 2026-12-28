@@ -1,5 +1,5 @@
-const CACHE_NAME = 'zijiang-pwa-v260';
-const APP_SHELL = ['./index.html', './cloud.js?v=260', './manifest.webmanifest', './icons/icon-master.svg', './icons/apple-touch-icon.png', './icons/icon-192.png'];
+const CACHE_NAME = 'zijiang-pwa-v261';
+const APP_SHELL = ['./index.html', './cloud.js?v=261', './manifest.webmanifest', './icons/icon-master.svg', './icons/apple-touch-icon.png', './icons/icon-192.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
