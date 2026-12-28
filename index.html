@@ -860,7 +860,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v262 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v263 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1064,7 +1064,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=262" defer></script>
+<script src="./cloud.js?v=263" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2669,7 +2669,7 @@ const c=p.comments[ci];commentDraft={postId:postId,ci:ci,ri:null,targetName:c.na
 window.replyNested=function(postId,ci,ri){try{migrate();}catch(_){}const p=S&&S.posts.find(x=>String(x.id)===String(postId));
 const c=p&&p.comments&&p.comments[ci];const r=c&&c.replies&&c.replies[ri];if(!r){if(c)replyComment(postId,ci);else if(p)openComment(p.id);else toast('这条回复找不到了，刷新一下试试');return;}
 commentDraft={postId:postId,ci:ci,ri:ri,targetName:r.name,targetText:r.text||'',text:''};focusCommentInput();};
-async function aiChatRetry(peer,hist,t,mentions){try{return await aiChat(peer,hist,t,mentions);}catch(e){await new Promise(r=>setTimeout(r,4000));return await aiChat(peer,hist,t,mentions);}}
+async function aiChatRetry(peer,hist,t,mentions){try{return await aiChat(peer,hist,t,mentions);}catch(e){await new Promise(r=>setTimeout(r,1200));return await aiChat(peer,hist,t,mentions);}}
 window.sendComment=async function(id){migrate();try{window.__expC.add(String(id));}catch(_){}const p=S&&S.posts.find(x=>String(x.id)===String(id));if(!p){toast('这条帖子找不到了，刷新一下试试');return;}
 const input=document.querySelector('#p-comment-input');
 const t=((input&&input.value)||commentDraft.text||'').trim();
@@ -3293,11 +3293,11 @@ const body=$('#p-chat-body');
 const __fr=[...world().residents.filter(r=>!r.news)].sort((a,b)=>{const ua=(S.dmUnread||{})[a.name]||0,ub=(S.dmUnread||{})[b.name]||0;if(ub!==ua)return ub-ua;const fa=S.friends.includes(a.name)?1:0,fb=S.friends.includes(b.name)?1:0;if(fb!==fa)return fb-fa;const la=((S.dms[a.name]||[]).slice(-1)[0]||{}).at||0,lb=((S.dms[b.name]||[]).slice(-1)[0]||{}).at||0;return lb-la;});
 body.innerHTML=`<input id="friend-search" placeholder="搜索居民姓名、职业或单位（共${world().residents.filter(r=>!r.news).length}位）" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;margin-bottom:12px;background:#fff" oninput="document.querySelectorAll('[data-friend-row]').forEach(el=>el.style.display=el.dataset.friendRow.includes(this.value.trim())?'flex':'none')">`+__fr.map(r=>{
 const isF=S.friends.includes(r.name);
-const last=(S.dms[r.name]||[]).slice(-1)[0];const unread=(S.dmUnread||{})[r.name]||0;
+const last=(S.dms[r.name]||[]).slice(-1)[0];const unread=(S.dmUnread||{})[r.name]||0;const __typing=!!(window.__pTyping&&window.__pTyping['dm:'+r.name]);
 return `<div data-friend-row="${esc(r.name+r.role+(r.org||''))}" style="display:flex;gap:12px;align-items:center;background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px">
 ${avHtml(r.name,r.color)}
 <div style="flex:1;min-width:0"><b>${esc(r.name)}</b>${unread?` <span style="display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#c94f6d;color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:800">${unread>99?'99+':unread}</span>`:''} <span style="color:var(--muted);font-size:12px">· ${esc(r.role)}</span>
-<div style="color:${unread?'var(--ink)':'var(--muted)'};font-weight:${unread?'700':'400'};font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${last?esc(last.text||(last.img?'[图片]':'')):esc(r.trait)}</div>
+<div style="color:${__typing?'#1f6f5c':(unread?'var(--ink)':'var(--muted)')};font-weight:${__typing||unread?'700':'400'};font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${__typing?'对方正在输入…':(last?esc(last.text||(last.img?'[图片]':'')):esc(r.trait))}</div>
 <div style="display:flex;align-items:center;gap:6px;margin-top:5px"><span style="font-size:11px;color:#c2557a;font-weight:700">${'♥'.repeat(Math.max(1,Math.round(bondOf(r.name)/20)))} ${bondLabel(bondOf(r.name))} ${bondOf(r.name)}</span><span style="flex:1;height:5px;background:#f0e6d2;border-radius:99px;overflow:hidden"><span style="display:block;height:100%;width:${bondOf(r.name)}%;background:linear-gradient(90deg,#e8734a,#c2557a)"></span></span></div></div>
 ${isF?`<button class="btn" style="padding:8px 16px" onclick="openDM('${r.name}')">聊天</button>`
 :`<button class="btn ghost" style="padding:8px 14px" onclick="addFriend('${r.name}')">加好友</button>`}
@@ -3451,15 +3451,18 @@ const looking=()=>chatMode===threadMode&&(threadMode!=='dm'||chatPeer===threadPe
 const setTyping=v=>{window.__pTyping=window.__pTyping||{};const k=threadMode==='dm'?('dm:'+threadPeer):'group';if(v)window.__pTyping[k]=1;else delete window.__pTyping[k];try{refreshTyping();}catch(e){}};
 if(threadMode==='dm'&&threadPeer){
 (S.dms[threadPeer]=S.dms[threadPeer]||[]).push({from:S.name,text,...(imgData?{img:imgData}:{}),at:Date.now()});
+/* v263 后台回复:记下待回复,切走/刷新也不丢,回来自动接着生成落回原对话 */
+S.pendingReplies=(S.pendingReplies||[]).filter(x=>x.peer!==threadPeer);S.pendingReplies.push({peer:threadPeer,text:aiText,at:Date.now()});
 save();renderChat();setTyping(true);
 try{
 const hist=(S.dms[threadPeer]||[]).slice(-10).map(m=>m.from+'：'+(m.text||'[图片]'));
 const data=await aiChatRetry(threadPeer,hist,aiText);
 const r=(data.reactions||[]).find(x=>x.name===threadPeer);
 if(r&&r.text){(S.dms[threadPeer]=S.dms[threadPeer]||[]).push({from:threadPeer,text:String(r.text).slice(0,1500),at:Date.now()});addBond(threadPeer,3);
-if(!looking()){S.dmUnread=S.dmUnread||{};S.dmUnread[threadPeer]=(S.dmUnread[threadPeer]||0)+1;try{updateDmBadge();}catch(e){}if(chatMode==='friends')showFriends();}}
+S.pendingReplies=(S.pendingReplies||[]).filter(x=>x.peer!==threadPeer);
+if(!looking()){S.dmUnread=S.dmUnread||{};S.dmUnread[threadPeer]=(S.dmUnread[threadPeer]||0)+1;try{updateDmBadge();}catch(e){}toast(threadPeer+' 回你了');if(chatMode==='friends')showFriends();}}
 else throw new Error('empty');
-}catch(e){noteLocalAi();toast('镇上信号不好，'+threadPeer+'稍后再回你');}setTyping(false);
+}catch(e){noteLocalAi();if(looking())toast('镇上信号不好，'+threadPeer+'稍后再回你');}setTyping(false);if(chatMode==='friends')showFriends();
 save();if(looking())renderChat();
 }else if(threadMode==='group'){
 hideMentionPanel();
@@ -3565,6 +3568,16 @@ async function friendDmTick(){
 }
 setTimeout(friendDmTick,25000);
 setInterval(friendDmTick,60000);
+/* v263 待回复续跑:切走/刷新后没回完的私聊,回来自动接着生成(每位居民只跑一个) */
+window.__pPendingRun=window.__pPendingRun||{};
+async function resumePendingReplies(){if(!S||!S.world)return;for(const job of [...(S.pendingReplies||[])]){if(window.__pPendingRun[job.peer])continue;if(Date.now()-job.at<8000)continue;window.__pPendingRun[job.peer]=1;
+window.__pTyping=window.__pTyping||{};window.__pTyping['dm:'+job.peer]=1;try{refreshTyping();}catch(e){}if(chatMode==='friends')showFriends();
+try{const hist=(S.dms[job.peer]||[]).slice(-10).map(m=>m.from+'：'+(m.text||'[图片]'));const data=await aiChatRetry(job.peer,hist,job.text);const r=(data.reactions||[]).find(x=>x.name===job.peer);
+if(r&&r.text){(S.dms[job.peer]=S.dms[job.peer]||[]).push({from:job.peer,text:String(r.text).slice(0,1500),at:Date.now()});addBond(job.peer,3);S.pendingReplies=(S.pendingReplies||[]).filter(x=>x.peer!==job.peer);
+if(!(chatMode==='dm'&&chatPeer===job.peer)){S.dmUnread=S.dmUnread||{};S.dmUnread[job.peer]=(S.dmUnread[job.peer]||0)+1;try{updateDmBadge();}catch(e){}toast(job.peer+' 回你了');}save();if(chatMode==='dm'&&chatPeer===job.peer)renderChat();}}
+catch(e){S.pendingReplies=(S.pendingReplies||[]).map(x=>x.peer===job.peer?{...x,at:Date.now()}:x);save();}
+delete window.__pTyping['dm:'+job.peer];delete window.__pPendingRun[job.peer];try{refreshTyping();}catch(e){}if(chatMode==='friends')showFriends();}}
+setInterval(()=>{try{resumePendingReplies();}catch(e){}},5000);setTimeout(()=>{try{resumePendingReplies();}catch(e){}},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(friendDmTick,3000);});
 window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(friendDmTick,4000);});
 setTimeout(()=>{try{updateDmBadge();}catch(e){}},1200);

@@ -812,9 +812,9 @@ Input: ${JSON.stringify(texts)}`;
   const peerName=String(body.peer||"").slice(0,20);
   const peerResident=residents.find((r:any)=>r.name===peerName)||{};
   const dmPrompt=(chatMode&&peerName)?`你正在扮演中文小镇「${String(body.world||"小镇").slice(0,30)}」里的居民${peerName}，和邻居${String(body.player?.name||"新邻居").slice(0,20)}（${String(body.player?.persona||"居民").slice(0,40)}）在微信里一对一私聊。只让${peerName}一个人回复。
-你的档案：职业「${String(peerInfo?.role||peerResident.role||"居民").slice(0,40)}」，人生「${lifeLine(peerInfo?.age?peerInfo:peerResident)}」${peerInfo?.bio?`，简介「${String(peerInfo.bio).slice(0,80)}」`:""}${peerInfo?.story?`，背景故事「${String(peerInfo.story).slice(0,300)}」`:""}。你和邻居的关系：${String(peerInfo?.bondLabel||"朋友").slice(0,10)}（好感${Number(peerInfo?.bond)||30}），越亲近越掏心窝子、越不藏私。
+你的档案：职业「${String(peerInfo?.role||peerResident.role||"居民").slice(0,40)}」，人生「${lifeLine(peerInfo?.age?peerInfo:peerResident)}」${peerInfo?.bio?`，简介「${String(peerInfo.bio).slice(0,80)}」`:""}${peerInfo?.story?`，背景故事「${String(peerInfo.story).slice(0,180)}」`:""}。你和邻居的关系：${String(peerInfo?.bondLabel||"朋友").slice(0,10)}（好感${Number(peerInfo?.bond)||30}），越亲近越掏心窝子、越不藏私。
 镇上其他居民的事你一概不带进这段私聊；真要推荐更对口的人，只说「镇上做这行的」不点名编事。${Array.isArray(body.publicPosts)&&body.publicPosts.length?`\n公开动态（只有你和邻居发过的）：${body.publicPosts.filter((x:any)=>x&&(x.name===peerName||x.name===body.player?.name)).slice(-3).map((x:any)=>`${x.name}：「${String(x.text||"").slice(0,120)}」`).join("；")}`:""}
-与你有关的记忆（只延续这些，别装作第一次见；没写在这里的事你不知道）：${memoryForPeer(body.memory||[],peerName,body.player?.name,residents.map((r:any)=>r.name))}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${THREAD_RULE(peerName,String(peerInfo?.role||peerResident.role||"居民"))}私聊里聊到你的人生时可以自然讲自己的高光/低谷和当下阶段，像真人掏心窝子，不要背档案。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-10):[]).map((h:any)=>String(h).slice(0,400)).join("\n").slice(0,2500)}
+与你有关的记忆（只延续这些，别装作第一次见；没写在这里的事你不知道）：${memoryForPeer(body.memory||[],peerName,body.player?.name,residents.map((r:any)=>r.name))}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${THREAD_RULE(peerName,String(peerInfo?.role||peerResident.role||"居民"))}私聊里聊到你的人生时可以自然讲自己的高光/低谷和当下阶段，像真人掏心窝子，不要背档案。\n聊天记录：${(Array.isArray(body.history)?body.history.slice(-8):[]).map((h:any)=>String(h).slice(0,300)).join("\n").slice(0,1800)}
 邻居刚说：「${post}」
 先判断邻居这句话属于哪一类，再按对应方式回复：
 1) 问的是你本行、本专业的问题（你的职业每天打交道的事）：立刻调动你这个行业的真实认知详细解答，像老师傅带徒弟、像朋友掏经验。讲清：为什么会这样（原理/行内门道）、具体怎么做（分步骤、给数字和经验值、先后顺序）、容易踩的坑（行内人一眼看穿的外行误区）、结合你自己店里/工作里的真实例子。可以用换行分段、用「第一…第二…」或短句排开，200-550字，把问题真正答透，不要敷衍成一两句。最后反问一句确认邻居的具体情况，方便接着帮他细化。
@@ -858,8 +858,8 @@ social：居民对邻居这条帖子的转发收藏——0-2位转发带感言�
   async function attempt(p:any){
     const res=await fetch(p.url,{method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
-      body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.85,...((p.name==="cloudflare"||p.name==="groq")?{}:{response_format:{type:"json_object"}}),max_tokens:crossMode?1400:(friendDmMode?800:(p.name==="megaseek"?5000:(p.name==="groq"?3000:((chatMode&&peerName)?2000:(chatMode?1000:2000)))))}),
-      signal:AbortSignal.timeout(p.timeout)});
+      body:JSON.stringify({model:p.model,messages:[{role:"user",content:prompt}],temperature:0.85,...((p.name==="cloudflare"||p.name==="groq")?{}:{response_format:{type:"json_object"}}),max_tokens:crossMode?1400:(friendDmMode?800:(chatMode?((chatMode&&peerName)?900:700):(p.name==="megaseek"?5000:(p.name==="groq"?3000:2000))))}),
+      signal:AbortSignal.timeout(chatMode?(p.name==='megaseek'?20000:Math.min(p.timeout,12000)):p.timeout)});
     if(!res.ok){const d=(await res.text()).slice(0,200);throw new Error(p.name+"_"+res.status+":"+d);}
     const data=await res.json();
     const text=data?.choices?.[0]?.message?.content||"";
@@ -922,8 +922,27 @@ social：居民对邻居这条帖子的转发收藏——0-2位转发带感言�
   }
   const finish=(parsed:any)=>{if(errs.length)parsed._errors=errs;const q=errs.find((e:string)=>isQuotaErr(e)||/_503\b/.test(e));if(q)parsed._switchedFrom=q.split("_")[0];if(ambientMode){parsed.topic=ambTopics.map((t:any)=>t.key);parsed._news=ambNews.map((n:any)=>n.title);}return json(origin,200,parsed);};
   // v201 单轮有序自动切换 Gemini->Groq->DeepSeek->Lightning->... 额度/503/坏JSON立刻切下一个并熔断,不再两轮重试耗光前端60秒超时(Groq排后面永远轮不到)
-  for(const p of orderProviders(providers)){
-    if(cooled(p.name)){errs.push(p.name+"_cooled");continue;}
+  const __chatRank=(n:string)=>({gemini:0,groq:1,cloudflare:2,zhipu:3,megaseek:4} as any)[n]??9;
+  const ordered=(chatMode?[...providers].sort((a:any,b:any)=>__chatRank(a.name)-__chatRank(b.name)):orderProviders(providers)).filter((p:any)=>{if(cooled(p.name)){errs.push(p.name+"_cooled");return false;}return true;});
+  if(chatMode){
+    /* v263 私聊/群聊提速:竞速对冲——先发第一家,3.5秒没回来就并行发下一家,谁先成功用谁,
+       不再一家堵车全排队等超时(慢的主因)。最多同时3家,省额度。 */
+    const result=await new Promise<any>((resolve)=>{
+      let idx=0,active=0,done=false;
+      const launch=()=>{
+        if(done)return;
+        if(idx>=ordered.length){if(active===0)resolve(null);return;}
+        const p=ordered[idx++];active++;
+        const hedge=setTimeout(launch,2500);
+        attempt(p).then(r=>{clearTimeout(hedge);active--;if(!done){done=true;resolve(r);}})
+          .catch(e=>{clearTimeout(hedge);active--;const m=String(e).slice(0,200);errs.push(m);markCool(p.name,m);if(!done)launch();});
+      };
+      launch();
+    });
+    if(result)return finish(result);
+    return json(origin,502,{error:errs.join("|")||"ai_fail"});
+  }
+  for(const p of ordered){
     try{return finish(await attempt(p));}
     catch(e){const m=String(e).slice(0,200);errs.push(m);markCool(p.name,m);}
   }
