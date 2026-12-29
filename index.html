@@ -860,7 +860,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v270 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v271 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1064,7 +1064,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=270" defer></script>
+<script src="./cloud.js?v=271" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -3962,6 +3962,51 @@ body::before{animation:none!important}
 #p-back-top,#p-friends-top{background:#fffdf8!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 6px 16px rgba(33,29,24,.16)!important}
 [data-theme="dark"] #p-back-top,[data-theme="dark"] #p-friends-top{background:#2a2e34!important}
 .mobile-brand .brand-mark,.top-pill,.mobile-top,.feed-header,.page-heading{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+</style>
+<style id="apple-x-v271">
+/* v271 苹果+X白底:纯白黑字发丝线,撤纸感,底栏实色无模糊 */
+:root{--bg:#fff;--paper:#fff;--ink:#0f1419;--muted:#536471;--line:#eff3f4;--accent:#0f7a5c;--accent-dark:#0b6249;--mint:#e6f4f0;--soft:#f7f9f9;--radius:16px;--shadow:0 8px 30px rgba(15,20,25,.08);--serif:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif}
+[data-theme="dark"]{--bg:#000;--paper:#000;--ink:#e7e9ea;--muted:#71767b;--line:#2f3336;--accent:#2fbf94;--accent-dark:#25a37e;--mint:#0d2b23;--soft:#16181c;--shadow:0 8px 30px rgba(0,0,0,.5)}
+html,body{background:var(--bg)!important;color:var(--ink)}
+body{background-image:none!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif!important;letter-spacing:0}
+body::before,body::after{display:none!important;animation:none!important}
+.brand-name,.feed-title,.page-heading h1,.mobile-brand,.profile-name,.modal-title,.sheet-title,.empty strong{font-family:inherit!important;letter-spacing:-.02em;font-weight:800}
+.feed-title,.page-heading h1{font-size:28px}
+.post-body,.p-body{font-family:inherit!important;color:var(--ink)!important;letter-spacing:0;line-height:1.6}
+html:not([data-theme="dark"]) .post-body{color:#0f1419!important}
+html:not([data-theme="dark"]) .reply-text{color:#33414e!important}
+html:not([data-theme="dark"]) .about-copy{color:#536471!important}
+.composer-card,.panel,.topic-card,.detail-comment,.detail-reply-row,.settings-entry,.skeleton-card{background:var(--paper)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:16px}
+.post{background:var(--paper)!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important}
+.posts{gap:0!important}
+.mobile-top{background:var(--bg)!important;border-bottom:1px solid var(--line)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.mobile-nav{background:var(--bg)!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;left:0!important;right:0!important;bottom:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding-bottom:calc(7px + var(--safe-bottom))!important}
+.nav-indicator{background:var(--soft)!important;box-shadow:none!important}
+.mobile-nav button{color:var(--muted)}
+.mobile-nav button.active{color:var(--ink);font-weight:800}
+#plus-btn{background:#0f1419!important;box-shadow:0 6px 16px rgba(15,20,25,.25)!important}
+[data-theme="dark"] #plus-btn{background:#e7e9ea!important;color:#000!important}
+#p-back-top,#p-friends-top{background:var(--bg)!important;border:1px solid var(--line)!important;box-shadow:0 4px 14px rgba(15,20,25,.12)!important;backdrop-filter:none!important}
+.feed-tabs,.segmented{background:var(--soft)!important}
+.feed-tab.active,.segmented button.active{background:var(--paper)!important;box-shadow:0 1px 4px rgba(15,20,25,.10)!important}
+.search-box{background:var(--soft)!important;border-color:transparent!important;box-shadow:none!important}
+.modal,.sheet{background:var(--paper)!important;border-radius:20px}
+.sheet{border-radius:20px 20px 0 0}
+.modal-backdrop,.sheet-layer{background:rgba(15,20,25,.45)!important;backdrop-filter:none!important}
+.primary,.rail-compose,.follow-btn{background:#0f1419!important;color:#fff!important}
+[data-theme="dark"] .primary,[data-theme="dark"] .rail-compose,[data-theme="dark"] .follow-btn{background:#e7e9ea!important;color:#000!important}
+.follow-btn.following{background:var(--soft)!important;color:var(--muted)!important}
+.brand-mark{background:#0f1419!important;color:#fff!important;border-radius:12px}
+[data-theme="dark"] .brand-mark{background:#e7e9ea!important;color:#000!important}
+.demo-banner{background:var(--soft)!important;border-color:var(--line)!important;color:var(--muted)!important;backdrop-filter:none!important}
+.profile-cover{background:linear-gradient(120deg,#e6f4f0,#dbeafe 60%,#f7f9f9)!important}
+[data-theme="dark"] .profile-cover{background:linear-gradient(120deg,#0d2b23,#12263a 60%,#16181c)!important}
+.topic-link{background:transparent!important;color:#1d9bf0!important;padding:0!important}
+.empty{background:var(--paper)!important;border-color:var(--line)!important}
+#parallel-app{--bg:#fff!important;--paper:#fff!important;--ink:#0f1419!important;--muted:#536471!important;--line:#eff3f4!important;background:#fff!important;color:#0f1419!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif!important}
+#parallel-app *{font-family:inherit}
+[data-theme="dark"] #parallel-app{--bg:#000!important;--paper:#000!important;--ink:#e7e9ea!important;--muted:#71767b!important;--line:#2f3336!important;background:#000!important;color:#e7e9ea!important}
+@media(max-width:640px){.main-inner{padding-left:0!important;padding-right:0!important}.post{padding-left:16px!important;padding-right:16px!important}.composer-card,.panel,.topic-card{margin-left:13px;margin-right:13px}.feed-header,.page-heading{padding-left:16px;padding-right:16px}}
 </style>
 </body>
 </html>
