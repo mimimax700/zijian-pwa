@@ -860,7 +860,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v267 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v268 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1064,7 +1064,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=267" defer></script>
+<script src="./cloud.js?v=268" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -3910,6 +3910,24 @@ body::before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.action,.p-act-btn');if(!b)return;window.__zjActBtn=b;var ico=b.querySelector('svg');if(!ico)return;ico.classList.remove('zj-pop');void ico.getBoundingClientRect();ico.classList.add('zj-pop');setTimeout(function(){ico.classList.remove('zj-pop')},460);},true);
 try{var pending=new WeakSet();var mo=new MutationObserver(function(muts){for(var i=0;i<muts.length;i++){var n=muts[i].target;var el=n.parentElement;if(!el)continue;var host=el.closest&&el.closest('.p-act-n');if(!host&&el.closest&&el.closest('.action')&&/^\s*\d+\s*$/.test(n.nodeValue||''))host=el;if(!host||pending.has(host))continue;pending.add(host);host.classList.remove('zj-roll');void host.getBoundingClientRect();host.classList.add('zj-roll');(function(h){setTimeout(function(){h.classList.remove('zj-roll');pending.delete(h)},420)})(host);}});mo.observe(document.body,{subtree:true,characterData:true});}catch(e){}
 })();
+</script>
+<style>
+/* v268 底栏玻璃流畅度:降模糊半径与饱和、去叠层模糊、阴影收小、GPU 合成层,玻璃感靠预渲染渐变+高光边 */
+.mobile-nav{background:linear-gradient(145deg,rgba(255,253,248,.92),rgba(255,250,240,.8))!important;backdrop-filter:blur(10px) saturate(1.35);-webkit-backdrop-filter:blur(10px) saturate(1.35);box-shadow:0 10px 28px rgba(33,29,24,.14),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 14px rgba(255,255,255,.22)!important;contain:layout style}
+[data-theme="dark"] .mobile-nav{background:linear-gradient(145deg,rgba(40,44,50,.92),rgba(30,34,40,.84))!important;box-shadow:0 10px 28px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.nav-indicator{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)!important;will-change:transform}
+.mobile-brand .brand-mark,.top-pill{backdrop-filter:blur(10px) saturate(1.35)!important;-webkit-backdrop-filter:blur(10px) saturate(1.35)!important;box-shadow:0 8px 20px rgba(33,29,24,.12),inset 0 1px 0 rgba(255,255,255,.9)!important;transform:translateZ(0)}
+#plus-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 10px 24px rgba(31,111,92,.34),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.14)!important;transform:translateZ(0)}
+#p-back-top,#p-friends-top{background:linear-gradient(145deg,rgba(255,253,248,.94),rgba(255,250,240,.86))!important;backdrop-filter:blur(8px) saturate(1.3)!important;-webkit-backdrop-filter:blur(8px) saturate(1.3)!important;box-shadow:0 8px 20px rgba(33,29,24,.13),inset 0 1px 0 rgba(255,255,255,.95)!important;transform:translateZ(0)}
+.mobile-top{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.feed-header,.page-heading{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* 滚动时暂停纸纹漂移,给底栏模糊让出 GPU */
+html.zj-scrolling body::before{animation-play-state:paused}
+</style>
+<script>
+/* v268 滚动侦测:被动监听只切 class,停滚 160ms 后恢复背景动画 */
+(function(){var t=0;function on(){var h=document.documentElement;if(!h.classList.contains('zj-scrolling'))h.classList.add('zj-scrolling');clearTimeout(t);t=setTimeout(function(){h.classList.remove('zj-scrolling')},160)}
+window.addEventListener('scroll',on,{passive:true,capture:true});document.addEventListener('touchmove',on,{passive:true});})();
 </script>
 </body>
 </html>
