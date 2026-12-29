@@ -596,7 +596,8 @@
       if(bookmarkSet.has(p.id))r=await sb.from('bookmarks').delete().eq('user_id',clientUser.id).eq('post_id',p.id);
       else r=await sb.from('bookmarks').insert({user_id:clientUser.id,post_id:p.id});
       if(r.error)throw r.error;
-      await fetchSocial();render();
+      if(bookmarkSet.has(p.id))bookmarkSet.delete(p.id);else bookmarkSet.add(p.id);
+      paintAction(p,'bookmark');if(profileTab==='bookmarks'&&$('#screen-profile')?.classList.contains('active'))render(); /* v267 原地更新,不重画列表不跳页 */
       toast(bookmarkSet.has(p.id)?'已收藏':'已取消收藏');
     }catch(e){toast('操作失败：'+friendlyError(e));}
   }
@@ -1001,7 +1002,18 @@
   async function createPost(){if(!clientUser||!profile){openAuth();return;}const input=$('#post-input'),btn=$('#submit-post');let text=input.value.trim();if(document.querySelector('#post-image-wrap')&&!postImageBlob){toast('配图没选好，请重新选一张图再发布');return;}if(!text&&!postImageBlob){toast('写一句话或加张图片');return;}
     if(editingPost){btn.disabled=true;try{const {error}=await sb.from('posts').update({content:text}).eq('id',editingPost.id).eq('author_id',clientUser.id);if(error)throw error;editingPost=null;btn.textContent='发布';document.querySelector('#close-modal')?.click();await fetchCloud();toast('动态已更新');}catch(e){toast('保存失败：'+friendlyError(e));}finally{btn.disabled=false;}return;}
     const parent=replyTarget;btn.disabled=true;try{let image_url=null;if(postImageBlob){btn.textContent='上传图片…';const path=`${clientUser.id}/post-${Date.now()}.jpg`;const up=await sb.storage.from('post-images').upload(path,postImageBlob,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;image_url=sb.storage.from('post-images').getPublicUrl(path).data.publicUrl;btn.textContent='发布';}const {error}=await sb.from('posts').insert({author_id:clientUser.id,parent_id:parent?.id||null,content:text,image_url,visibility:parent?'public':composerVisibility,expires_at:(!parent&&composerExpiry)?new Date(Date.now()+composerExpiry*60000).toISOString():null});if(error)throw error;try{localStorage.removeItem('zijian-draft');}catch(_){}clearPostImage();document.querySelector('#close-modal')?.click();replyTarget=null;await fetchCloud();if(!parent&&composerVisibility!=='private'){try{document.querySelector('.mobile-nav [data-page="home"]')?.click();if(typeof showPage==='function')showPage('home');window.scrollTo(0,0);}catch(_){}}toast(parent?'回复已发布':(composerVisibility==='private'?'已保存为仅自己可见':'动态已发布到云端'));}catch(e){toast('发布失败：'+friendlyError(e));}finally{btn.disabled=false;}}
-  async function toggleInteraction(p,kind){if(!clientUser||!profile){openAuth();return;}const table=kind==='like'?'post_likes':'post_reposts',field=kind==='like'?'liked':'reposted';try{let result;if(p[field])result=await sb.from(table).delete().eq('post_id',p.id).eq('user_id',clientUser.id);else result=await sb.from(table).insert({post_id:p.id,user_id:clientUser.id});if(result.error)throw result.error;await fetchCloud();toast(kind==='like'?(p[field]?'已取消赞':'已点赞'):(p[field]?'已取消转发':'已转发'));}catch(e){toast('互动失败：'+friendlyError(e));}}
+  /* v267 点赞原地更新:只改被点按钮的图标/计数,不重拉不重画列表,页面不跳,弹跳滚动看得见 */
+  function paintAction(p,kind){
+    const on=kind==='like'?p.liked:kind==='repost'?p.reposted:bookmarkSet.has(p.id);
+    const count=kind==='like'?p.likes:kind==='repost'?p.reposts:null;
+    document.querySelectorAll(`.post[data-post-id="${CSS.escape(String(p.id))}"] [data-action="${kind}"]`).forEach(btn=>{
+      btn.classList.toggle(kind==='like'?'liked':kind==='repost'?'reposted':'bookmarked',!!on);
+      btn.setAttribute('aria-label',kind==='like'?(on?'取消赞':'点赞'):kind==='bookmark'?(on?'取消收藏':'收藏'):'转发');
+      const svg=btn.querySelector('svg');if(svg&&kind!=='repost')svg.setAttribute('fill',on?'currentColor':'none');
+      if(count!==null){const spans=btn.querySelectorAll(':scope > span');const num=spans[spans.length-1];if(num&&!num.classList.contains('action-icon'))num.textContent=count||'';}
+    });
+  }
+  async function toggleInteraction(p,kind){if(!clientUser||!profile){openAuth();return;}const table=kind==='like'?'post_likes':'post_reposts',field=kind==='like'?'liked':'reposted',countField=kind==='like'?'likes':'reposts';const was=p[field];p[field]=!was;p[countField]=Math.max(0,(p[countField]||0)+(p[field]?1:-1));paintAction(p,kind);try{let result;if(was)result=await sb.from(table).delete().eq('post_id',p.id).eq('user_id',clientUser.id);else result=await sb.from(table).insert({post_id:p.id,user_id:clientUser.id});if(result.error)throw result.error;cacheRows();}catch(e){p[field]=was;p[countField]=Math.max(0,(p[countField]||0)+(was?1:-1));paintAction(p,kind);toast('互动失败：'+friendlyError(e));}}
   async function deletePost(p){if(!clientUser||p.author_id!==clientUser.id)return;if(!confirm('确定删除这条自己的动态吗？'))return;const {error}=await sb.from('posts').delete().eq('id',p.id).eq('author_id',clientUser.id);if(error){toast('删除失败：'+friendlyError(error));return;}await fetchCloud();toast('动态已删除');}
   async function searchCloud(query){
     const out=$('#discover-results');if(!out)return;

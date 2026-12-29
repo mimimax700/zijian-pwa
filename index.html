@@ -860,7 +860,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v266 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v267 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1064,7 +1064,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=266" defer></script>
+<script src="./cloud.js?v=267" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -2406,9 +2406,11 @@ feed.insertBefore(frag,btn);
 if(feedLimit>=all.length){if(__feedObs)__feedObs.disconnect();btn.remove();}
 else btn.textContent=(isEn()?'Load earlier posts':'加载更早的帖子')+'（'+(all.length-feedLimit)+'）';}
 function renderFeed(){if(!S)return;const feed=$('#feed');if(!feed)return;
+const scroller=document.querySelector('#parallel-app');const keepY=scroller?scroller.scrollTop:0;
 const all=[...S.posts].reverse();const frag=document.createDocumentFragment();
 all.slice(0,feedLimit).forEach(p=>{try{frag.appendChild(postCard(p));}catch(e){console.warn('post render skipped',e);}});
 feed.innerHTML='';feed.appendChild(frag);
+if(scroller&&keepY>0&&Math.abs(scroller.scrollTop-keepY)>1)scroller.scrollTop=keepY; /* v267 重画不跳页 */
 if(all.length>feedLimit){const b=feedMoreBtn(all.length-feedLimit);feed.appendChild(b);observeFeedMore(b);}
 }
 function enterGame(){
@@ -2718,6 +2720,15 @@ save();safe(renderFeed);
 }catch(e){noteLocalAi();toast(isEn()?'Town signal is weak — try again in a moment':'镇上信号不好，稍后再留言一次');save();safe(renderFeed);}
 };
 window.shareTownPost=function(p){const txt=(p.name||'')+'：'+String(p.text||(p.paper&&p.paper.headline)||'').slice(0,500);const url=location.origin+location.pathname+'#parallel';if(navigator.share){navigator.share({title:isEn()?'Zijian · Parallel Town':'字间 · 平行字间',text:txt,url}).catch(()=>{});}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt+'\n'+url).then(()=>toast(isEn()?'Copied — paste to share':'已复制，粘贴即可分享')).catch(()=>toast(isEn()?'Copy failed':'复制失败'));}};
+/* v267 小镇点赞原地更新:只改被点按钮,不整列重画,滚动不跳 */
+function paintTownAct(p,act){
+const b=window.__zjActBtn;if(!b||!document.contains(b))return false;
+const on=act==='like'?p.liked:act==='bookmark'?p.bookmarked:p.reposted;
+b.style.color=act==='like'?(on?'#e8734a':'var(--muted)'):act==='bookmark'?(on?'#c99a2e':'var(--muted)'):(on?'#1f6f5c':'var(--muted)');
+const svg=b.querySelector('svg');if(svg&&act!=='repost')svg.setAttribute('fill',on?'currentColor':'none');
+const n=b.querySelector('.p-act-n');if(n)n.textContent=act==='like'?(p.likes||0):act==='bookmark'?saveCount(p):(p.reposts||0);
+return true;
+}
 window.actResident=function(id,act){migrate();
 const p=S&&S.posts.find(x=>x.id===id);if(!p)return;
 if(act==='like'){p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);if(p.liked&&!p.news)addBond(p.name,1);}
@@ -2725,7 +2736,7 @@ if(act==='comment'){window.openComment(id);return;}
 if(act==='bookmark'){p.bookmarked=!p.bookmarked;toast(p.bookmarked?(isEn()?'Saved':'已收藏'):(isEn()?'Removed':'取消收藏'));}
 if(act==='repost'){p.reposted=!p.reposted;p.reposts=Math.max(0,(p.reposts||0)+(p.reposted?1:-1));toast(p.reposted?(isEn()?'Reposted':'已转发'):(isEn()?'Repost removed':'已取消转发'));}
 if(act==='share'){shareTownPost(p);return;}
-save();safe(renderStats);safe(renderFeed);
+save();safe(renderStats);if(!paintTownAct(p,act))safe(renderFeed);
 };
 window.actPost=function(id,act){
 const p=S.posts.find(x=>x.id===id);if(!p)return;
@@ -2734,7 +2745,7 @@ if(act==='bookmark'){p.bookmarked=!p.bookmarked;toast(p.bookmarked?'已收藏':'
 if(act==='repost'){if(!p.reposted){p.reposted=true;p.reposts=(p.reposts||0)+1;S.fans+=3;toast('已转发，关注者 +3');}}
 if(act==='recommend'){if(!p.recommended){p.recommended=true;S.aura=(S.aura||0)+5;toast('已推荐到小镇广场，气场 +5');}}
 if(act==='share'){shareTownPost(p);return;}
-save();renderStats();renderFeed();
+save();renderStats();if(act==='recommend'||!paintTownAct(p,act))renderFeed();
 };
 window.chooseEvent=function(id,which){
 const p=S.posts.find(x=>x.id===id);if(!p||p.done)return;
@@ -3896,7 +3907,7 @@ body::before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none
 <script>
 /* v266 点赞弹跳+数字滚动:事件委托+字符变化观察,不改渲染路径,不引起整行重画 */
 (function(){var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced)return;
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.action,.p-act-btn');if(!b)return;var ico=b.querySelector('svg');if(!ico)return;ico.classList.remove('zj-pop');void ico.getBoundingClientRect();ico.classList.add('zj-pop');setTimeout(function(){ico.classList.remove('zj-pop')},460);},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.action,.p-act-btn');if(!b)return;window.__zjActBtn=b;var ico=b.querySelector('svg');if(!ico)return;ico.classList.remove('zj-pop');void ico.getBoundingClientRect();ico.classList.add('zj-pop');setTimeout(function(){ico.classList.remove('zj-pop')},460);},true);
 try{var pending=new WeakSet();var mo=new MutationObserver(function(muts){for(var i=0;i<muts.length;i++){var n=muts[i].target;var el=n.parentElement;if(!el)continue;var host=el.closest&&el.closest('.p-act-n');if(!host&&el.closest&&el.closest('.action')&&/^\s*\d+\s*$/.test(n.nodeValue||''))host=el;if(!host||pending.has(host))continue;pending.add(host);host.classList.remove('zj-roll');void host.getBoundingClientRect();host.classList.add('zj-roll');(function(h){setTimeout(function(){h.classList.remove('zj-roll');pending.delete(h)},420)})(host);}});mo.observe(document.body,{subtree:true,characterData:true});}catch(e){}
 })();
 </script>
