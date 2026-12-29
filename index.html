@@ -860,7 +860,7 @@ html[data-theme="dark"] .notice-row.unread{background:rgba(127,211,186,.08)}
           <div class="panel settings-panel">
             <h2 class="panel-title">关于字间</h2>
             <p class="about-copy">字间 · 让想法有回声。一个以文字为中心的小广场。</p>
-            <p class="about-copy" style="margin-top:8px">版本 v269 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
+            <p class="about-copy" style="margin-top:8px">版本 v270 · 纯文字社交 PWA</p><div class="contact-box"><div class="contact-title">联系我们 · 反馈问题</div><p class="about-copy">有问题、建议，或想找到我们，写封邮件吧，我们会认真看。</p><div class="contact-row"><a class="contact-mail" href="mailto:gugeyouxiang046@gmail.com?subject=Zijian%20feedback">gugeyouxiang046@gmail.com</a><button type="button" class="contact-copy" data-copy-email="gugeyouxiang046@gmail.com">复制</button></div></div><p class="about-copy" style="margin-top:10px"><a href="#parallel" style="color:var(--accent,#1f6f5c);font-weight:700">✦ 平行字间 · 去文字小镇逛逛 →</a></p>
           </div>
         </section>
         <section class="screen" id="screen-edit" aria-label="编辑主页">
@@ -1064,7 +1064,7 @@ html,body{overflow-x:clip;max-width:100vw}
 .post img{max-width:100%}
 @media(max-width:640px){.post-media{width:calc(100% - 49px);max-width:calc(100% - 49px);margin-left:49px}}
 </style>
-<script src="./cloud.js?v=269" defer></script>
+<script src="./cloud.js?v=270" defer></script>
 
 <div id="parallel-app" style="display:none">
 <style>
@@ -1762,10 +1762,11 @@ try{renderStory();}catch(_){}
 }
 const CAST_CATS=[['shop','商铺民生',22,/老板|店|卖|厨师|面馆|烘焙|理发|五金|修车|修手机|摄影|房产|保险|快递|茶厂|木匠|书店|小卖部|花/],['family','家庭邻里',16,/奶奶|婆婆|宝妈|退休|棋友|守庙|戏曲|广播|老太太|全职妈妈|外出务工/],['factory','工厂企业',14,/厂|工人|质检|仓管|货车|电商|主播|会计|工头|建筑工|缝纫|电子工|纺织/],['school','学校教育',12,/校长|老师|幼师|教师/],['health','医疗健康',10,/医生|护士|药师|药店|村医|救护|卫生院|大夫/],['farm','农业乡土',10,/农|果园|鱼塘|养蜂|种粮|蔬菜|返乡|村/],['gov','公共治理',8,/镇长|政府|支书|民警|交警|网格|消防|环卫|银行|电工|水暖|律师|派出所/],['youth','学生青春',8,/学生|初中|高中|小学三年级|少女/]];
 function castCat(r){const t=(r.org||'')+(r.role||'')+(r.name||'');for(const c of CAST_CATS)if(c[3].test(t))return c;return CAST_CATS[1];}
+const FEATURED_RESIDENTS=['小满','阿绣'];/* v270 */
 function residentCast(limit,focus,text){const w=world();const all=w.residents;const map=r=>{const lf=lifeOf(r.name)||{};return {name:r.name,role:r.role,org:r.org||'',trait:r.trait,duty:r.duty||'',news:!!r.news,cat:castCat(r)[1],share:castCat(r)[2],age:lf.age||0,now:lf.now||'',high:lf.high||'',low:lf.low||'',voice:lf.voice||''};};
 if(all.length<=limit)return all.map(map);
 const picked=[];const add=r=>{if(r&&!picked.some(x=>x.name===r.name)&&picked.length<limit)picked.push(r);};
-add(all.find(r=>r.name===focus));if(text){const t0=String(text);all.filter(r=>t0.includes('@'+r.name)).forEach(add);}add(all.find(r=>r.news));
+add(all.find(r=>r.name===focus));if(text){const t0=String(text);all.filter(r=>t0.includes('@'+r.name)).forEach(add);}add(all.find(r=>r.news));FEATURED_RESIDENTS.forEach(n=>add(all.find(r=>r.name===n)));/* v270 小满/阿绣常驻选角,留言里也常露面 */
 // 久未露面优先：最近帖子/群聊作者降权
 const recent={};const bump=(n,w)=>{if(n)recent[n]=(recent[n]||0)+w;};
 ((S&&S.posts)||[]).slice(-40).forEach((p,i)=>{bump(p.name,1+i/40);(p.comments||[]).forEach(c=>bump(c.name,.4));});
@@ -3056,7 +3057,7 @@ async function townCatchUp(){
     const w=world();const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),110000);
     const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
       body:JSON.stringify({mode:'townlive',worldId:S.world,world:w.name,player:{name:S.name,persona:S.persona,gender:S.gender||'',age:S.age||null},residents:residentCast(16,null,''),hours:Math.min(24,Math.max(2,away/3600000)),
-        state:{posts:S.posts.slice(-10),groupMsgs:S.groupMsgs.slice(-8),memory:(S.memory||[]).slice(-10),trending:S.trending||[],topicLog:(S.topicLog||[]).slice(-12),paperDate:S.paperDate||'',paperNo:S.paperNo||0,day:S.day,startDate:S.startDate||'',lastVisit:S.lastVisit||'',streak:S.streak||0,mention:mentionInfo(),bonds:S.bonds||{},persona:S.persona,name:S.name,gender:S.gender||'',age:S.age||null,friends:S.friends||[],dms:Object.fromEntries(Object.entries(S.dms||{}).slice(-24).map(([k,v])=>[k,(v||[]).slice(-4)])),dmUnread:S.dmUnread||{},friendDmAt:S.friendDmAt||0,friendDmNext:S.friendDmNext||0,friendDmLast:S.friendDmLast||{},friendDmPrefer:S.friendDmPrefer||''}})});
+        state:{posts:S.posts.slice(-10),groupMsgs:S.groupMsgs.slice(-8),memory:(S.memory||[]).slice(-10),trending:S.trending||[],topicLog:(S.topicLog||[]).slice(-12),paperDate:S.paperDate||'',paperNo:S.paperNo||0,day:S.day,startDate:S.startDate||'',lastVisit:S.lastVisit||'',streak:S.streak||0,mention:mentionInfo(),featured:featuredPlan(),bonds:S.bonds||{},persona:S.persona,name:S.name,gender:S.gender||'',age:S.age||null,friends:S.friends||[],dms:Object.fromEntries(Object.entries(S.dms||{}).slice(-24).map(([k,v])=>[k,(v||[]).slice(-4)])),dmUnread:S.dmUnread||{},friendDmAt:S.friendDmAt||0,friendDmNext:S.friendDmNext||0,friendDmLast:S.friendDmLast||{},friendDmPrefer:S.friendDmPrefer||''}})});
     clearTimeout(timer);if(!res.ok)throw new Error('townlive');
     const data=await res.json();noteAi(data);
     const spread=55*60000;
@@ -3068,6 +3069,22 @@ async function townCatchUp(){
 setTimeout(townCatchUp,6000);
 window.addEventListener('hashchange',()=>{if(location.hash==='#parallel')setTimeout(townCatchUp,3500);});
 
+
+
+/* v270 小满/阿绣保底发言:每人每天约3条状态(间隔>=4.5小时才插队,不挤占全镇),每3条里约1条@用户关心 */
+function featuredInfo(name){
+  const bj=Date.now()+8*3600000,dayStart=Math.floor(bj/86400000)*86400000-8*3600000;
+  const mine=(S?.posts||[]).filter(x=>x&&x.name===name&&!x.mine);
+  const lastAt=mine.reduce((a,x)=>Math.max(a,Number(x.at)||0),0);
+  const today=mine.filter(x=>(Number(x.at)||0)>=dayStart).length;
+  const uname=String(S?.name||'').trim();
+  const recent=mine.slice(-2);
+  const cared=uname&&recent.some(x=>String(x.text||'').includes('@'+uname));
+  return {name,today,total:mine.length,lastAt,
+    due:today<3&&(!lastAt||Date.now()-lastAt>=4.5*3600000),
+    care:!!uname&&!cared&&(mine.length%3===2||recent.length>=2||mine.length===0)};
+}
+function featuredPlan(){return FEATURED_RESIDENTS.filter(n=>world().residents.some(r=>r.name===n)).map(featuredInfo);}
 
 /* v214 居民时不时提到用户:久未提及(>=6条居民动态或>3小时)下一轮自然提一次,刚提过则克制 */
 function mentionInfo(){
@@ -3106,6 +3123,11 @@ function pickHourlyPoster(plan){
   const recent8=new Set(recentAuthors.slice(-8));
   const hourCats=new Set(hourlyDone(plan).map(p=>{const r=world().residents.find(x=>x.name===p.name);return r?castCat(r)[0]:'';}));
   const pool=world().residents.filter(r=>!r.news&&!done.has(r.name));
+  /* v270 小满/阿绣到期优先:本小时已有一位发过则另一位等下个小时,错开不扎堆 */
+  if(![...done].some(n=>FEATURED_RESIDENTS.includes(n))){
+    const dueF=featuredPlan().filter(f=>f.due&&pool.some(r=>r.name===f.name)).sort((a,b)=>a.lastAt-b.lastAt);
+    if(dueF.length)return pool.find(r=>r.name===dueF[0].name);
+  }
   const fresh=pool.filter(r=>!recent8.has(r.name));
   const cand=fresh.length?fresh:pool;
   const jitter=n=>{let h=plan.hourStart/3600000;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return (h%1000)/1000;};
@@ -3136,7 +3158,7 @@ const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),100000)
 const res=await fetch(FN_URL,{method:'POST',signal:ctrl.signal,
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},
 body:JSON.stringify({lang:(window.__zijianLang||localStorage.getItem('zijian-lang')||'zh'),mode:'ambient',world:w.name,player:{name:S.name,persona:S.persona,gender:S.gender||'',age:S.age||null},
-residents:residentCast(16,poster.name,''),poster:{name:poster.name,role:poster.role,org:poster.org||'',trait:poster.trait,age:(lifeOf(poster.name)||{}).age||0,now:(lifeOf(poster.name)||{}).now||'',high:(lifeOf(poster.name)||{}).high||'',low:(lifeOf(poster.name)||{}).low||'',voice:(lifeOf(poster.name)||{}).voice||''},hourly:{target:plan.target,done:done.length},
+residents:residentCast(16,poster.name,''),poster:{name:poster.name,role:poster.role,org:poster.org||'',trait:poster.trait,age:(lifeOf(poster.name)||{}).age||0,now:(lifeOf(poster.name)||{}).now||'',high:(lifeOf(poster.name)||{}).high||'',low:(lifeOf(poster.name)||{}).low||'',voice:(lifeOf(poster.name)||{}).voice||''},hourly:{target:plan.target,done:done.length},featured:FEATURED_RESIDENTS.includes(poster.name)?featuredInfo(poster.name):null,
 post:'',topicLog:(S.topicLog||[]).slice(-12),history:S.history.slice(-8),memory:(S.memory||[]).slice(-12),weather:townWeather(),risk:S.risk,rep:S.rep,fans:S.fans,mention:mentionInfo(),day:S.day,streak:S.streak||0,bondsObj:S.bonds||{},recentPosts:S.posts.slice(-10),recentGroup:S.groupMsgs.slice(-8),bonds:Object.entries(S.bonds||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>n+':'+bondLabel(v)+v),chapter:(CHAPTERS[(S.story&&S.story.ch)||0]||{}).title||'镇志留名'})});
 clearTimeout(timer);
 if(!res.ok)throw new Error('ai');

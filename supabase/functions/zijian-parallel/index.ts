@@ -205,11 +205,47 @@ const CAST_CATS:any[]=[
 function castCat(r:any){const t=`${r.org||""}${r.role||""}${r.name||""}`;for(const c of CAST_CATS)if(c.re.test(t))return c;return CAST_CATS[1];}
 function castFocus(r:any){const c=castCat(r);return `${c.label}（占比约${c.share}%）：侧重${c.focus}`;}
 const SHARE_LINE="内容占比总盘（长期按此轮换，单轮尽量贴近）：商铺民生22%、家庭邻里16%、工厂企业14%、学校教育12%、医疗健康10%、农业乡土10%、公共治理8%、学生青春8%；镇小报每天一期单独算。";
+
+/* v270 小满/阿绣保底发言+关心:每人每天约3条(间隔>=4.5h到期),每3条约1条@用户真关心 */
+const FEATURED_RESIDENTS=["小满","阿绣"];
+function featuredPlan(state:any,playerName:any,provided:any=null){
+  if(Array.isArray(provided)&&provided.length)return provided.filter((f:any)=>FEATURED_RESIDENTS.includes(f?.name)).map((f:any)=>({name:f.name,today:Number(f.today)||0,total:Number(f.total)||0,lastAt:Number(f.lastAt)||0,due:!!f.due,care:!!f.care}));
+  const bj=Date.now()+8*3600_000,dayStart=Math.floor(bj/86400_000)*86400_000-8*3600_000;
+  const uname=String(playerName||state?.name||"").trim();
+  return FEATURED_RESIDENTS.map(name=>{
+    const mine=(Array.isArray(state?.posts)?state.posts:[]).filter((x:any)=>x&&x.name===name&&!x.mine);
+    const lastAt=mine.reduce((a:number,x:any)=>Math.max(a,Number(x.at)||0),0);
+    const today=mine.filter((x:any)=>(Number(x.at)||0)>=dayStart).length;
+    const recent=mine.slice(-2);
+    const cared=!!uname&&recent.some((x:any)=>String(x.text||"").includes("@"+uname));
+    return {name,today,total:mine.length,lastAt,due:today<3&&(!lastAt||Date.now()-lastAt>=4.5*3600_000),
+      care:!!uname&&!cared&&(mine.length%3===2||recent.length>=2||mine.length===0)};
+  });
+}
+function careText(name:string,playerName:any){
+  const n=String(playerName||"").trim()||"新邻居";
+  const voice=name==="小满"?"小满是夜班护士,温柔体贴、夜里话多、口袋里有糖:关心落到休息、吃饭、添衣、夜里别熬太晚这类具体小事,可提她值班时想起对方、留了糖或热粥":"阿绣是卖花姑娘,嘴快心热、爱起哄:关心带一点打趣和热乎劲,可提给对方留了一枝花、路过门口看见灯、喊对方来摊上坐坐喝口热茶";
+  return `这条动态正文里必须自然地 @${n} 一次(只@一次),让${n}真切感受到被关心、被爱、被惦记——像家人街坊把一个人放在心上,不是客套。${voice}。要结合小镇记忆/对方最近说过的话和当下时段天气,写一件具体的小事或一句具体的惦记,再留一句好回的问话;每次换说法,严禁套话(「你辛苦了」「慢慢来」「我在听呢」「注意身体」单独成句都不许),不讲道理、不灌鸡汤、不夸张表白,爱意藏在日常细节里。`;
+}
+function featuredBundleRule(plan:any[],playerName:any,postCount:number){
+  const due=plan.filter((f:any)=>f.due),care=plan.filter((f:any)=>f.care);
+  if(!due.length&&!care.length)return "";
+  const n=String(playerName||"").trim()||"新邻居";
+  let s=`\n【小满/阿绣·本轮】`;
+  if(due.length)s+=`${due.map((f:any)=>f.name).join("、")}今天发言还不够且久未露面,本轮 posts 作者必须包含${due.length>1&&postCount>=2?"她们两位":due[0].name+"(至少她一位)"},各发一条自己的具体日常(小满聊卫生所夜班/病人/糖/诗集,阿绣聊花摊/扎花/街坊消息),不要被其他居民挤掉;`;
+  const careDue=care.filter((f:any)=>due.some((d:any)=>d.name===f.name));
+  if(careDue.length)s+=careDue.map((f:any)=>`${f.name}这条轮到关心${n}:${careText(f.name,n)}`).join("");
+  const noCare=due.filter((f:any)=>!f.care);
+  if(noCare.length)s+=`${noCare.map((f:any)=>f.name).join("、")}这条就聊自己的日子,不要@${n}(关心有节奏,不是每条都@);`;
+  s+=`上面这处关心@就是本轮提到${n}的那一次,其他动态/留言/群聊不要再提${n}的名字。`;
+  return s;
+}
+
 function castOf(residents:any[],limit=16,state:any=null){if(residents.length<=limit)return residents;const news=residents.find((r:any)=>r.news);const pool=residents.filter((r:any)=>!r.news);
 const recent=new Map<string,number>();const bump=(n:any,w:number)=>{if(n)recent.set(n,(recent.get(n)||0)+w);};
 (state?.posts||[]).slice(-40).forEach((p:any,i:number)=>{bump(p.name,1+i/40);(p.comments||[]).forEach((c:any)=>bump(c.name,.4));});
 (state?.groupMsgs||[]).slice(-40).forEach((m:any,i:number)=>bump(m.from,.6+i/60));
-const hour=Math.floor(Date.now()/3600000);const out:any[]=[];if(news)out.push(news);
+const hour=Math.floor(Date.now()/3600000);const out:any[]=[];if(news)out.push(news);FEATURED_RESIDENTS.forEach(n=>{const r=pool.find((x:any)=>x.name===n);if(r&&out.length<limit)out.push(r);});/* v270 小满/阿绣常驻名单前排 */
 const slots=Math.max(1,limit-out.length);
 // 按占比配额逐类选角：类内久未露面优先，同分按小时轮换错开，保证80人轮流登场
 const quota=CAST_CATS.map(c=>({c,n:Math.max(1,Math.round(slots*c.share/100))}));
@@ -534,7 +570,7 @@ function townPrompt(worldName:string,residents:any[],player:any,state:any,hours:
   const paperRule=paperDue?`\n另外今天的「${paperName}」还没出刊，必须生成今日一期 paper（每天只出一期，本周五主题轮流、今天主题「${th.name}」）：title 是小镇版头条标题；text 全文350-550字，第一行写「【${paperName} · 第${paperNo}期 · ${today.label} · 本周主题：${th.name}】」，然后分四栏、每栏小标题加冒号：头条·时事小镇版（${proto?`以真实新闻「${proto.title}」为原型`:"只写小镇自己的事，不编现实新闻"}，写成青石镇正在发生的事，围绕小镇展开：具体居民/机构/店铺/街巷、连锁影响、镇上应对，不编标题外数字人名）、本周主题（紧扣「${th.name}」：${th.focus}，让2-3位相关居民出场表态或行动，与头条互相呼应）、街坊（家长里短一件小事；不要为了提邻居硬提，只有与本轮话题自然相关时才可顺带提邻居一次）、生活（天气吃喝健康出行提醒）。语气像镇上小报，标题感强但不造谣，最后一行署「本报记者」，不要自己写新闻来源行。paper 头条不要和 posts 完全重复。paper 还要带 comments:2-3位居民在小报下面留言讨论头条,至少1条留言有嵌套回复(另一位居民回复留言者,小报记者也可以回一句),留言者互不相同。`:`\n今天的「${paperName}」已经出过刊了，paper 必须给 null，不要再出一期。`;
   return `你是中文社交模拟「平行字间」的导演。世界「${worldName}」，现在是北京时间${bjNow().label}(${bjNow().phase})。邻居${player?.name||"新邻居"}（${player?.persona||"居民"}）不在线约${Math.max(1,Math.round(hours))}小时，小镇照常生活、自己热闹。
 居民名单（只能用这些名字）：${residents.map((r:any)=>`${r.name}（${r.org?r.org+"·":""}${r.role}，${lifeLine(r)}${r.duty?"，职责："+r.duty:""}${r.news?"，小报":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}\n轮值规则：居民名单已按占比配额+久未露面排好轮值顺序，排在前面的本轮优先当主角发帖，同一人不要连续两轮当主角；${postCount}条动态作者必须互不相同、来自${postCount}个不同类别，群聊至少4个不同类别，留言跨类别接话（如学校的事有家长、商铺的人插话）。每人只聊自己侧重点里的具体小事，偶尔岔到家里。\n小镇世界观：青石镇是完整乡镇，有镇政府、派出所、学校、卫生院、工厂企业、商铺、农田和社区。每位居民各司其职，按自己的机构职责推动剧情：政府发通知办实事、学校开学考试、医院义诊急诊、工厂订单生产、商铺经营、农户看天吃饭、学生上学、老人带娃。事件要跨机构连锁（如暴雨→交警疏导+电工抢修+学校停课通知+小报报道），不要所有人只围着邻居转；居民先过自己的日子，再与邻居产生交集。
-${weatherRule()}${timeRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${NAME_RULE(player?.name||state?.name,player?.gender||player?.age?player:state)}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}
+${weatherRule()}${timeRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}${NAME_RULE(player?.name||state?.name,player?.gender||player?.age?player:state)}\n${playerContext(state,player)}。${mentionRule(mInfo,"posts的动态/留言或group群聊")}${featuredBundleRule(featuredPlan(state,player?.name,state?.featured),player?.name,postCount)}
 小镇记忆：${memory}
 当前热搜：${trending}
 最近动态：\n${posts}\n大群最近：\n${group}
@@ -550,7 +586,7 @@ ${crossRule}\n4) trending：3个热搜词条带#，分别来自不同话题，�
 只输出JSON：{"fresh":"...","paper":{"title":"头条标题","text":"小报全文","comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}]}或null,"posts":[{"name":"居民名","text":"动态","repostsBy":[{"name":"居民名","text":"转发感言"}],"savesBy":["居民名"],"comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}]}],"group":[{"name":"居民名","text":"群聊"}],"cross":{"postId":老状态id,"comments":[{"name":"居民名","text":"留言","replies":[{"name":"居民名","to":"正文实际称呼的人","text":"回复"}]}]}或null,"trending":["#词条"],"memory":"...","dm":{"name":"好友名","text":"主动私信"}或null}`;
 }
 function stampPaper(bundle:any,news:any[]){if(!bundle?.paper)return bundle;const proto=pickPaperNews(news||[]);const th=paperTheme();bundle.paperTheme=th.name;if(proto){bundle.paperSource={src:proto.src,title:proto.title,pub:proto.pub||"",link:proto.link||""};const line=`\n现实原型：[${proto.src}]《${proto.title}》——真实世界新闻，小镇版围绕青石镇展开。`;if(!String(bundle.paper.text).includes("现实原型："))bundle.paper.text=String(bundle.paper.text).replace(/\s*本报记者\s*$/,"")+line+"\n本报记者";}return bundle;}
-function validBundle(b:any,residents:any[],postCount=4,mention:any=null,friendDm:any=null,crossT:any=null){
+function validBundle(b:any,residents:any[],postCount=4,mention:any=null,friendDm:any=null,crossT:any=null,featured:any[]=[]) {
   const names=new Set(residents.map((r:any)=>r.name));
   if(!b||!Array.isArray(b.posts)||!b.posts.length||!Array.isArray(b.group)||!b.group.length)return false;
   const __seen=new Set<string>();b.posts=b.posts.filter((p:any)=>{if(!names.has(p?.name)||!String(p?.text||"").trim()||__seen.has(p.name))return false;__seen.add(p.name);return true;}).slice(0,Math.max(1,Math.min(4,postCount)));
@@ -575,11 +611,15 @@ function validBundle(b:any,residents:any[],postCount=4,mention:any=null,friendDm
   b._mentionCount=mention?.name?countMentions(bundleTexts(b),mention.name):0;
   b._mentionOk=!mention?.name||(mention.due?b._mentionCount===1:b._mentionCount===0);
   b._timeBad=bundleTexts(b).filter((x:any)=>timeMismatch(String(x||""))).length;
-  b._score=b.posts.length*10-b._timeBad*6+(b._nestedOk||0)*4+Math.min(6,b.group.length)+(b._mentionOk?3:0)+(b.paper?4:0)+(b.cross?2:0)+(b.dm?2:0);
-  b._perfect=b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2&&(b._nestedOk||0)>=b.posts.length&&b._mentionOk&&!b._timeBad;
+  const __dueF=(featured||[]).filter((f:any)=>f.due),__careF=(featured||[]).filter((f:any)=>f.care&&f.due);
+  b._featuredIn=__dueF.filter((f:any)=>b.posts.some((x:any)=>x.name===f.name)).length;
+  b._careIn=__careF.filter((f:any)=>b.posts.some((x:any)=>x.name===f.name&&mention?.name&&String(x.text||"").includes("@"+mention.name))).length;
+  if(b._careIn>0&&b._mentionCount<=b._careIn)b._mentionOk=true;/* v270 关心@就是本轮那一次提及 */
+  b._score=b.posts.length*10-b._timeBad*6+(b._nestedOk||0)*4+Math.min(6,b.group.length)+(b._mentionOk?3:0)+(b.paper?4:0)+(b.cross?2:0)+(b.dm?2:0)+b._featuredIn*10+b._careIn*10-(__dueF.length-b._featuredIn)*8-(__careF.length-b._careIn)*8;
+  b._perfect=b.posts.length>=Math.min(3,Math.max(1,postCount))&&b.group.length>=2&&(b._nestedOk||0)>=b.posts.length&&b._mentionOk&&!b._timeBad&&b._featuredIn>=Math.min(__dueF.length,postCount)&&b._careIn>=Math.min(__careF.length,postCount);
   return true;
 }
-async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4,mention:any=null,friendDm:any=null,crossT:any=null,gaSrc:any=null){
+async function genBundle(providers:any[],prompt:string,residents:any[],postCount=4,mention:any=null,friendDm:any=null,crossT:any=null,gaSrc:any=null,featured:any[]=[]) {
   const errs:string[]=[];
   async function att(p:any){
     const res=await fetch(p.url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+p.key,"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"},
@@ -588,7 +628,7 @@ async function genBundle(providers:any[],prompt:string,residents:any[],postCount
     const data=await res.json();const text=data?.choices?.[0]?.message?.content||"";
     let raw=text.replace(/```json|```/g,"").trim();const a=raw.indexOf("{"),bb=raw.lastIndexOf("}");if(a>=0&&bb>a)raw=raw.slice(a,bb+1);raw=raw.replace(/,\s*([}\]])/g,"$1");
     const parsed=fixPlayerWord(JSON.parse(raw),mention?.name,gaSrc);
-    if(!validBundle(parsed,residents,postCount,mention,friendDm,crossT))throw new Error(p.name+"_badbundle");
+    if(!validBundle(parsed,residents,postCount,mention,friendDm,crossT,featured))throw new Error(p.name+"_badbundle");
     parsed._provider=p.name;parsed._model=p.model;parsed._tier=modelTier(p.name,p.model);return parsed;
   }
   // v226 有序切换但保底:完美包立即用;不完美先留作最佳候选,最多再试3家,仍无完美就用最佳真实包,
@@ -795,7 +835,7 @@ Input: ${JSON.stringify(texts)}`;
           const topics=pickTopics(Array.isArray(st.topicLog)?st.topicLog:[],Math.max(3,__needed),w.name+row.user_id);
           const news=await fetchNews();
           const __pool=w.residents.filter((r:any)=>r.news||!__doneAuthors.has(r.name));
-          const __mention=mentionInfo(st,st.name,now);const __dmPeer=friendDmPlan(st,w.residents,now);const __cast=castOf(__pool,16,st);const bundle=await genBundle(providers,townPrompt(w.name,__cast,{name:st.name,persona:st.persona,gender:st.gender||'',age:st.age||null},st,hours,topics,news,__needed,__mention,__dmPeer),__pool,__needed,__mention,__dmPeer,crossTargetOf(st,__cast),st);
+          const __mention=mentionInfo(st,st.name,now);const __dmPeer=friendDmPlan(st,w.residents,now);const __cast=castOf(__pool,16,st);const bundle=await genBundle(providers,townPrompt(w.name,__cast,{name:st.name,persona:st.persona,gender:st.gender||'',age:st.age||null},st,hours,topics,news,__needed,__mention,__dmPeer),__pool,__needed,__mention,__dmPeer,crossTargetOf(st,__cast),st,featuredPlan(st,st.name));
           stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
           let count=applyBundle(st,bundle,w.residents,now,50*60_000,__win,__dmPeer);
           const __patch=async(state:any,updAt:string)=>{const u=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(updAt),
@@ -825,7 +865,7 @@ Input: ${JSON.stringify(texts)}`;
       const __pc=Math.max(1,Math.min(4,Number(body.postCount)||hourlyTarget()));
       const topics=pickTopics(Array.isArray(body.state?.topicLog)?body.state.topicLog:[],Math.max(3,__pc),String(body.world||w.name));
       const news=await fetchNews();
-      const __mention=(body.state?.mention&&body.state.mention.name)?body.state.mention:mentionInfo(body.state||{},body.player?.name);const __dmPeer=friendDmPlan(body.state||{},w.residents);const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc,__mention,__dmPeer),residents,__pc,__mention,__dmPeer,crossTargetOf(body.state||{},residents),body.player?.gender||body.player?.age?body.player:body.state);
+      const __mention=(body.state?.mention&&body.state.mention.name)?body.state.mention:mentionInfo(body.state||{},body.player?.name);const __dmPeer=friendDmPlan(body.state||{},w.residents);const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc,__mention,__dmPeer),residents,__pc,__mention,__dmPeer,crossTargetOf(body.state||{},residents),body.player?.gender||body.player?.age?body.player:body.state,featuredPlan(body.state||{},body.player?.name,body.state?.featured));
       stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
       return json(origin,200,{bundle,_provider:bundle._provider,_model:bundle._model,_tier:bundle._tier});
     }catch(e){return json(origin,502,{error:String(e).slice(0,300)});}
@@ -874,6 +914,8 @@ Input: ${JSON.stringify(texts)}`;
 要求：让3-4位居民在群里接话。必须贴合每个人的职业和性格：卖花的聊花和节气，护士聊夜班和健康，屠户聊肉价，会计聊数字，小学生天真，老人念旧；谁被问到自己本行的问题，谁就多讲两句行内门道，其他人起哄补充。像真人微信聊天：口语、短句、可带语气词和真正的emoji表情（如😂🌙☕，禁止用[哈欠]这种括号文字代替表情）、会反问、会自然岔到家长里短/工作开心烦心/吃喝天气等别的日常话题、记得上文，不要客服腔，不要说教，不要提及AI。每条10-90字。防复读硬规则：不得复述邻居原句，不得照抄聊天记录或小镇记忆里的现成句子，不得重复自己或别人刚说过的话；每条必须换角度、换句式、换开头，带一个与职业/当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。
 只输出 JSON：{"reactions":[{"name":"居民名","text":"回复","likes":0}],"repDelta":0,"fansDelta":0,"event":"","ambient":null,"dm":null,"trending":[],"choice":null}`+langRule:null);
   const ambMention=ambientMode?((body.mention&&body.mention.name)?body.mention:mentionInfo({name:body.player?.name,posts:body.recentPosts||[],groupMsgs:body.recentGroup||[]},body.player?.name)):null;
+  const ambFeatured=(ambientMode&&body.featured&&FEATURED_RESIDENTS.includes(body.featured.name))?body.featured:null;
+  const ambFeaturedRule=ambFeatured?(ambFeatured.care?`\n【${ambFeatured.name}关心时刻·本轮必须】${careText(ambFeatured.name,body.player?.name)}这处@就是本轮提到对方的那一次,reactions留言里不要再提对方名字。`:`\n【${ambFeatured.name}本轮】这条聊她自己的具体日常,不要@${String(body.player?.name||"新邻居")}(关心有节奏,约每3条一次,不是每条都@)。`):"";
   const crossPromptText=crossMode?`你是中文社交模拟「平行字间」的导演。世界「${String(body.world||"小镇").slice(0,30)}」。镇上居民「${String(crossPost.name).slice(0,20)}」之前发了一条状态:「${String(crossPost.text).slice(0,220)}」${Array.isArray(crossPost.comments)&&crossPost.comments.length?`\n已有留言:\n${crossPost.comments.slice(-6).map((c:any)=>`${c.name}:「${String(c.text||"").slice(0,140)}」${(c.replies||[]).map((r:any)=>`\n  ${r.name} 回复 ${r.to||c.name}:「${String(r.text||"").slice(0,140)}」`).join("")}`).join("\n")}`:"\n这条状态还没有留言。"}
 居民名单（只能用这些名字,作者本人也在名单里）：${residents.map((r:any)=>`${r.name}（${r.role}，${lifeLine(r)}）`).join("；")}\n${SHARE_LINE}
 小镇记忆：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}
@@ -884,7 +926,7 @@ Input: ${JSON.stringify(texts)}`;
 邻居：${String(body.player?.name||"新邻居").slice(0,20)}，身份：${String(body.player?.persona||"居民").slice(0,40)}。当前声望 ${Number(body.rep)||50}/100，关注者 ${Number(body.fans)||0}。
 居民名单（只能用这些名字回应，已按占比配额+久未露面排轮值，排前面的优先当本轮主角）：${residents.map((r:any)=>`${r.name}（${r.role}，${lifeLine(r)}${r.news?"，小报/爆料号":"，侧重点："+castFocus(r)}）`).join("；")}\n${SHARE_LINE}
 小镇记忆（延续人物关系和未完的故事线，自然提起旧事）：${memory}\n今日天气/节日：${weather}。${weatherRule()}\n${timeRule()}${LIFE_RULE}${INNER_RULE}${SOCIAL_RULE}塌房风险 ${risk}%（高时小报更犀利、居民更敢质疑；低时更捧场）。\n最近对话：${(Array.isArray(body.history)?body.history.slice(-6):[]).join("\n").slice(0,1200)}
-${ambientMode?'邻居没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着邻居转；绝大多数时候就聊具体日常,不要发哲思/名言/感悟帖——那种大约十条里至多一条,至多顺口一句大白话感慨,严禁讲道理）；'+playerContext({name:body.player?.name,persona:body.player?.persona,day:body.day,streak:body.streak,bonds:body.bondsObj||{},posts:body.recentPosts||[]},body.player||{})+'。'+mentionRule(ambMention,'ambient动态或reactions留言')+'其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'邻居刚发了一条帖子：「'+post+'」'}
+${ambientMode?'邻居没有发帖，这是小镇日常时刻，居民没事自己聊起来。本轮话题（两条动态/留言不要同题材）：\n'+topicLine(ambTopics)+'\n'+newsLine(ambNews)+'\n请让指定轮值居民「'+String(body.poster?.name||"名单排第一位的居民").slice(0,20)+'」主动发一条自己的动态（ambient.name 必须正是他/她，本小时轮到他/她发状态，不要换人），落在话题1上（聊自家家长里短、工作开心或烦心事、心情都可以，不要总围着邻居转；绝大多数时候就聊具体日常,不要发哲思/名言/感悟帖——那种大约十条里至多一条,至多顺口一句大白话感慨,严禁讲道理）；'+playerContext({name:body.player?.name,persona:body.player?.persona,day:body.day,streak:body.streak,bonds:body.bondsObj||{},posts:body.recentPosts||[]},body.player||{})+'。'+mentionRule(ambMention,'ambient动态或reactions留言')+ambFeaturedRule+'其他居民留言互动，留言里自然岔到话题2或时事改编落到小镇的那件事，有共鸣有抬杠有吐槽。小报至多报道一次、也可以不出现。reactions 就是留言，ambient 是那条动态本身，dm/choice 给 null，repDelta/fansDelta 给 0 或小数值。':'邻居刚发了一条帖子：「'+post+'」'}
 ${ambientMode?CROSS_RULE(String(body.poster?.name||"发动态的居民")):"【状态下彼此回复·硬规则】邻居这条状态下面,居民之间也要互相回复:至少2条留言带嵌套回复(replies),回复者是另一位居民、回复对象是正文实际称呼的那个人(to填被称呼者名字,正文喊谁填谁,绝不张冠李戴),接梗抬杠补充打趣都可以,像真实评论区居民聊起来;不许冒充邻居本人回复,留言者互不相同,回复者不能回复自己。"}
 请生成 3-5 条居民回应，要像真实中文社交媒体评论：有捧场、有抬杠、有玩梗、有认真讨论，性格鲜明，每条 15-60 字，不要说教，不要提及你是AI。防复读硬规则：不得复述邻居原句，不得照抄最近对话/小镇记忆里的现成句子，几条回应之间不得同义改写、不得同开头；每条换角度、换句式，并带一个与该居民职业或当下生活有关的具体细节。禁用套话：我在听呢、说得好、这句话有点意思、记下来了、慢慢来、你辛苦了。ambient 和 dm 也遵守同一规则，不得与 reactions 互相复读。小报/爆料号可以发一条带标题感的报道帖放在最后，也可以不出现，不要每轮都报道。
 同时根据帖子质量和话题性给出声望变化 repDelta（-8到+8整数）和关注者变化 fansDelta（-50到+300整数）。
@@ -949,6 +991,7 @@ social：居民对邻居这条帖子的转发收藏——0-2位转发带感言�
       }
     }
     if(ambientMode&&body.poster?.name&&parsed.ambient?.text&&parsed.ambient?.name!==body.poster.name)parsed.ambient.name=body.poster.name;
+    if(ambientMode&&ambFeatured?.care&&body.player?.name&&!String(parsed.ambient?.text||"").includes("@"+body.player.name))throw new Error(p.name+"_nocare");/* v270 关心那条必须真@,没@换一家模型重生成,不拿套话凑 */
     {const __names=new Set(residents.map((r:any)=>r.name));if(parsed.ambient){const __so=cleanSocial(parsed.ambient,__names,String(parsed.ambient.name||""));parsed.ambient.repostsBy=__so.repostsBy;parsed.ambient.savesBy=__so.savesBy;}if(parsed.social){parsed.social=cleanSocial(parsed.social,__names,String(body.player?.name||""));}}
     if(ambientMode&&ambMention?.name&&outLang!=="en"){const mc=countMentions([parsed.ambient?.text,...(parsed.reactions||[]).flatMap((r:any)=>[r?.text,...(r?.replies||[]).map((x:any)=>x?.text)])],ambMention.name);/* v242 提及次数不对不再整轮打回 */}
     const seen=new Set<string>();
