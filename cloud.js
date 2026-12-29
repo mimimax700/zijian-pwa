@@ -46,12 +46,14 @@
       }
     }catch(_){}
     try{navigator.storage?.persist?.().catch(()=>{});}catch(_){}
+    for(let i=0;i<60&&!(window.supabase&&window.supabase.createClient);i++)await new Promise(r=>setTimeout(r,200)); /* v269 CDN async 加载,不挡缓存首屏,最多等12秒 */
     sb=window.supabase&&window.supabase.createClient
       ?window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:AUTH_KEY,storage:dualStorage}})
       :null;
     return sb;
   }
   const $ = s => document.querySelector(s);
+  const withTimeout=(p,ms,label)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error((label||'请求')+'超时')),ms))]); /* v269 海外请求无超时会让骨架屏永远转 */
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // v223 隐私:手机号/邮箱样式的 handle 绝不公开展示(注册曾把账号当用户名),只显示 display_name
   const isPrivateHandle = h => { const v=String(h||'').trim().replace(/^@+/,''); return !v || v.includes('@') || /^\+?\d[\d\s-]{6,}\d$/.test(v); };
@@ -855,17 +857,17 @@
   }
   async function fetchCloud(){
     if(!sb)return false;
-    const {data:main,error}=await sb.from('posts').select('id,author_id,parent_id,content,image_url,created_at,likes_count,replies_count,reposts_count,visibility,pinned,expires_at').is('parent_id',null).order('created_at',{ascending:false}).limit(100);
+    const {data:main,error}=await withTimeout(sb.from('posts').select('id,author_id,parent_id,content,image_url,created_at,likes_count,replies_count,reposts_count,visibility,pinned,expires_at').is('parent_id',null).order('created_at',{ascending:false}).limit(100),12000,'广场加载');
     if(error)throw error;
     const top=main||[], ids=top.map(p=>p.id);
     /* v218 广场提速:回复/作者/点赞并行拉,不再串行等四轮海外请求 */
     const mainAuthorIds=[...new Set(top.map(p=>p.author_id))];
-    const [repR,profR,likeR,repostR]=await Promise.all([
+    const [repR,profR,likeR,repostR]=await withTimeout(Promise.all([
       ids.length?sb.from('posts').select('id,author_id,parent_id,content,image_url,created_at,likes_count,replies_count,reposts_count,visibility,pinned,expires_at').in('parent_id',ids).order('created_at',{ascending:true}):Promise.resolve({data:[]}),
       mainAuthorIds.length?sb.from('profiles').select('id,handle,display_name,bio,cover,avatar_url').in('id',mainAuthorIds):Promise.resolve({data:[]}),
       (clientUser&&ids.length)?sb.from('post_likes').select('post_id').eq('user_id',clientUser.id).in('post_id',ids):Promise.resolve({data:[]}),
       (clientUser&&ids.length)?sb.from('post_reposts').select('post_id').eq('user_id',clientUser.id).in('post_id',ids):Promise.resolve({data:[]})
-    ]);
+    ]),12000,'广场加载');
     if(repR.error)throw repR.error; if(profR.error)throw profR.error; if(likeR.error)throw likeR.error; if(repostR.error)throw repostR.error;
     const replies=repR.data||[]; let profRows=profR.data||[];
     const extraAuthorIds=[...new Set(replies.map(p=>p.author_id))].filter(id=>!profRows.some(p=>p.id===id));
@@ -904,7 +906,7 @@
     if(!sb)return;
     if(clientUser){
       try{const [ok]=await Promise.all([ensureProfile(),fetchCloud()]);if(!ok)setStatus('已登录 · 完善资料后即可发帖');}
-      catch(e){setStatus('云端读取失败，请稍后重试',false);toast('读取云端失败：'+(e.message||'网络错误'));}
+      catch(e){if(loadCache())render();setStatus('云端读取失败 · 显示本机缓存，稍后重试',false);}
     }else{
       profile=null;
       try{await fetchCloud();}catch(e){if(loadCache()){render();setStatus('网络暂时不可用 · 显示本机云端缓存',false);}else{setStatus('云端暂时无法连接 · 请检查网络后刷新',false);}}
@@ -1347,6 +1349,7 @@
 
   async function start(){
     if(loadCache())render(); /* v218 先亮本机缓存广场,再后台刷新云端 */
+    setTimeout(()=>{if(dataReady)return;if(loadCache()){render();setStatus('网络较慢 · 先显示本机缓存',false);return;}const feed=$('#feed-posts');if(feed&&feed.querySelector('.skeleton-card'))feed.innerHTML='<div class="empty"><strong>广场加载较慢</strong>网络到云端有点堵，点下面重试。<br><button type="button" onclick="location.reload()" style="margin-top:12px;padding:10px 24px;border-radius:999px;border:0;background:var(--accent,#1f6f5c);color:#fff;font:inherit;font-weight:700;cursor:pointer">重新加载</button></div>';},9000); /* v269 骨架屏看门狗:9秒没数据给重试,不无限转 */
     await initSb();
     if(sb&&location.hash.includes('access_token=')){
       try{const hp=new URLSearchParams(location.hash.slice(1));
@@ -1364,7 +1367,7 @@
     const {data:{subscription}}=sb.auth.onAuthStateChange((event,session)=>{clientUser=session?.user||null;
       if(event==='PASSWORD_RECOVERY'){openAuth();$('#cloud-login-form').hidden=true;$('#cloud-account-pane').hidden=true;$('#cloud-recovery-form').hidden=false;return;}
       setTimeout(()=>{syncAuth();updateAccountButton();},0);});
-    try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;clientUser=session?.user||null;}catch(e){}
+    try{const {data:{session},error}=await withTimeout(sb.auth.getSession(),8000,'登录状态读取');if(error)throw error;clientUser=session?.user||null;}catch(e){}
     if(!clientUser&&!localStorage.getItem('zijian-signed-out')){
       try{
         const backup=await idbAuth('get');
