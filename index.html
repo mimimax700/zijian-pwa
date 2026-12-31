@@ -1266,8 +1266,9 @@ a.back{color:var(--teal);font-size:13px;text-decoration:none}
 <div class="stat"><b id="st-day">第 1 天</b><span id="st-world">小镇</span></div>
 <div class="stat"><b id="st-aura">Lv.1</b><span>气场 Aura</span></div>
 </div>
-<div id="aura-bar" style="height:8px;background:#e7dfd2;border-radius:99px;overflow:hidden;margin:-6px 0 12px"><div id="aura-fill" style="height:100%;width:10%;background:linear-gradient(90deg,#c99a2e,#e8734a);border-radius:99px;transition:.5s"></div></div>
-<div class="energy" id="energy" style="margin:-4px 2px 10px"></div>
+<!-- v277 气场条加标签、精力条与数值对齐(原气场条无标签紧贴精力文字,8/8却只填35%像对不上) -->
+<div style="display:flex;align-items:center;gap:8px;margin:-2px 2px 8px"><span id="aura-label" style="font-size:12.5px;color:var(--muted);white-space:nowrap">气场进度</span><div id="aura-bar" style="flex:1;height:8px;background:#e7dfd2;border-radius:99px;overflow:hidden"><div id="aura-fill" style="height:100%;width:10%;background:linear-gradient(90deg,#c99a2e,#e8734a);border-radius:99px;transition:.5s"></div></div></div>
+<div style="display:flex;align-items:center;gap:8px;margin:0 2px 10px"><span class="energy" id="energy" style="white-space:nowrap"></span><div id="energy-bar" style="flex:1;height:8px;background:#e7dfd2;border-radius:99px;overflow:hidden"><div id="energy-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#1f6f5c,#3aa37c);border-radius:99px;transition:.5s"></div></div></div>
 <div id="town-weather"></div>
 <div id="ai-status"></div>
 <div id="cloud-sync-msg" style="display:none;margin:0 2px 12px;padding:12px 14px;border-radius:14px;background:#fdf6e3;border:1px solid #e3d3a8;font-size:13.5px;line-height:1.6"></div>
@@ -1753,7 +1754,7 @@ set('#st-rep',S.rep??50);
 set('#st-day','第 '+(S.day??1)+' 天');
 set('#st-world',world().name);
 set('#head-sub',(S.name||'')+' · '+(S.persona||'')+' · 住在'+world().name);
-set('#energy','今日精力 '+(S.energy??8)+'/8');
+const _en=Math.max(0,Math.min(8,S.energy??8));set('#energy','今日精力 '+_en+'/8');const ef=$('#energy-fill');if(ef)ef.style.width=Math.round(_en/8*100)+'%';set('#aura-label',isEn()?'Aura progress':'气场进度');
 const aura=S.aura||0;const lv=Math.floor(Math.sqrt(aura/50))+1;
 set('#st-aura','Lv.'+lv);
 const cur=(lv-1)*(lv-1)*50,next=lv*lv*50;const af=$('#aura-fill');if(af)af.style.width=Math.min(100,Math.round((aura-cur)/(next-cur)*100))+'%';
