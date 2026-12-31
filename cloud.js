@@ -285,7 +285,7 @@
     }
   }
 
-  function currentBaseUrl(){return new URL('./',location.href).href.split('#')[0];}
+  function currentBaseUrl(){const u=new URL('./',location.href);u.search='';u.hash='';return u.href;} /* v279 重置/注册回跳用干净地址,不带?v=和#parallel,避免回跳白名单对不上 */
   function normalizeHandle(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase();}
   function isValidHandle(v){return /^[\p{Script=Han}a-z0-9_]+$/u.test(v);}
   function initials(name){return [...String(name||'字')][0]||'字';}
@@ -923,6 +923,10 @@
     if(/failed to fetch|network/i.test(m))return '网络连接失败，请检查网络后重试。';
     if(/jwt|token.*expired|session/i.test(m))return '登录状态已过期，请重新登录。';
     if(/rate limit|too many/i.test(m))return '操作太频繁了，稍等一会儿再试。';
+    if(/expired|otp_expired|invalid.*token|token.*invalid/i.test(m))return '重置链接已过期或已用过，请重新发送重置邮件，再点最新那封。';
+    if(/same.*password|different from the old/i.test(m))return '新密码不能和旧密码一样，换一个。';
+    if(/weak|at least/i.test(m))return '新密码太弱，至少 8 位，混上字母和数字。';
+    if(/sending.*email|error sending/i.test(m))return '重置邮件发送失败，稍等一分钟再点一次。';
     return '操作失败，请稍后再试。';}
   function accountToEmail(account){
     const a=String(account||'').trim();
@@ -1030,12 +1034,13 @@
   $('#cloud-login-form').addEventListener('submit',submitLogin);
   $('#cloud-google').addEventListener('click',googleLogin);
   $('#cloud-forgot').addEventListener('click',async()=>{
-    const account=$('#cloud-email').value.trim(),box=$('#cloud-auth-error');
-    if(!account.includes('@')){box.style.color='';box.textContent='忘记密码只适用于邮箱账号，请在上面填写注册用的邮箱。';return;}
-    const email=account;
-    try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:currentBaseUrl()});if(error)throw error;
-      box.style.color='#267b68';box.textContent='重置邮件已发送，请到邮箱点击链接设置新密码（链接可能在垃圾邮件里）。';
+    const account=$('#cloud-email').value.trim().toLowerCase(),box=$('#cloud-auth-error'),btn=$('#cloud-forgot');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account)){box.style.color='';box.textContent='请在上面填写注册用的完整邮箱（比如你的 163 邮箱），再点忘记密码。';return;}
+    if(btn.disabled)return;btn.disabled=true;btn.textContent='正在发送重置邮件…';
+    try{const {error}=await sb.auth.resetPasswordForEmail(account,{redirectTo:currentBaseUrl()});if(error)throw error;
+      box.style.color='#267b68';box.textContent='重置邮件已发送到 '+account+'，请打开最新那封点链接设置新密码（可能在垃圾邮件里，链接 1 小时内有效）。';
     }catch(err){box.style.color='';box.textContent=friendlyError(err);}
+    finally{btn.disabled=false;btn.textContent='忘记密码？发送重置邮件（邮箱账号）';}
   });
   $('#cloud-recovery-form').addEventListener('submit',async(e)=>{
     e.preventDefault();const pw=$('#cloud-new-password').value,box=$('#cloud-recovery-error');
@@ -1351,14 +1356,22 @@
     if(loadCache())render(); /* v218 先亮本机缓存广场,再后台刷新云端 */
     setTimeout(()=>{if(dataReady)return;if(loadCache()){render();setStatus('网络较慢 · 先显示本机缓存',false);return;}const feed=$('#feed-posts');if(feed&&feed.querySelector('.skeleton-card'))feed.innerHTML='<div class="empty"><strong>广场加载较慢</strong>网络到云端有点堵，点下面重试。<br><button type="button" onclick="location.reload()" style="margin-top:12px;padding:10px 24px;border-radius:999px;border:0;background:var(--accent,#1f6f5c);color:#fff;font:inherit;font-weight:700;cursor:pointer">重新加载</button></div>';},9000); /* v269 骨架屏看门狗:9秒没数据给重试,不无限转 */
     await initSb();
-    if(sb&&location.hash.includes('access_token=')){
+    let recoveryMode=false;
+    if(sb&&(location.hash.includes('access_token=')||location.hash.includes('error='))){
       try{const hp=new URLSearchParams(location.hash.slice(1));
-        const at=hp.get('access_token'),rt=hp.get('refresh_token');
-        if(at&&rt){await sb.auth.setSession({access_token:at,refresh_token:rt});try{localStorage.removeItem('zijian-signed-out');}catch(_){}}
-        history.replaceState(null,'',location.pathname+location.search);
-      }catch(_){}
+        const at=hp.get('access_token'),rt=hp.get('refresh_token'),type=hp.get('type'),errDesc=hp.get('error_description')||hp.get('error');
+        history.replaceState(null,'',location.pathname);
+        if(errDesc&&!at){openAuth();$('#cloud-auth-error').textContent='重置链接已过期或已用过，请在上面填邮箱，重新发送重置邮件，再点最新那封。';}
+        else if(at&&rt){const {data,error}=await sb.auth.setSession({access_token:at,refresh_token:rt});
+          if(error)throw error;
+          clientUser=data?.session?.user||clientUser;
+          if(type==='recovery'){recoveryMode=true;try{localStorage.removeItem('zijian-signed-out');}catch(_){}
+            openAuth();$('#cloud-login-form').hidden=true;$('#cloud-account-pane').hidden=true;$('#cloud-recovery-form').hidden=false;
+            setTimeout(()=>$('#cloud-new-password')?.focus(),80);}
+        }
+      }catch(e){openAuth();$('#cloud-auth-error').textContent=friendlyError(e);}
     }
-    if(sb&&(location.hash.includes('error=')||location.search.includes('error='))){
+    if(sb&&location.search.includes('error=')){
       const en=zijianLang()==='en';openAuth();
       $('#cloud-auth-error').textContent=en?'Google sign-in is not enabled yet. Please use email for now.':'Google 登录还没开通，先用邮箱登录吧。';
       history.replaceState(null,'',location.pathname+'?lang='+(en?'en':'zh'));
