@@ -110,7 +110,7 @@ async function fetchNews():Promise<any[]>{
   all.sort((a,b)=>b.score-a.score);
   // Horizon 每日精选合并（英文标题，居民讨论时自然译成中文口语；只用标题事实）
   try{
-    const hr=await fetch("https://zijian.duckdns.org/horizon-news.json",{signal:AbortSignal.timeout(6000)});
+    const hr=await fetch("https://raw.githubusercontent.com/mimimax700/zijian-pwa/main/horizon-news.json",{signal:AbortSignal.timeout(6000)});
     if(hr.ok){const hj:any=await hr.json();
       const ageDays=(Date.now()-Date.parse(String(hj.date||"")))/864e5;
       if(ageDays<=3)for(const it of (hj.items||[]).slice(0,8)){
