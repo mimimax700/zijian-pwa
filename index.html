@@ -1515,7 +1515,7 @@ S.posts.forEach((p,i)=>{let pid=num(p.id,0);if(!pid||seenIds.has(pid)){pid=17000
 p.comments=arr(p.comments).filter(c=>c&&typeof c==='object');
 p.comments.forEach(c=>{c.name=str(c.name,'居民');c.role=str(c.role,'居民');c.color=str(c.color,'#8a8175');c.text=String(c.text??'');c.likes=num(c.likes,0);
 c.replies=arr(c.replies).filter(r=>r&&typeof r==='object').map(r=>({...r,name:str(r.name,'居民'),color:str(r.color,'#8a8175'),text:String(r.text??'')}));});});
-S.bonds=obj(S.bonds);Object.keys(S.bonds).forEach(k=>{S.bonds[k]=Math.max(0,Math.min(100,num(S.bonds[k],0)));});
+S.bonds=obj(S.bonds);Object.keys(S.bonds).forEach(k=>{S.bonds[k]=Math.max(0,Math.min(100,num(S.bonds[k],0)));});S.bondDay=obj(S.bondDay);S.bondDay.date=typeof S.bondDay.date==='string'?S.bondDay.date:'';S.bondDay.gains=obj(S.bondDay.gains);
 S.chronicle=arr(S.chronicle).filter(c=>c&&typeof c==='object').map(c=>({day:Math.max(1,num(c.day,S.day)),t:String(c.t??'')})).filter(c=>c.t);
 S.story=obj(S.story);S.story.ch=Math.max(0,Math.min(4,Math.floor(num(S.story.ch,0))));S.story.done=arr(S.story.done).map(n=>num(n,-1)).filter(n=>n>=0);
 S.lastVisit=typeof S.lastVisit==='string'?S.lastVisit:'';S.streak=Math.max(0,Math.floor(num(S.streak,0)));S.ambientAt=num(S.ambientAt,0);S.townLiveAt=num(S.townLiveAt,0);
@@ -1533,7 +1533,7 @@ S.groupMsgs.forEach(m=>{if(m.from!==S.name)m.text=_fx(m.text);});
 Object.values(S.dms).forEach(a=>a.forEach(m=>{if(m.from!==S.name)m.text=_fx(m.text);}));
 S.memory=S.memory.map(_fx);S.history=S.history.map(_fx);S.trending=S.trending.map(_fx);
 S.chronicle.forEach(c=>c.t=_fx(c.t));}catch(_){}
-try{repairReplyTos();}catch(_){} try{repairGenderAddress();}catch(_){} S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=30+Math.min(30,(S.dms[n]||[]).length*2);});
+try{repairReplyTos();}catch(_){} try{repairGenderAddress();}catch(_){} S.friends.forEach(n=>{if(S.bonds[n]==null)S.bonds[n]=10+Math.min(10,(S.dms[n]||[]).length*0.5);});/* v276 仅补缺失好友的起始值,已有好感不动 */
 }
 function safe(fn){try{fn();}catch(e){console.warn('parallel render recovered',e);}}
 migrate();
@@ -1693,10 +1693,15 @@ function townWeather(){const cl=townClimate();const d=new Date();const md=(d.get
 const fest={'1-1':'🎆 元旦','2-14':'💌 情人节花店排队','5-1':'🌿 五一假期','10-1':'🇨🇳 国庆挂红旗','12-22':'🥟 冬至吃饺子','12-25':'🎄 圣诞彩灯'}[md];
 return cl.text+(fest?' · '+fest:'');}
 function remember(t){if(!t)return;S.memory=S.memory||[];S.memory.push(String(t).slice(0,100));if(S.memory.length>30)S.memory=S.memory.slice(-30);}
-function bondOf(n){return Math.max(0,Math.min(100,S.bonds&&S.bonds[n]||0));}
+function bondOf(n){return Math.round(Math.max(0,Math.min(100,(S.bonds&&S.bonds[n])||0)));}
 function bondLabel(v){return v>=80?'家人':v>=60?'知己':v>=40?'朋友':v>=20?'眼熟':'初识';}
-function addBond(n,d){if(!n||!S)return;const before=bondOf(n);S.bonds=S.bonds||{};S.bonds[n]=Math.max(0,Math.min(100,before+d));
-if(bondLabel(before)!==bondLabel(S.bonds[n])&&d>0){chronicle('与'+n+'的关系升为「'+bondLabel(S.bonds[n])+'」');toast('与'+n+'更亲近了 · '+bondLabel(S.bonds[n]));}}
+/* v276 亲密度慢涨(用户2026-12-31:从初识到家人不要那么快):已有好感/阶段原样保留不降,只放慢今后增幅——按阶段递减系数+每位居民每天最多涨1.5点,刷互动也快不了;负向变化不打折 */
+function addBond(n,d){if(!n||!S||!d)return;S.bonds=S.bonds||{};const raw=Math.max(0,Math.min(100,Number(S.bonds[n])||0));const before=bondOf(n);let gain=d;
+if(d>0){const f=raw<20?0.35:raw<40?0.3:raw<60?0.25:raw<80?0.18:0.12;gain=d*f;
+const today=dateKeyOf(new Date());if(!S.bondDay||S.bondDay.date!==today)S.bondDay={date:today,gains:{}};
+const used=Number(S.bondDay.gains[n])||0;gain=Math.min(gain,Math.max(0,1.5-used));if(gain<=0)return;S.bondDay.gains[n]=used+gain;}
+S.bonds[n]=Math.max(0,Math.min(100,raw+gain));
+if(bondLabel(before)!==bondLabel(bondOf(n))&&d>0){chronicle('与'+n+'的关系升为「'+bondLabel(bondOf(n))+'」');toast('与'+n+'更亲近了 · '+bondLabel(bondOf(n)));}}
 function chronicle(t){if(!S)return;S.chronicle=S.chronicle||[];if(S.chronicle.some(c=>c.t===t&&c.day===S.day))return;
 S.chronicle.push({day:S.day,t:String(t).slice(0,80)});if(S.chronicle.length>120)S.chronicle=S.chronicle.slice(-120);}
 const CHAPTERS=[
@@ -3437,7 +3442,7 @@ window.addFriend=function(name){
 if(!S.friends.includes(name))S.friends.push(name);
 S.dms[name]=S.dms[name]||[];
 const r=world().residents.find(x=>x.name===name);
-/* v198 加好友不发模板私信,等真AI聊;v221 新好友过会儿会主动来闲聊一句 */if(bondOf(name)<30)S.bonds[name]=30;chronicle('与'+name+'成为好友');
+/* v198 加好友不发模板私信,等真AI聊;v221 新好友过会儿会主动来闲聊一句 */if(bondOf(name)<12)S.bonds[name]=12;/* v276 新好友从初识慢慢熟,不再一步到眼熟;已有好感不降 */chronicle('与'+name+'成为好友');
 S.friendDmPrefer=name;if(Date.now()-(S.friendDmAt||0)>3600000){const __soon=Date.now()+(4+Math.random()*5)*60000;if(!S.friendDmNext||S.friendDmNext>__soon)S.friendDmNext=__soon;}
 save();showFriends();toast('已添加 '+name+' 为好友');
 };
