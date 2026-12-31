@@ -73,7 +73,8 @@ function pickTopics(recent:string[],count:number,seedStr=""){
 function topicLine(topics:any[]){
   return topics.map((t,i)=>`话题${i+1}「${t.label}」：可从这些角度选一个具体小事——${t.seeds.join("；")}`).join("\n");
 }
-// 现实新闻：中新网即时新闻 + BBC中文 RSS，只取标题，改编成小镇发生的事
+// 现实新闻：中新网即时新闻 + BBC中文 RSS + Horizon 每日精选（真实标题，AI打分），改编成小镇发生的事
+// Horizon 桥：每日简报后 export_town_news.py 导出 horizon-news.json 到站点根目录，此处抓取合并；抓不到就只用 RSS，绝不编新闻。
 let newsCache:{at:number,items:any[]}={at:0,items:[]};
 /* v211 镇小报每周5主题轮流:周一至周五五主题各占一天,顺序按周轮换;周末续轮。真实新闻作原型,落点全在小镇 */
 const PAPER_THEMES=[
@@ -107,6 +108,19 @@ async function fetchNews():Promise<any[]>{
     }catch(_){}
   }));
   all.sort((a,b)=>b.score-a.score);
+  // Horizon 每日精选合并（英文标题，居民讨论时自然译成中文口语；只用标题事实）
+  try{
+    const hr=await fetch("https://zijian.duckdns.org/horizon-news.json",{signal:AbortSignal.timeout(6000)});
+    if(hr.ok){const hj:any=await hr.json();
+      const ageDays=(Date.now()-Date.parse(String(hj.date||"")))/864e5;
+      if(ageDays<=3)for(const it of (hj.items||[]).slice(0,8)){
+        const title=String(it.title||"").trim();if(title.length<8||title.length>140)continue;
+        if(all.some((x:any)=>x.title===title))continue;
+        all.push({src:String(it.src||"Horizon精选"),title,score:1+Math.min(2,Number(it.score||0)/5),pub:String(hj.date||""),link:String(it.link||"")});
+      }
+    }
+  }catch(_){}
+  all.sort((a,b)=>b.score-a.score);
   const picked=all.slice(0,12);
   if(picked.length)newsCache={at:Date.now(),items:picked};
   return picked;
@@ -115,7 +129,7 @@ function newsLine(news:any[]){
   if(!news.length)return "（今天没拿到现实新闻，就不要编造任何现实新闻，只聊小镇自己的生活。）";
   const th=paperTheme(),proto=pickPaperNews(news);
   return `现实时事素材（真实世界新闻标题，只许用这些事实作原型，禁止编造标题外数字人名地名）：\n${news.slice(0,6).map(n=>`- [${n.src}] ${n.title}`).join("\n")}
-本期镇小报主题「${th.name}」（${th.focus}）；头条原型已选定这一条真实新闻：[${proto.src}] ${proto.title}。改编要求：新闻本身是真实世界发生的，但报道围绕青石镇展开——把它写成小镇正在经历的同一件事：落到具体居民的职业、店铺、学校/卫生院/工厂/田地和街巷，写清谁受益、谁发愁、谁看热闹、镇上接下来怎么做；居民像聊自己身边的事一样讨论。正文不要说「新闻上说」，现实原型由系统在文末统一标注来源，你不要自己编来源。`;
+本期镇小报主题「${th.name}」（${th.focus}）；头条原型已选定这一条真实新闻：[${proto.src}] ${proto.title}。改编要求：新闻本身是真实世界发生的，但报道围绕青石镇展开——把它写成小镇正在经历的同一件事：落到具体居民的职业、店铺、学校/卫生院/工厂/田地和街巷，写清谁受益、谁发愁、谁看热闹、镇上接下来怎么做；居民像聊自己身边的事一样讨论。正文不要说「新闻上说」，现实原型由系统在文末统一标注来源，你不要自己编来源。Horizon 精选是英文标题，讨论时自然译成中文口语，只用标题里的事实，不许补数字人名。`;
 }
 
 // v197 现实天数（北京时间）：入镇日为第1天，每位用户按现实日期递增

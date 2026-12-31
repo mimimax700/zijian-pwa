@@ -1,0 +1,54 @@
+{
+ "date": "2026-12-31",
+ "source": "Horizon AI news radar (real headlines, AI-scored)",
+ "items": [
+  {
+   "src": "Horizon·hackernews",
+   "title": "US Agencies Issue Aggressive Timelines for Post-Quantum Cryptography Transition",
+   "link": "https://csrc.nist.gov/projects/crypto-transitions",
+   "score": 9.0
+  },
+  {
+   "src": "Horizon·hackernews",
+   "title": "Anthropic Faces Class-Action Lawsuit Over Claude Desktop Data Collection",
+   "link": "https://github.com/DavidBellamy/claude-sift-beacon-evidence",
+   "score": 8.0
+  },
+  {
+   "src": "Horizon·telegram",
+   "title": "ReconX Finds iPhone Exploit Tools Implanted Across 2,000+ Websites",
+   "link": "https://telegram.me/zaihuapd/46129",
+   "score": 8.0
+  },
+  {
+   "src": "Horizon·hackernews",
+   "title": "A New Beeping Busy Beaver Record Exceeds Ten Power-Tower Three",
+   "link": "https://nickdrozd.github.io/2026/12/08/beeping-busy-beaver-record.html",
+   "score": 7.0
+  },
+  {
+   "src": "Horizon·hackernews",
+   "title": "WhatsApp's Metadata Collection Undermines End-to-End Encryption",
+   "link": "https://symbolic.software/blog/2026-12-30-whatsapp/",
+   "score": 7.0
+  },
+  {
+   "src": "Horizon·telegram",
+   "title": "US Enacts Legislation Banning Chinese Vehicles Until at Least 2042",
+   "link": "https://telegram.me/zaihuapd/46128",
+   "score": 7.0
+  },
+  {
+   "src": "Horizon·telegram",
+   "title": "Open-Source Tool Successfully Unlocks Disabled Cores on NVIDIA RTX 40-Series GPUs",
+   "link": "https://telegram.me/zaihuapd/46114",
+   "score": 7.0
+  },
+  {
+   "src": "Horizon·telegram",
+   "title": "Samsung Reportedly Proposes 30% Mobile DRAM Price Hike to Apple",
+   "link": "https://telegram.me/zaihuapd/46115",
+   "score": 7.0
+  }
+ ]
+}
