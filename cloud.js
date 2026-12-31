@@ -1649,20 +1649,20 @@
 
   centerMobileNav();
   setTimeout(()=>{centerMobileNav();moveNavIndicator();},300);setTimeout(()=>{centerMobileNav();moveNavIndicator();},1200);
-  let lastScrollY=window.scrollY,navTicking=false;
+  /* v280 底栏滚动隐藏:位移从锚点累计(慢滑每帧只有几px,旧逻辑每帧重置永远攒不够6px,
+     上滑不消失;方向一变就重置锚点,下滑立刻回来,不卡在半路) */
+  let navAnchorY=window.scrollY,navTicking=false;
   window.addEventListener('scroll',()=>{
     if(navTicking)return;navTicking=true;
     requestAnimationFrame(()=>{
-      const nav=document.querySelector('.mobile-nav');
-      const y=window.scrollY,delta=y-lastScrollY;
-      const onHome=document.querySelector('#screen-home')?.classList.contains('active');
-      if(nav&&!onHome)nav.classList.remove('nav-hidden');
-      else if(nav&&Math.abs(delta)>6){
-        if(delta>0&&y>140)nav.classList.add('nav-hidden');
-        else if(delta<0)nav.classList.remove('nav-hidden');
-      }
-      lastScrollY=y;
       navTicking=false;
+      const nav=document.querySelector('.mobile-nav');if(!nav)return;
+      const y=Math.max(0,window.scrollY);
+      const onHome=document.querySelector('#screen-home')?.classList.contains('active');
+      if(!onHome||y<80){nav.classList.remove('nav-hidden');navAnchorY=y;return;}
+      const delta=y-navAnchorY;
+      if(delta>24){nav.classList.add('nav-hidden');navAnchorY=y;}
+      else if(delta<-12){nav.classList.remove('nav-hidden');navAnchorY=y;}
     });
   },{passive:true});
   (function ensureFriendsTab(){
