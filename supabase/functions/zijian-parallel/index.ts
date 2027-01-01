@@ -223,10 +223,10 @@ const SHARE_LINE="内容占比总盘（长期按此轮换，单轮尽量贴近�
 /* v270 小满/阿绣保底发言+关心:每人每天约3条(间隔>=4.5h到期),每3条约1条@用户真关心 */
 const FEATURED_RESIDENTS=["小满","阿绣"];
 function featuredPlan(state:any,playerName:any,provided:any=null){
-  if(Array.isArray(provided)&&provided.length)return provided.filter((f:any)=>FEATURED_RESIDENTS.includes(f?.name)).map((f:any)=>({name:f.name,today:Number(f.today)||0,total:Number(f.total)||0,lastAt:Number(f.lastAt)||0,due:!!f.due,care:!!f.care}));
+  if(Array.isArray(provided)&&provided.length)return provided.filter((f:any)=>FEATURED_RESIDENTS.includes(f?.name)&&state?.life?.people?.[f.name]?.status!=="dead").map((f:any)=>({name:f.name,today:Number(f.today)||0,total:Number(f.total)||0,lastAt:Number(f.lastAt)||0,due:!!f.due,care:!!f.care}));
   const bj=Date.now()+8*3600_000,dayStart=Math.floor(bj/86400_000)*86400_000-8*3600_000;
   const uname=String(playerName||state?.name||"").trim();
-  return FEATURED_RESIDENTS.map(name=>{
+  return FEATURED_RESIDENTS.filter(name=>state?.life?.people?.[name]?.status!=="dead").map(name=>{
     const mine=(Array.isArray(state?.posts)?state.posts:[]).filter((x:any)=>x&&x.name===name&&!x.mine);
     const lastAt=mine.reduce((a:number,x:any)=>Math.max(a,Number(x.at)||0),0);
     const today=mine.filter((x:any)=>(Number(x.at)||0)>=dayStart).length;
@@ -255,7 +255,11 @@ function featuredBundleRule(plan:any[],playerName:any,postCount:number){
   return s;
 }
 
-function castOf(residents:any[],limit=16,state:any=null){if(residents.length<=limit)return residents;const news=residents.find((r:any)=>r.news);const pool=residents.filter((r:any)=>!r.news);
+/* v282 生老病死:已故居民永久退出,不再被离线生成选中;动态新居民并入名单 */
+function lifeAliveResidents(state:any,residents:any[]){const people=state?.life?.people||{};const news=(residents||[]).filter((r:any)=>r.news);
+ const dyn=Array.isArray(state?.life?.newcomers)?state.life.newcomers.filter((r:any)=>r&&r.name&&!residents.some((x:any)=>x.name===r.name)):[];
+ return [...(residents||[]).filter((r:any)=>r.news||people[r.name]?.status!=="dead"),...dyn.filter((r:any)=>people[r.name]?.status!=="dead")];}
+function castOf(residents:any[],limit=16,state:any=null){residents=lifeAliveResidents(state,residents);if(residents.length<=limit)return residents;const news=residents.find((r:any)=>r.news);const pool=residents.filter((r:any)=>!r.news);
 const recent=new Map<string,number>();const bump=(n:any,w:number)=>{if(n)recent.set(n,(recent.get(n)||0)+w);};
 (state?.posts||[]).slice(-40).forEach((p:any,i:number)=>{bump(p.name,1+i/40);(p.comments||[]).forEach((c:any)=>bump(c.name,.4));});
 (state?.groupMsgs||[]).slice(-40).forEach((m:any,i:number)=>bump(m.from,.6+i/60));
@@ -414,6 +418,7 @@ function nestedStats(comments:any[],authorName:string){
 }
 /* v225 老状态补聊:挑最近一条居民动态(留言不多、嵌套回复还少),让居民们在它下面继续彼此回复 */
 function crossTargetOf(state:any,residents:any[]){
+  residents=lifeAliveResidents(state,residents||[]);
   const names=new Set((residents||[]).filter((r:any)=>!r.news).map((r:any)=>r.name));
   const posts=(Array.isArray(state?.posts)?state.posts:[]).slice(-16).reverse();
   for(const p of posts){
@@ -476,7 +481,7 @@ return `现实天气系统（全镇同一片天，必须遵守）：今天${cl.t
    节奏与前端一致:每2.5-5小时随机一位轮换,凌晨1-6点不打扰,已有未读不连环催,
    刚聊过45分钟内不打断,未成年居民不主动私聊。称呼只用邻居自己的名字,绝不叫「玩家」。 */
 function nextFriendDmAt(from=Date.now()){let t=from+(2.5+Math.random()*2.5)*3600_000;const bjH=new Date(t+8*3600_000).getUTCHours();if(bjH>=1&&bjH<6)t+=(6-bjH)*3600_000+(10+Math.random()*50)*60_000;return Math.round(t);}
-function friendDmPlan(state:any,residents:any[],now=Date.now()){
+function friendDmPlan(state:any,residents:any[],now=Date.now()){residents=lifeAliveResidents(state,residents);
   const bjHour=new Date(now+8*3600_000).getUTCHours();
   if(bjHour>=1&&bjHour<6)return null;
   if(now<Number(state?.friendDmNext||0))return null;
@@ -805,7 +810,7 @@ Input: ${JSON.stringify(texts)}`;
       for(const row of rows){
         const st=row.state||{};const w=TOWN_WORLDS[st.world]||TOWN_WORLDS.town;
         const lastLive=Number(st.townLiveAt)||0;
-        const __names=new Set(w.residents.filter((r:any)=>!r.news).map((r:any)=>r.name));
+        const __residents=lifeAliveResidents(st,w.residents);const __names=new Set(__residents.filter((r:any)=>!r.news).map((r:any)=>r.name));
         // v208: 服务端在整点后回补上一整点轮次(前端在线时按时点发,离线/被跳过由这里补齐,永不整轮丢失);
         // 按北京时间整点窗口数不同作者,不再用滚动1小时计数,也不再因townLiveAt太近整轮跳过。
         const __bjNow=now+8*3600_000,__hourStart=Math.floor(__bjNow/3600_000)*3600_000-8*3600_000;
@@ -820,11 +825,11 @@ Input: ${JSON.stringify(texts)}`;
         }
         if(!__win||__needed<=0){
           /* v221 本小时动态已满时,好友主动私信到期仍单独生成一条写入云存档,离线也能收到 */
-          const __dmPeer=(now-(Date.parse(row.updated_at)||0)<=30*86400_000)?friendDmPlan(st,w.residents,now):null;
+          const __dmPeer=(now-(Date.parse(row.updated_at)||0)<=30*86400_000)?friendDmPlan(st,__residents,now):null;
           if(!__dmPeer){results.push({skip:"hourly_full",bjHour});continue;}
           try{
             const __hist=(Array.isArray(st.dms?.[__dmPeer.name])?st.dms[__dmPeer.name]:[]).slice(-8).map((m:any)=>`${m.from}：${m.text}`);
-            const __dm=await genFriendDm(providers,friendDmPrompt(w.name,__dmPeer,{role:__dmPeer.role,bond:Number(st.bonds?.[__dmPeer.name]||30),bondLabel:"朋友"},{name:st.name,persona:st.persona,gender:st.gender||'',age:st.age||null},__hist,memoryForPeer(st.memory||[],__dmPeer.name,st.name,w.residents.map((r:any)=>r.name)),townClimate().text,friendDmContext(st,st.name,__dmPeer.name))+NAME_RULE(st.name,st),__dmPeer.name,st.name,st,__dmPeer.role,__hist.join("\n"));
+            const __dm=await genFriendDm(providers,friendDmPrompt(w.name,__dmPeer,{role:__dmPeer.role,bond:Number(st.bonds?.[__dmPeer.name]||30),bondLabel:"朋友"},{name:st.name,persona:st.persona,gender:st.gender||'',age:st.age||null},__hist,memoryForPeer(st.memory||[],__dmPeer.name,st.name,__residents.map((r:any)=>r.name)),townClimate().text,friendDmContext(st,st.name,__dmPeer.name))+NAME_RULE(st.name,st),__dmPeer.name,st.name,st,__dmPeer.role,__hist.join("\n"));
             const __patchDm=async(state:any,updAt:string)=>{const u=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(updAt),
               {method:"PATCH",headers:{...hdrs,"Prefer":"return=representation"},body:JSON.stringify({state,device:"小镇自动",updated_at:new Date().toISOString()})});
               const txt=await u.text();let arr:any=[];try{arr=JSON.parse(txt);}catch(_){}
@@ -834,7 +839,7 @@ Input: ${JSON.stringify(texts)}`;
             if(!__r.ok){ /* 冲突:重读最新存档,仍到期才合并写入 */
               const r1=await fetch(sbUrl+"/rest/v1/parallel_saves?select=state,updated_at&user_id=eq."+row.user_id,{headers:hdrs});
               const rows1=r1.ok?await r1.json():[];
-              if(rows1.length&&friendDmPlan(rows1[0].state||{},w.residents,Date.now())){
+              if(rows1.length&&friendDmPlan(rows1[0].state||{},lifeAliveResidents(rows1[0].state||{},w.residents),Date.now())){
                 __cnt=applyFriendDm(rows1[0].state,__dm,Date.now());
                 if(__cnt)__r=await __patchDm(rows1[0].state,rows1[0].updated_at);
               } else __r={ok:true,status:200};
@@ -848,10 +853,10 @@ Input: ${JSON.stringify(texts)}`;
           const hours=Math.min(24,Math.max(1,(now-(lastLive||Date.parse(row.updated_at)||now))/3600_000));
           const topics=pickTopics(Array.isArray(st.topicLog)?st.topicLog:[],Math.max(3,__needed),w.name+row.user_id);
           const news=await fetchNews();
-          const __pool=w.residents.filter((r:any)=>r.news||!__doneAuthors.has(r.name));
-          const __mention=mentionInfo(st,st.name,now);const __dmPeer=friendDmPlan(st,w.residents,now);const __cast=castOf(__pool,16,st);const bundle=await genBundle(providers,townPrompt(w.name,__cast,{name:st.name,persona:st.persona,gender:st.gender||'',age:st.age||null},st,hours,topics,news,__needed,__mention,__dmPeer),__pool,__needed,__mention,__dmPeer,crossTargetOf(st,__cast),st,featuredPlan(st,st.name));
+          const __pool=__residents.filter((r:any)=>r.news||!__doneAuthors.has(r.name));
+          const __mention=mentionInfo(st,st.name,now);const __dmPeer=friendDmPlan(st,__residents,now);const __cast=castOf(__pool,16,st);const bundle=await genBundle(providers,townPrompt(w.name,__cast,{name:st.name,persona:st.persona,gender:st.gender||'',age:st.age||null},st,hours,topics,news,__needed,__mention,__dmPeer),__pool,__needed,__mention,__dmPeer,crossTargetOf(st,__cast),st,featuredPlan(st,st.name));
           stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
-          let count=applyBundle(st,bundle,w.residents,now,50*60_000,__win,__dmPeer);
+          let count=applyBundle(st,bundle,__residents,now,50*60_000,__win,__dmPeer);
           const __patch=async(state:any,updAt:string)=>{const u=await fetch(sbUrl+"/rest/v1/parallel_saves?user_id=eq."+row.user_id+"&updated_at=eq."+encodeURIComponent(updAt),
             {method:"PATCH",headers:{...hdrs,"Prefer":"return=representation"},body:JSON.stringify({state,device:"小镇自动",updated_at:new Date().toISOString()})});
             const txt=await u.text();let arr:any=[];try{arr=JSON.parse(txt);}catch(_){}
@@ -864,7 +869,7 @@ Input: ${JSON.stringify(texts)}`;
               const fresh=rows1[0].state||{};
               const __authorsNow=new Set<string>((Array.isArray(fresh.posts)?fresh.posts:[]).filter((x:any)=>x&&!x.mine&&!x.news&&Number(x.at)>=__win.start&&Number(x.at)<__win.end).map((x:any)=>x.name));
               bundle.posts=(bundle.posts||[]).filter((x:any)=>!__authorsNow.has(x.name));
-              if(bundle.posts.length){count=applyBundle(fresh,bundle,w.residents,Date.now(),50*60_000,__win,__dmPeer);__res=await __patch(fresh,rows1[0].updated_at);}
+              if(bundle.posts.length){count=applyBundle(fresh,bundle,lifeAliveResidents(fresh,w.residents),Date.now(),50*60_000,__win,__dmPeer);__res=await __patch(fresh,rows1[0].updated_at);}
               else __res={ok:true,status:200,detail:"already_full"};
             }
           }
@@ -874,12 +879,12 @@ Input: ${JSON.stringify(texts)}`;
       return json(origin,200,{ok:true,results});
     }
     const w=TOWN_WORLDS[String(body.worldId||"town")]||TOWN_WORLDS.town;
-    const residents=Array.isArray(body.residents)&&body.residents.length?body.residents.slice(0,16):w.residents;
+    const residents=lifeAliveResidents(body.state||{},Array.isArray(body.residents)&&body.residents.length?body.residents.slice(0,16):w.residents);
     try{
       const __pc=Math.max(1,Math.min(4,Number(body.postCount)||hourlyTarget()));
       const topics=pickTopics(Array.isArray(body.state?.topicLog)?body.state.topicLog:[],Math.max(3,__pc),String(body.world||w.name));
       const news=await fetchNews();
-      const __mention=(body.state?.mention&&body.state.mention.name)?body.state.mention:mentionInfo(body.state||{},body.player?.name);const __dmPeer=friendDmPlan(body.state||{},w.residents);const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc,__mention,__dmPeer),residents,__pc,__mention,__dmPeer,crossTargetOf(body.state||{},residents),body.player?.gender||body.player?.age?body.player:body.state,featuredPlan(body.state||{},body.player?.name,body.state?.featured));
+      const __mention=(body.state?.mention&&body.state.mention.name)?body.state.mention:mentionInfo(body.state||{},body.player?.name);const __dmPeer=friendDmPlan(body.state||{},lifeAliveResidents(body.state||{},w.residents));const bundle=await genBundle(providers,townPrompt(String(body.world||w.name).slice(0,30),residents,body.player||{},body.state||{},Number(body.hours)||3,topics,news,__pc,__mention,__dmPeer),residents,__pc,__mention,__dmPeer,crossTargetOf(body.state||{},residents),body.player?.gender||body.player?.age?body.player:body.state,featuredPlan(body.state||{},body.player?.name,body.state?.featured));
       stampPaper(bundle,news);bundle.topics=topics.map((t:any)=>t.key);bundle._news=news.map((n:any)=>n.title);if(bundle.paper){bundle.paperDate=bjToday().key;bundle.paperNo=(Number(body.state?.paperNo)||(1000+(Number(body.state?.day)||1)))+1;}
       return json(origin,200,{bundle,_provider:bundle._provider,_model:bundle._model,_tier:bundle._tier});
     }catch(e){return json(origin,502,{error:String(e).slice(0,300)});}
