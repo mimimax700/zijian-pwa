@@ -1,53 +1,53 @@
 {
- "date": "2026-12-31",
+ "date": "2027-01-01",
  "source": "Horizon AI news radar (real headlines, AI-scored)",
  "items": [
   {
    "src": "Horizon·hackernews",
-   "title": "US Agencies Issue Aggressive Timelines for Post-Quantum Cryptography Transition",
-   "link": "https://csrc.nist.gov/projects/crypto-transitions",
+   "title": "Claude Desktop 应用被曝经由隐蔽子域向第三方发送明文聊天标题及硬件遥测数据",
+   "link": "https://github.com/DavidBellamy/claude-sift-beacon-evidence",
    "score": 9.0
   },
   {
    "src": "Horizon·hackernews",
-   "title": "Anthropic Faces Class-Action Lawsuit Over Claude Desktop Data Collection",
-   "link": "https://github.com/DavidBellamy/claude-sift-beacon-evidence",
-   "score": 8.0
+   "title": "SpaceXSI 发布 Grok 5：参数达 1.8 万亿的循环 Transformer 模型",
+   "link": "https://spacexsi.com/news/grok-5",
+   "score": 9.0
   },
   {
-   "src": "Horizon·telegram",
-   "title": "ReconX Finds iPhone Exploit Tools Implanted Across 2,000+ Websites",
-   "link": "https://telegram.me/zaihuapd/46129",
+   "src": "Horizon·github",
+   "title": "opendatalab/MinerU：将复杂文档转换为大模型就绪格式的开源 Python 工具",
+   "link": "https://github.com/opendatalab/MinerU",
    "score": 8.0
   },
   {
    "src": "Horizon·hackernews",
-   "title": "A New Beeping Busy Beaver Record Exceeds Ten Power-Tower Three",
-   "link": "https://nickdrozd.github.io/2026/12/08/beeping-busy-beaver-record.html",
+   "title": "ChatGPT 桌面端在关闭训练和分析时仍会上传本地代码",
+   "link": "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass",
+   "score": 8.0
+  },
+  {
+   "src": "Horizon·rss",
+   "title": "unkernel：将真实 Linux 内核编译为 WebAssembly 的沙箱项目",
+   "link": "https://simonwillison.net/2026/Dec/31/unkernel/",
+   "score": 8.0
+  },
+  {
+   "src": "Horizon·github",
+   "title": "KeygraphHQ 开源 AI 渗透测试工具 Shannon",
+   "link": "https://github.com/KeygraphHQ/shannon",
    "score": 7.0
   },
   {
-   "src": "Horizon·hackernews",
-   "title": "WhatsApp's Metadata Collection Undermines End-to-End Encryption",
-   "link": "https://symbolic.software/blog/2026-12-30-whatsapp/",
+   "src": "Horizon·github",
+   "title": "字节跳动开源长周期 SuperAgent 框架 deer-flow",
+   "link": "https://github.com/bytedance/deer-flow",
    "score": 7.0
   },
   {
-   "src": "Horizon·telegram",
-   "title": "US Enacts Legislation Banning Chinese Vehicles Until at Least 2042",
-   "link": "https://telegram.me/zaihuapd/46128",
-   "score": 7.0
-  },
-  {
-   "src": "Horizon·telegram",
-   "title": "Open-Source Tool Successfully Unlocks Disabled Cores on NVIDIA RTX 40-Series GPUs",
-   "link": "https://telegram.me/zaihuapd/46114",
-   "score": 7.0
-  },
-  {
-   "src": "Horizon·telegram",
-   "title": "Samsung Reportedly Proposes 30% Mobile DRAM Price Hike to Apple",
-   "link": "https://telegram.me/zaihuapd/46115",
+   "src": "Horizon·github",
+   "title": "physicsdolphin 发布 nv-uefi-unlocker：基于 Rust 的 NVIDIA UEFI 预驱动解锁工具",
+   "link": "https://github.com/physicsdolphin/nv-uefi-unlocker",
    "score": 7.0
   }
  ]
