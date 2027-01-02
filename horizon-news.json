@@ -1,53 +1,53 @@
 {
- "date": "2027-01-01",
+ "date": "2027-01-02",
  "source": "Horizon AI news radar (real headlines, AI-scored)",
  "items": [
   {
-   "src": "Horizon·hackernews",
-   "title": "Claude Desktop 应用被曝经由隐蔽子域向第三方发送明文聊天标题及硬件遥测数据",
-   "link": "https://github.com/DavidBellamy/claude-sift-beacon-evidence",
-   "score": 9.0
-  },
-  {
-   "src": "Horizon·hackernews",
-   "title": "SpaceXSI 发布 Grok 5：参数达 1.8 万亿的循环 Transformer 模型",
-   "link": "https://spacexsi.com/news/grok-5",
-   "score": 9.0
+   "src": "Horizon·github",
+   "title": "OpenBMB 推出 MiniCPM-o 全模态开源大模型",
+   "link": "https://github.com/OpenBMB/MiniCPM-o",
+   "score": 8.0
   },
   {
    "src": "Horizon·github",
-   "title": "opendatalab/MinerU：将复杂文档转换为大模型就绪格式的开源 Python 工具",
-   "link": "https://github.com/opendatalab/MinerU",
+   "title": "KeygraphHQ/shannon：开源的 AI 渗透测试工具",
+   "link": "https://github.com/KeygraphHQ/shannon",
+   "score": 8.0
+  },
+  {
+   "src": "Horizon·github",
+   "title": "Unsloth：本地高效运行与训练大模型及扩散模型的开源工具",
+   "link": "https://github.com/unslothai/unsloth",
    "score": 8.0
   },
   {
    "src": "Horizon·hackernews",
-   "title": "ChatGPT 桌面端在关闭训练和分析时仍会上传本地代码",
-   "link": "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass",
+   "title": "Matt Godbolt 推出 OoOpsie：乱序执行流水线模拟器与交互式探索工具",
+   "link": "https://ooopsie.dev/",
+   "score": 8.0
+  },
+  {
+   "src": "Horizon·hackernews",
+   "title": "微软发布 TRELLIS.3 3D 生成式 AI 模型",
+   "link": "https://microsoft.github.io/TRELLIS.3/",
    "score": 8.0
   },
   {
    "src": "Horizon·rss",
-   "title": "unkernel：将真实 Linux 内核编译为 WebAssembly 的沙箱项目",
-   "link": "https://simonwillison.net/2026/Dec/31/unkernel/",
+   "title": "2026 年大模型回顾：工具循环、智能体与软件工程的根本变革",
+   "link": "https://simonwillison.net/2027/Jan/1/2026-in-llms/",
    "score": 8.0
   },
   {
    "src": "Horizon·github",
-   "title": "KeygraphHQ 开源 AI 渗透测试工具 Shannon",
-   "link": "https://github.com/KeygraphHQ/shannon",
-   "score": 7.0
-  },
-  {
-   "src": "Horizon·github",
-   "title": "字节跳动开源长周期 SuperAgent 框架 deer-flow",
-   "link": "https://github.com/bytedance/deer-flow",
-   "score": 7.0
-  },
-  {
-   "src": "Horizon·github",
-   "title": "physicsdolphin 发布 nv-uefi-unlocker：基于 Rust 的 NVIDIA UEFI 预驱动解锁工具",
+   "title": "nv-uefi-unlocker：用于解锁 NVIDIA GPU 高级功能的 Rust 开源工具",
    "link": "https://github.com/physicsdolphin/nv-uefi-unlocker",
+   "score": 7.0
+  },
+  {
+   "src": "Horizon·github",
+   "title": "Motty：集成多种协议与 AI 助手的 Go 语言原生桌面客户端",
+   "link": "https://github.com/t8y2/motty",
    "score": 7.0
   }
  ]
